@@ -183,7 +183,9 @@ public class LevelGenerator : MonoBehaviour
         nStrokes = StrokeFinder(stringHiraganaRandom);
         nletter = LetterFinder(stringHiraganaRandom);
 
-        correctAnswer = nletter;
+        // nletter es la letra base (p. ej. "ka") y solo sirve para cargar los sprites de los trazos.
+        // La respuesta correcta sale del índice original, con tenten/maru incluido (p. ej. "ga").
+        correctAnswer = LetterFinder(hiraganaRandomAux.ToString());
 
         StartCoroutine(ImageLoads(stringHiraganaRandom, nStrokes, nletter));
     }
@@ -208,12 +210,15 @@ public class LevelGenerator : MonoBehaviour
     
         var letter = from e in xmlDoc.Element("hiragana").Elements("id") where e.Attribute("cod").Value == numRandom select e.Element("letter");
 
+        // Variable local: antes se escribía en el campo nletter y una búsqueda pisaba la anterior
+        string found = "";
+
         foreach (var id in letter)
         {
-            nletter = string.Format("{0}", id.Value);
+            found = id.Value;
         }
 
-        return nletter;
+        return found;
     }
 
     //loads the hiragana sprite successively and in order
