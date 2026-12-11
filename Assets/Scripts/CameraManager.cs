@@ -52,7 +52,8 @@ public class CameraManager : MonoBehaviour
 
         cg.DOFade(0f, blinkTime)
           .SetLoops(-1, LoopType.Yoyo)
-          .SetEase(Ease.InOutSine);
+          .SetEase(Ease.InOutSine)
+          .SetLink(pressAnyKey); // se mata al destruir el objeto (cambio de escena)
     }
 
     void StartCameraMotion()
@@ -73,7 +74,7 @@ public class CameraManager : MonoBehaviour
             endPosition
         };
 
-        Sequence seq = DOTween.Sequence();
+        Sequence seq = DOTween.Sequence().SetLink(mainCamera);
 
         seq.Append(
             cam.DOPath(path, moveDuration, PathType.CatmullRom)
@@ -101,7 +102,7 @@ public class CameraManager : MonoBehaviour
             DOVirtual.DelayedCall(delayBeforeScene, () =>
             {
                 gameManager.LoadNextScene();
-            });
+            }).SetLink(gameObject);
         }
     }
 }

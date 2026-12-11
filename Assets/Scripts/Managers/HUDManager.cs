@@ -88,7 +88,8 @@ public class HUDManager : MonoBehaviour
                 }
             })
             .SetDelay(totalDelay)
-            .SetEase(Ease.InOutCubic);
+            .SetEase(Ease.InOutCubic)
+            .SetLink(mask.gameObject); // se mata si la máscara se destruye
         }
     }
 
