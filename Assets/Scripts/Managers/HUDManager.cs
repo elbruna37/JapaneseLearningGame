@@ -17,6 +17,7 @@ public class HUDManager : MonoBehaviour
 
     public GameObject LifeHUD;
     [SerializeField] private TextMeshProUGUI lifeText;
+    private int lastLifeShown = -1; // para no reescribir el texto en cada frame
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
@@ -39,20 +40,24 @@ public class HUDManager : MonoBehaviour
             AnimateMasks(masksMainMenu, 2f, 0.5f, 1f, false);
         }
 
-        if (GameManager.Instance.canPaint)
-        {
-            LifeHUD.SetActive(true);
+        // La vida se muestra mientras haya partida en curso.
+        // isGameOver es un estado que dura, no un aviso de un solo frame como canPaint,
+        // así que ya no depende de qué script ejecute antes su Update.
+        bool showLife = !GameManager.Instance.isGameOver;
+
+        if (LifeHUD.activeSelf != showLife)
+            LifeHUD.SetActive(showLife);
+
+        if (showLife && GameManager.Instance.life != lastLifeShown)
             UpdateLifeDisplay();
-        }
-        else if (GameManager.Instance.isGameOver) { LifeHUD.SetActive(false); }
-            
     }
 
     public void UpdateLifeDisplay()
     {
         if (lifeText != null)
         {
-            lifeText.text = GameManager.Instance.life.ToString();
+            lastLifeShown = GameManager.Instance.life;
+            lifeText.text = lastLifeShown.ToString();
         }
     }
 
