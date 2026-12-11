@@ -40,7 +40,9 @@ public class LevelGenerator : MonoBehaviour
     //bool isPaintFinish = true;
 
     int tutorialRound = 0;
-    int repeatCount = 0;
+    int correctCount = 0; // aciertos en la dificultad actual (los fallos no cuentan)
+
+    [SerializeField] private int correctAnswersToAdvance = 10;
 
     //Answer method variables
     public GameObject answerContainer;
@@ -434,6 +436,8 @@ public class LevelGenerator : MonoBehaviour
         hasAnswered = true;
         Debug.Log("Clic en: " + currentOptions[index]);
 
+        bool isCorrect = currentOptions[index] == correctAnswer;
+
         int optionCount = currentOptions.Count;
 
         for (int i = 0; i < optionCount; i++)
@@ -468,14 +472,17 @@ public class LevelGenerator : MonoBehaviour
                 tmp.fontSize += 0.1f; 
             }
         }
-        repeatCount++;
-        Debug.Log("Nivel Actual: " + tutorialRound + ". Ronda Actual: " + repeatCount);
+        // Solo los aciertos cuentan para subir de dificultad; fallar no avanza
+        if (isCorrect)
+            correctCount++;
 
-        if (repeatCount > 5)
+        Debug.Log("Nivel Actual: " + tutorialRound + ". Aciertos: " + correctCount + "/" + correctAnswersToAdvance);
+
+        if (correctCount >= correctAnswersToAdvance)
         {
-            // Hemos llegado al límite, pasamos al siguiente round
+            // Aciertos suficientes, pasamos a la siguiente dificultad
             tutorialRound++;
-            repeatCount = 0;
+            correctCount = 0;
 
             // Opcional: límite máximo
             if (tutorialRound > 13)
@@ -555,7 +562,7 @@ public class LevelGenerator : MonoBehaviour
         hasAnswered = false;
         isDrawing = false;
         tutorialRound = 0;
-        repeatCount = 0;
+        correctCount = 0;
         needApostrophe = false;
         needCircle = false;
 
