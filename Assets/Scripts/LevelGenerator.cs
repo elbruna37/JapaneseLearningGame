@@ -50,6 +50,8 @@ public class LevelGenerator : MonoBehaviour
 
     private bool hasAnswered = false;
     private string correctAnswer = "";
+    private int correctIndex = -1;
+    private const int OptionCount = 5;
 
 
     void Start()
@@ -107,63 +109,11 @@ public class LevelGenerator : MonoBehaviour
     void TutorialHiraganaRandom()
     {
 
-        switch (tutorialRound)
-        {
-            case 0 : 
-                hiraganaRandom = UnityEngine.Random.Range(66, 71);    // a, e , i ,o , u 
-               break;
-            case 1: 
-                hiraganaRandom = UnityEngine.Random.Range(0, 5);      //ka , ke , ki , ko , ku
-                break;
-            case 2:
-                do
-                {
-                    hiraganaRandom = UnityEngine.Random.Range(0, 40);  //ka , ke , ki , ko , ku , ga , ge , gi, go , gu     
-                } while (hiraganaRandom >= 5 && hiraganaRandom <= 34);
-                break;
-            case 3:
-                hiraganaRandom = UnityEngine.Random.Range(5, 10);      //sa , se , si , so , su
-                break;
-            case 4:
-                do
-                {
-                    hiraganaRandom = UnityEngine.Random.Range(5, 45);  //sa , se , si , so , su , za , ze , ji, zo , zu     
-                } while (hiraganaRandom >= 10 && hiraganaRandom <= 39);
-                break;
-            case 5:
-                hiraganaRandom = UnityEngine.Random.Range(10, 15);      //ta , te , chi , to , tsu
-                break;
-            case 6:
-                do
-                {
-                    hiraganaRandom = UnityEngine.Random.Range(10, 50);  //ta , te , chi , to , tsu , da , de , ji, do , zu     
-                } while (hiraganaRandom >= 15 && hiraganaRandom <= 44);
-                break;
-            case 7:
-                hiraganaRandom = UnityEngine.Random.Range(15, 20);      //ha , he , hi , ho , hu
-                break;
-            case 8:
-                do
-                {
-                    hiraganaRandom = UnityEngine.Random.Range(10, 60);  //ha , he , hi , ho , hu , ba , be , bi, bo , bu , pa , pe , pi , po , pu     
-                } while (hiraganaRandom >= 20 && hiraganaRandom <= 49);
-                break;
-            case 9:
-                hiraganaRandom = UnityEngine.Random.Range(20, 25);      //na , ne , ni , no , nu
-                break;
-            case 10:
-                hiraganaRandom = UnityEngine.Random.Range(25, 30);      //ma , me , mi , mo , mu
-                break;
-            case 11:
-                hiraganaRandom = UnityEngine.Random.Range(30, 35);      //ra , re , ri , ro , ru
-                break;
-            case 12:
-                hiraganaRandom = UnityEngine.Random.Range(60, 66);      //wa, wo, n , ya , yo , yu
-                break;
-            case 13:
-                hiraganaRandom = UnityEngine.Random.Range(0, 71);      //all
-                break;
-        }
+        // El kana se elige de la misma lista que las opciones de respuesta,
+        // así siempre está entre las opciones (antes había dos listas que no coincidían).
+        List<int> roundPool = GetValidIndicesForRound(tutorialRound);
+        hiraganaRandom = roundPool[UnityEngine.Random.Range(0, roundPool.Count)];
+        correctIndex = hiraganaRandom;
 
         hiraganaRandomAux = hiraganaRandom;
 
@@ -309,27 +259,42 @@ public class LevelGenerator : MonoBehaviour
         currentOptions.Clear();
         hasAnswered = false;
 
-        // Obtener índices válidos para este tutorialRound
+        // Kanas posibles en esta ronda (la misma lista de la que sale el kana dibujado)
         List<int> validIndices = GetValidIndicesForRound(tutorialRound);
 
-
-        if (validIndices.Count < 5)
+        if (validIndices.Count < OptionCount)
         {
-            Debug.LogError("Se necesitan exactamente 5 respuestas para este round.");
+            Debug.LogError("La ronda " + tutorialRound + " necesita al menos " + OptionCount + " kanas.");
             return;
         }
 
-        // Convertir a letras usando LetterFinder
-        foreach (int index in validIndices)
+        // 1) La respuesta correcta
+        currentOptions.Add(correctAnswer);
+
+        // 2) Distractores al azar de la misma ronda, sin repetir romaji
+        //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta)
+        List<int> candidates = validIndices.Where(i => i != correctIndex).OrderBy(_ => UnityEngine.Random.value).ToList();
+
+        foreach (int index in candidates)
         {
+            if (currentOptions.Count >= OptionCount) break;
+
             string letter = LetterFinder(index.ToString());
-            currentOptions.Add(letter);
+            if (!currentOptions.Contains(letter))
+                currentOptions.Add(letter);
         }
 
-        
+        if (currentOptions.Count < OptionCount)
+        {
+            Debug.LogError("No hay suficientes romaji distintos en la ronda " + tutorialRound);
+            return;
+        }
+
+        // 3) Barajar para que la correcta no esté siempre en la misma posición
+        currentOptions = currentOptions.OrderBy(_ => UnityEngine.Random.value).ToList();
 
         // Asignar letras a los botones
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < OptionCount; i++)
         {
             Transform answerButton = answerContainer.transform.GetChild(i);
 
@@ -352,27 +317,34 @@ public class LevelGenerator : MonoBehaviour
         Debug.Log("Botones configurados. Correcta: " + correctAnswer);
     }
 
+    // Lista única de kanas por ronda: de aquí salen tanto el kana dibujado como las opciones.
+    // Índices según charList.xml: 0-34 básicos, 35-54 con tenten, 55-59 con maru, 60-65 wa/wo/n/ya/yo/yu, 66-70 vocales.
     List<int> GetValidIndicesForRound(int round)
     {
         switch (round)
         {
-            case 0: return new List<int> { 66, 67, 68, 69, 70 }; // a, e ,i , o , u
-            case 1: return new List<int> { 0, 1, 2, 3, 4 };       // か, き, く, け, こ
-            case 2: return new List<int> { 0, 1, 2, 3, 4 , 35, 36, 37, 38, 39};       // ka-group sin dakuten
-            case 3: return new List<int> { 5, 6, 7, 8, 9 };       // さ-group
-            case 4: return new List<int> { 5, 6, 7, 8, 9 , 40, 41, 42, 43, 44};       // さ, し, す, せ, そ
-            case 5: return new List<int> { 10, 11, 12, 13, 14 };  // た-group
-            case 6: return new List<int> { 10, 11, 12, 13, 14, 45, 46, 47, 48, 49};  // た, ち, つ, て, と
-            case 7: return new List<int> { 15, 16, 17, 18, 19 };  // は-group
-            case 8: return new List<int> { 15, 16, 17, 18, 19, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59};  // は, ひ, ふ, へ, ほ
-            case 9: return new List<int> { 20, 21, 22, 23, 24 };  // な-group
-            case 10: return new List<int> { 25, 26, 27, 28, 29 }; // ま-group
-            case 11: return new List<int> { 30, 31, 32, 33, 34 }; // ら-group
-            case 12: return new List<int> { 60, 61, 62, 63, 65 }; // わ, を, ん, や, よ
-            case 13: return new List<int> { 0, 1, 2, 3, 4 };       // Ejemplo para "todo" → los primeros 5 (puedes cambiarlo)
+            case 0: return Range(66, 70);                       // a, e, i, o, u
+            case 1: return Range(0, 4);                         // ka, ke, ki, ko, ku
+            case 2: return Concat(Range(0, 4), Range(35, 39));  // ka-ku + ga-gu
+            case 3: return Range(5, 9);                         // sa, se, shi, so, su
+            case 4: return Concat(Range(5, 9), Range(40, 44));  // sa-su + za-zu
+            case 5: return Range(10, 14);                       // ta, te, chi, to, tsu
+            case 6: return Concat(Range(10, 14), Range(45, 49));// ta-tsu + da-du
+            case 7: return Range(15, 19);                       // ha, he, hi, ho, fu
+            case 8: return Concat(Range(15, 19), Range(50, 59));// ha-fu + ba-bu + pa-pu
+            case 9: return Range(20, 24);                       // na, ne, ni, no, nu
+            case 10: return Range(25, 29);                      // ma, me, mi, mo, mu
+            case 11: return Range(30, 34);                      // ra, re, ri, ro, ru
+            case 12: return Range(60, 65);                      // wa, wo, n, ya, yo, yu
+            case 13: return Range(0, 70);                       // todos
             default: return new List<int>();
         }
     }
+
+    // Lista de enteros de from a to, ambos incluidos
+    static List<int> Range(int from, int to) => Enumerable.Range(from, to - from + 1).ToList();
+
+    static List<int> Concat(List<int> a, List<int> b) => a.Concat(b).ToList();
 
     void CheckAnswer(int index)
     {
