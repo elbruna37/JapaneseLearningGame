@@ -89,8 +89,17 @@ public class LevelGenerator : MonoBehaviour
     }
     void XMLloader()
     {
+        // Se carga como TextAsset desde Resources para que funcione también en los builds
+        // (la carpeta Assets/ no existe fuera del editor).
+        TextAsset xmlAsset = Resources.Load<TextAsset>("XML Files/charList");
 
-        xmlDoc = XElement.Load($"Assets/Resources/XML Files/charList.xml");
+        if (xmlAsset == null)
+        {
+            Debug.LogError("No se encontró Resources/XML Files/charList.xml");
+            return;
+        }
+
+        xmlDoc = XElement.Parse(xmlAsset.text);
     }
 
     //Generates a random number and checks if the corresponding hiragana needs an apostrophe or circle
