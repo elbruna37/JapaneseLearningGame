@@ -51,7 +51,12 @@ public class LevelGenerator : MonoBehaviour
     private bool hasAnswered = false;
     private string correctAnswer = "";
 
-
+    public class StrokeData
+    {
+        public Image.FillMethod fillMethod;
+        public int fillOrigin;
+        public bool clockwise;
+    }
     void Start()
     {
         XMLloader();
@@ -183,14 +188,14 @@ public class LevelGenerator : MonoBehaviour
     int StrokeFinder(string numRandom)
     {
 
-        var strokes = from e in xmlDoc.Element("hiragana").Elements("id") where e.Attribute("cod").Value == numRandom select e.Element("strokes");
+        var strokes = xmlDoc
+            .Element("hiragana")
+            .Elements("id")
+            .First(e => (string)e.Attribute("cod") == numRandom);
 
-        foreach (var id in strokes)
-        {
-            nStrokes = Int32.Parse(id.Value);
-        }
-
-        return nStrokes;
+        return strokes.Element("strokes")
+               .Elements("stroke")
+               .Count();
     }
 
     //Finds the character of a random hiragana within the XML saved in Resources/XML Files/charList.xml
@@ -207,6 +212,46 @@ public class LevelGenerator : MonoBehaviour
         return nletter;
     }
 
+    List<StrokeData> GetStrokeData(string numRandom)
+    {
+        var hiragana = xmlDoc
+            .Element("hiragana")
+            .Elements("id")
+            .First(e => (string)e.Attribute("cod") == numRandom);
+
+        var strokeElements = hiragana
+            .Element("strokes")
+            .Elements("stroke");
+
+        List<StrokeData> result = new List<StrokeData>();
+
+        foreach (var stroke in strokeElements)
+        {
+            var method = System.Enum.Parse<Image.FillMethod>(
+                (string)stroke.Element("fillMethod")
+            );
+
+            var data = new StrokeData
+            {
+                fillMethod = method,
+                fillOrigin = int.Parse(
+                    (string)stroke.Element("fillOrigin")
+                )
+            };
+
+            if (method == Image.FillMethod.Radial360)
+            {
+                data.clockwise = bool.Parse(
+                    (string)stroke.Element("clockwise")
+                );
+            }
+
+            result.Add(data);
+        }
+
+        return result;
+    }
+
     //loads the hiragana sprite successively and in order
     IEnumerator ImageLoads(string numRandom, int nStrokes, string nLetter)
     {
@@ -217,11 +262,16 @@ public class LevelGenerator : MonoBehaviour
         apostrophe.fillAmount = 0;
         circle.fillAmount = 0;
 
+        List<StrokeData> strokes = GetStrokeData(numRandom);
 
         for (int i = 0; i <= (nStrokes - 1); i++)
         {
             if(i == 0)
             {
+                stroke0.fillMethod = strokes[i].fillMethod;
+                stroke0.fillOrigin = strokes[i].fillOrigin;
+                stroke0.fillClockwise = strokes[i].clockwise;
+
                 stroke0.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
                 while (stroke0.fillAmount < 1)
                 {
@@ -232,7 +282,11 @@ public class LevelGenerator : MonoBehaviour
                 Debug.Log("primer trazo dibujado");
             }
             if (i == 1)
-            {  
+            {
+                stroke1.fillMethod = strokes[i].fillMethod;
+                stroke1.fillOrigin = strokes[i].fillOrigin;
+                stroke1.fillClockwise = strokes[i].clockwise;
+
                 stroke1.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
                 while (stroke1.fillAmount < 1)
                 {
@@ -243,7 +297,11 @@ public class LevelGenerator : MonoBehaviour
                 Debug.Log("segundo trazo dibujado");
             }
             if (i == 2)
-            {  
+            {
+                stroke2.fillMethod = strokes[i].fillMethod;
+                stroke2.fillOrigin = strokes[i].fillOrigin;
+                stroke2.fillClockwise = strokes[i].clockwise;
+
                 stroke2.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
                 while (stroke2.fillAmount < 1)
                 {
@@ -255,6 +313,10 @@ public class LevelGenerator : MonoBehaviour
             }
             if (i == 3)
             {
+                stroke3.fillMethod = strokes[i].fillMethod;
+                stroke3.fillOrigin = strokes[i].fillOrigin;
+                stroke3.fillClockwise = strokes[i].clockwise;
+
                 stroke3.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
                 while (stroke3.fillAmount < 1)
                 {
@@ -344,7 +406,7 @@ public class LevelGenerator : MonoBehaviour
         {
             case 0: return new List<int> { 66, 67, 68, 69, 70 }; // a, e ,i , o , u
             case 1: return new List<int> { 0, 1, 2, 3, 4 };       // か, き, く, け, こ
-            case 2: return new List<int> { 0, 1, 2, 3, 4 , 35, 36, 37, 38, 39};       // ka-group sin dakuten
+            case 2: return new List<int> { 0, 1, 2, 3, 4 , 35, 36, 37, 38, 39};       // ka-group
             case 3: return new List<int> { 5, 6, 7, 8, 9 };       // さ-group
             case 4: return new List<int> { 5, 6, 7, 8, 9 , 40, 41, 42, 43, 44};       // さ, し, す, せ, そ
             case 5: return new List<int> { 10, 11, 12, 13, 14 };  // た-group

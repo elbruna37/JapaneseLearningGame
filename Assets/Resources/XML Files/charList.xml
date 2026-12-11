@@ -2,143 +2,597 @@
 <charType>	
 	<hiragana>
 		<id cod="0">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ka</letter>
 		</id>
 		<id cod="1">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ke</letter>
 		</id>
 		<id cod="2">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>ki</letter>
 		</id>
 		<id cod="3">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ko</letter>
 		</id>
 		<id cod="4">
-			<strokes>1</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ku</letter>
 		</id>
 		<id cod="5">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>sa</letter>
 		</id>
 		<id cod="6">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>se</letter>
 		</id>
 		<id cod="7">
-			<strokes>1</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>shi</letter>
 		</id>
 		<id cod="8">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>so</letter>
 		</id>
 		<id cod="9">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>su</letter>
 		</id>
 		<id cod="10">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ta</letter>
 		</id>
 		<id cod="11">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>te</letter>
 		</id>
 		<id cod="12">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>chi</letter>
 		</id>
 		<id cod="13">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>1</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>to</letter>
 		</id>
 		<id cod="14">
-			<strokes>1</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>tsu</letter>
 		</id>
 		<id cod="15">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>ha</letter>
 		</id>
 		<id cod="16">
-			<strokes>1</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>he</letter>
 		</id>
 		<id cod="17">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>hi</letter>
 		</id>
 		<id cod="18">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ho</letter>
 		</id>
 		<id cod="19">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>fu</letter>
 		</id>
 		<id cod="20">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>na</letter>
 		</id>
 		<id cod="21">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ne</letter>
 		</id>
 		<id cod="22">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ni</letter>
 		</id>
 		<id cod="23">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>no</letter>
 		</id>
 		<id cod="24">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>nu</letter>
 		</id>
 		<id cod="25">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>ma</letter>
 		</id>
 		<id cod="26">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>me</letter>
 		</id>
 		<id cod="27">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>mi</letter>
 		</id>
 		<id cod="28">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>mo</letter>
 		</id>
 		<id cod="29">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>	
+			</strokes>
 			<letter>mu</letter>
 		</id>
 		<id cod="30">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ra</letter>
 		</id>
 		<id cod="31">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>re</letter>
 		</id>
 		<id cod="32">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>ri</letter>
 		</id>
 		<id cod="33">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>ro</letter>
 		</id>
 		<id cod="34">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>ru</letter>
 		</id>
 		
@@ -221,48 +675,197 @@
 		</id>
 		
 		<id cod="60">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>wa</letter>
 		</id>
 		<id cod="61">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>1</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+			</strokes>
 			<letter>wo</letter>
 		</id>
 		<id cod="62">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>n</letter>
 		</id>
 		<id cod="63">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				
+			</strokes>
 			<letter>ya</letter>
 		</id>
 		<id cod="64">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>yo</letter>
 		</id>
 		<id cod="65">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>	
+			</strokes>
 			<letter>yu</letter>
 		</id>
 
 		<id cod="66">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>2</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>a</letter>
 		</id>
 		<id cod="67">
-			<strokes>3</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>			
+			</strokes>
 			<letter>e</letter>
 		</id>
 		<id cod="68">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+			</strokes>
 			<letter>i</letter>
 		</id>
 		<id cod="69">
-			<strokes>4</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Vertical</fillMethod>
+					<fillOrigin>1</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>0</fillOrigin>
+					<clockwise>false</clockwise>
+				</stroke>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>	
+			</strokes>
 			<letter>o</letter>
 		</id>
 		<id cod="70">
-			<strokes>2</strokes>
+			<strokes>
+				<stroke>
+					<fillMethod>Horizontal</fillMethod>
+					<fillOrigin>0</fillOrigin>
+				</stroke>
+				<stroke>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
+				</stroke>
+			</strokes>
 			<letter>u</letter>
 		</id>
 	</hiragana>

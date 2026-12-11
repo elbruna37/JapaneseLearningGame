@@ -52,9 +52,11 @@ public class AnimatorController : MonoBehaviour
         PageAnimator.SetTrigger("ultima_pagina");
     }
 
-    public void NextRound()
+    public void NextRound(System.Action onComplete = null)
     {
         PageAnimator.SetTrigger("next_round");
+
+        onComplete?.Invoke();
     }
 
     public void PasarVariasPaginas(System.Action onComplete = null)
