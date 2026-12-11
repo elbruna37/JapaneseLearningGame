@@ -7,7 +7,6 @@ public class GameManager : MonoBehaviour
 {
     public static GameManager Instance;
 
-    bool hasStarted = false;
 
     public bool isGameOver = true;
     public bool backToMenu = false;
@@ -16,8 +15,14 @@ public class GameManager : MonoBehaviour
 
     public int life = 10;
 
+    // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
+    public event System.Action GameOver;
+
     //bools de control
     public bool menuIsReady;
+
+    [SerializeField] private float delayBeforeOpenBook = 1.5f;
+    [SerializeField] private float delayBeforeFirstQuestion = 0.5f;
 
 
     void Awake()
@@ -40,46 +45,58 @@ public class GameManager : MonoBehaviour
     private void Update()
     {
 
-        if (!isGameOver && !hasStarted)
-        {
-            hasStarted = true;
-            StartCoroutine(WaitToPaint());
-        }
-
         if (life <= 0)
         {
             isGameOver = true;
-            hasStarted = false;
             backToMenu = true;
             life = 10;
+
+            GameOver?.Invoke();
         }
     }
     public void LoadNextScene()
     {
-        // Cargar la siguiente escena en el build settings
-        int currentSceneIndex = SceneManager.GetActiveScene().buildIndex;
-        SceneManager.LoadScene(currentSceneIndex + 1);
-
-        StartCoroutine(WaitForOpenBook());
+        StartCoroutine(LoadNextSceneAndOpenBook());
     }
 
-    IEnumerator WaitForOpenBook()
+    IEnumerator LoadNextSceneAndOpenBook()
     {
-        yield return new WaitForSeconds(1.5f);
+        // Cargar la siguiente escena en el build settings y esperar a que esté lista
+        // (antes se esperaban 1,5 s fijos contando desde el LoadScene)
+        int currentSceneIndex = SceneManager.GetActiveScene().buildIndex;
+        AsyncOperation load = SceneManager.LoadSceneAsync(currentSceneIndex + 1);
 
-        AnimatorController.Instance.AbrirLibro(true);
+        while (!load.isDone)
+            yield return null;
 
-        yield return new WaitForSeconds(2f);
+        // Pausa estética antes de abrir el libro, ya con la escena cargada
+        yield return new WaitForSeconds(delayBeforeOpenBook);
+
+        // Abrir el libro y esperar a que termine la animación (antes: 2 s fijos)
+        bool bookOpened = false;
+        AnimatorController.Instance.AbrirLibro(true, () => bookOpened = true);
+
+        while (!bookOpened)
+            yield return null;
 
         AnimatorController.Instance.PasarPagina();
 
         menuIsReady = true;
     }
 
+    // Lo llama HUDManager cuando la página de preguntas ya está a la vista.
+    // Antes el temporizador (3 s) arrancaba en StartTutorial, mientras el jugador
+    // aún estaba en el selector de nivel.
+    public void StartQuestions()
+    {
+        StartCoroutine(WaitToPaint());
+    }
+
     IEnumerator WaitToPaint()
     {
-        yield return new WaitForSeconds(3f);
+        yield return new WaitForSeconds(delayBeforeFirstQuestion);
 
-        canPaint = true;
+        if (!isGameOver)
+            canPaint = true;
     }
 }

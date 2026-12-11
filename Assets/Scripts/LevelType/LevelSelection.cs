@@ -39,18 +39,20 @@ public class LevelSelection : MonoBehaviour
         }
     }
 
+    // Tipos de nivel distintos, en orden aleatorio. Si hay menos tipos que botones
+    // se muestran solo los que hay (antes salían repetidos: 3 botones con 2 tipos).
     List<LevelType> GetRandomOptions(int count)
     {
-        List<LevelType> result = new List<LevelType>();
-        var values = System.Enum.GetValues(typeof(LevelType));
+        List<LevelType> allTypes = new List<LevelType>((LevelType[])System.Enum.GetValues(typeof(LevelType)));
 
-        for (int i = 0; i < count; i++)
+        // Barajar (Fisher-Yates)
+        for (int i = allTypes.Count - 1; i > 0; i--)
         {
-            LevelType randomType = (LevelType)values.GetValue(Random.Range(0, values.Length));
-            result.Add(randomType);
+            int j = Random.Range(0, i + 1);
+            (allTypes[i], allTypes[j]) = (allTypes[j], allTypes[i]);
         }
 
-        return result;
+        return allTypes.GetRange(0, Mathf.Min(count, allTypes.Count));
     }
 
     void ClearButtons()

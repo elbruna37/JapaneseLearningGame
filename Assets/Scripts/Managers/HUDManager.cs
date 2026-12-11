@@ -17,6 +17,16 @@ public class HUDManager : MonoBehaviour
 
     public GameObject LifeHUD;
     [SerializeField] private TextMeshProUGUI lifeText;
+    private int lastLifeShown = -1; // para no reescribir el texto en cada frame
+
+    [Header("Game over")]
+    // Opcionales: si los dejas vacíos se crean por código en las páginas del tutorial.
+    // Si prefieres diseñarlos en el editor, crea dos TextMeshPro y arrástralos aquí.
+    [SerializeField] private TextMeshProUGUI gameOverLeftText;   // "GAME", página izquierda
+    [SerializeField] private TextMeshProUGUI gameOverRightText;  // "OVER", página derecha
+    [SerializeField] private Color gameOverColor = new Color(0.55f, 0.05f, 0.05f);
+    [SerializeField] private float gameOverMinTime = 0.5f; // evita que el clic del fallo cuente como "continuar"
+    private bool showingGameOver = false;
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
@@ -29,6 +39,17 @@ public class HUDManager : MonoBehaviour
         UpdateLifeDisplay();
     }
 
+    private void Start()
+    {
+        GameManager.Instance.GameOver += OnGameOver;
+    }
+
+    private void OnDestroy()
+    {
+        if (GameManager.Instance != null)
+            GameManager.Instance.GameOver -= OnGameOver;
+    }
+
     void Update()
     {
 
@@ -39,20 +60,24 @@ public class HUDManager : MonoBehaviour
             AnimateMasks(masksMainMenu, 2f, 0.5f, 1f, false);
         }
 
-        if (GameManager.Instance.canPaint)
-        {
-            LifeHUD.SetActive(true);
+        // La vida se muestra mientras haya partida en curso.
+        // isGameOver es un estado que dura, no un aviso de un solo frame como canPaint,
+        // así que ya no depende de qué script ejecute antes su Update.
+        bool showLife = !GameManager.Instance.isGameOver;
+
+        if (LifeHUD.activeSelf != showLife)
+            LifeHUD.SetActive(showLife);
+
+        if (showLife && GameManager.Instance.life != lastLifeShown)
             UpdateLifeDisplay();
-        }
-        else if (GameManager.Instance.isGameOver) { LifeHUD.SetActive(false); }
-            
     }
 
     public void UpdateLifeDisplay()
     {
         if (lifeText != null)
         {
-            lifeText.text = GameManager.Instance.life.ToString();
+            lastLifeShown = GameManager.Instance.life;
+            lifeText.text = lastLifeShown.ToString();
         }
     }
 
@@ -83,7 +108,8 @@ public class HUDManager : MonoBehaviour
                 }
             })
             .SetDelay(totalDelay)
-            .SetEase(Ease.InOutCubic);
+            .SetEase(Ease.InOutCubic)
+            .SetLink(mask.gameObject); // se mata si la máscara se destruye
         }
     }
 
@@ -115,6 +141,85 @@ public class HUDManager : MonoBehaviour
         {
             canvasLevelSelector.SetActive(false);
             canvasTutorial.SetActive(true);
+
+            // Empezar a dibujar el primer kana cuando la página ya está pasada
+            GameManager.Instance.StartQuestions();
         });
+    }
+
+    // =========================
+    // GAME OVER
+    // =========================
+
+    void OnGameOver()
+    {
+        if (showingGameOver) return;
+        StartCoroutine(GameOverSequence());
+    }
+
+    IEnumerator GameOverSequence()
+    {
+        showingGameOver = true;
+
+        // 1) "GAME" en la página izquierda y "OVER" en la derecha
+        EnsureGameOverTexts();
+        gameOverLeftText.gameObject.SetActive(true);
+        gameOverRightText.gameObject.SetActive(true);
+
+        // 2) Esperar a que el jugador haga clic (o toque la pantalla)
+        yield return new WaitForSeconds(gameOverMinTime);
+
+        while (!Input.GetMouseButtonDown(0) && !(Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
+            yield return null;
+
+        // 3) Quitar el game over y la página de preguntas
+        gameOverLeftText.gameObject.SetActive(false);
+        gameOverRightText.gameObject.SetActive(false);
+        canvasTutorial.SetActive(false);
+        canvasLife.SetActive(false);
+
+        // 4) Pasar las páginas hacia atrás y, al terminar, volver a mostrar el menú.
+        //    VolverAlMenu pone menuIsReady = true, y Update anima las máscaras del menú principal.
+        AnimatorController.Instance.VolverAlMenu(() =>
+        {
+            canvasMenu.SetActive(true);
+            showingGameOver = false;
+        });
+    }
+
+    void EnsureGameOverTexts()
+    {
+        if (gameOverLeftText == null)
+            gameOverLeftText = CreatePageText(canvasTutorial.transform.Find("LeftPageCanvas"), "GAME");
+
+        if (gameOverRightText == null)
+            gameOverRightText = CreatePageText(canvasTutorial.transform.Find("RightPageCanvas"), "OVER");
+    }
+
+    // Crea un texto centrado que ocupa el centro de una página y se ajusta solo de tamaño
+    TextMeshProUGUI CreatePageText(Transform page, string content)
+    {
+        GameObject go = new GameObject("GameOver_" + content, typeof(RectTransform));
+        go.transform.SetParent(page, false);
+
+        RectTransform rt = (RectTransform)go.transform;
+        rt.anchorMin = new Vector2(0.1f, 0.35f);
+        rt.anchorMax = new Vector2(0.9f, 0.65f);
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+
+        TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+        tmp.text = content;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.enableAutoSizing = true;   // el canvas es world space: mejor que un tamaño fijo
+        tmp.fontSizeMin = 0f;
+        tmp.fontSizeMax = 1000f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = gameOverColor;
+        tmp.raycastTarget = false;
+        if (lifeText != null) tmp.font = lifeText.font; // misma fuente que el resto del HUD
+
+        go.SetActive(false);
+        return tmp;
     }
 }
