@@ -8,6 +8,10 @@ public class AnimatorController : MonoBehaviour
     private Animator PageAnimator;
     private Animator BookAnimator;
 
+    // Cuántos pasos de página hay en marcha. El HUD lo usa para esconder la vida mientras gira la hoja.
+    private int turnsInProgress = 0;
+    public bool IsTurningPages => turnsInProgress > 0;
+
     [Header("Paso de página entre rondas")]
     [SerializeField] private string nextRoundState = "Page_016|ultima_pagina";
     [SerializeField] private int nextRoundLayer = 15; // "Capa 15": solo anima la página 16
@@ -66,18 +70,18 @@ public class AnimatorController : MonoBehaviour
         // Esta capa solo anima la página 16, así que no afecta a la pose de las demás.
         PageAnimator.Play(nextRoundState, nextRoundLayer, 0f);
 
-        StartCoroutine(WaitThen(WaitForLayer(PageAnimator, nextRoundLayer), onComplete));
+        StartCoroutine(TrackTurn(WaitForLayer(PageAnimator, nextRoundLayer), onComplete));
     }
 
     public void PasarVariasPaginas(System.Action onComplete = null)
     {
-        StartCoroutine(LunchAnimationsOnTime(onComplete));
+        StartCoroutine(TrackTurn(LunchAnimationsOnTime(null), onComplete));
     }
 
     public void VolverAlMenu(System.Action onComplete = null)
     {
         Debug.Log("Iniciando pasado de paginas invertido");
-        StartCoroutine(ReverseAnimationsInTime(onComplete));
+        StartCoroutine(TrackTurn(ReverseAnimationsInTime(null), onComplete));
     }
 
     // =========================
@@ -130,6 +134,21 @@ public class AnimatorController : MonoBehaviour
     // =========================
     // ESPERAS A QUE TERMINE UNA ANIMACIÓN
     // =========================
+
+    // Marca que hay una hoja girando mientras dura 'turn'
+    IEnumerator TrackTurn(IEnumerator turn, System.Action onComplete)
+    {
+        turnsInProgress++;
+        try
+        {
+            yield return turn;
+        }
+        finally
+        {
+            turnsInProgress--; // también si se para la corrutina a medias
+        }
+        onComplete?.Invoke();
+    }
 
     IEnumerator WaitThen(IEnumerator wait, System.Action onComplete)
     {

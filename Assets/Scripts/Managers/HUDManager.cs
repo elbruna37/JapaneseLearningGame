@@ -18,6 +18,9 @@ public class HUDManager : MonoBehaviour
     public GameObject LifeHUD;
     [SerializeField] private TextMeshProUGUI lifeText;
     private int lastLifeShown = -1; // para no reescribir el texto en cada frame
+    [SerializeField] private float lifeFadeTime = 0.25f; // fundido de la vida al pasar página
+    private CanvasGroup lifeGroup;
+    private float lifeTargetAlpha = 1f;
 
     [Header("Game over")]
     // Opcionales: si los dejas vacíos se crean por código en las páginas del tutorial.
@@ -41,6 +44,9 @@ public class HUDManager : MonoBehaviour
 
     private void Start()
     {
+        lifeGroup = LifeHUD.GetComponent<CanvasGroup>();
+        if (lifeGroup == null) lifeGroup = LifeHUD.AddComponent<CanvasGroup>();
+
         GameManager.Instance.GameOver += OnGameOver;
     }
 
@@ -70,6 +76,17 @@ public class HUDManager : MonoBehaviour
 
         if (showLife && GameManager.Instance.life != lastLifeShown)
             UpdateLifeDisplay();
+
+        // Mientras gira una hoja la vida se desvanece, y vuelve a aparecer al terminar
+        bool turning = AnimatorController.Instance != null && AnimatorController.Instance.IsTurningPages;
+        float targetAlpha = turning ? 0f : 1f;
+
+        if (targetAlpha != lifeTargetAlpha)
+        {
+            lifeTargetAlpha = targetAlpha;
+            lifeGroup.DOKill();
+            lifeGroup.DOFade(targetAlpha, lifeFadeTime).SetEase(Ease.InOutSine).SetLink(LifeHUD);
+        }
     }
 
     public void UpdateLifeDisplay()
