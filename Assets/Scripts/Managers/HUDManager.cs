@@ -137,9 +137,11 @@ public class HUDManager : MonoBehaviour
     }
     public void ShowQuestionTest()
     {
+        // Ocultar el selector antes de girar, para que la hoja no pase por encima de los botones
+        canvasLevelSelector.SetActive(false);
+
         AnimatorController.Instance.NextRound(() =>
         {
-            canvasLevelSelector.SetActive(false);
             canvasTutorial.SetActive(true);
 
             // Empezar a dibujar el primer kana cuando la página ya está pasada

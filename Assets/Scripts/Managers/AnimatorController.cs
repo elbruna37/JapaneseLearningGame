@@ -8,6 +8,10 @@ public class AnimatorController : MonoBehaviour
     private Animator PageAnimator;
     private Animator BookAnimator;
 
+    [Header("Paso de página entre rondas")]
+    [SerializeField] private string nextRoundState = "Page_016|ultima_pagina";
+    [SerializeField] private int nextRoundLayer = 15; // "Capa 15": solo anima la página 16
+
     private string[] estados = {
         "Page_002|pasar_varias", "Page_003|pasar_varias", "Page_004|pasar_varias",
         "Page_005|pasar_varias", "Page_006|pasar_varias", "Page_007|pasar_varias",
@@ -57,11 +61,12 @@ public class AnimatorController : MonoBehaviour
 
     public void NextRound(System.Action onComplete = null)
     {
-        PageAnimator.SetTrigger("next_round");
+        // Se reutiliza la página 16 en la capa 15 (la de "ultima_pagina"): empezar el clip
+        // desde 0 la devuelve a la derecha y la vuelve a pasar, así el libro no se acaba nunca.
+        // Esta capa solo anima la página 16, así que no afecta a la pose de las demás.
+        PageAnimator.Play(nextRoundState, nextRoundLayer, 0f);
 
-        // Antes onComplete se llamaba justo después del SetTrigger, con la página aún sin pasar
-        if (onComplete != null)
-            StartCoroutine(WaitThen(WaitForTriggeredAnimation(PageAnimator), onComplete));
+        StartCoroutine(WaitThen(WaitForLayer(PageAnimator, nextRoundLayer), onComplete));
     }
 
     public void PasarVariasPaginas(System.Action onComplete = null)
