@@ -37,9 +37,12 @@ public class AnimatorController : MonoBehaviour
     //      AnimatorController.Instance.VolverAlMenu();
     // =========================
 
-    public void AbrirLibro(bool value)
+    public void AbrirLibro(bool value, System.Action onComplete = null)
     {
         BookAnimator.SetBool("abrir_libro", value);
+
+        if (onComplete != null)
+            StartCoroutine(WaitThen(WaitForTriggeredAnimation(BookAnimator), onComplete));
     }
 
     public void PasarPagina()
@@ -56,7 +59,9 @@ public class AnimatorController : MonoBehaviour
     {
         PageAnimator.SetTrigger("next_round");
 
-        onComplete?.Invoke();
+        // Antes onComplete se llamaba justo después del SetTrigger, con la página aún sin pasar
+        if (onComplete != null)
+            StartCoroutine(WaitThen(WaitForTriggeredAnimation(PageAnimator), onComplete));
     }
 
     public void PasarVariasPaginas(System.Action onComplete = null)
@@ -89,6 +94,9 @@ public class AnimatorController : MonoBehaviour
             PageAnimator.Play(estados[i], capa);
         }
 
+        // Esperar a que termine la última página (antes se avisaba cuando empezaba)
+        yield return WaitForLayer(PageAnimator, estados.Length);
+
         onComplete?.Invoke();
     }
 
@@ -107,7 +115,80 @@ public class AnimatorController : MonoBehaviour
             PageAnimator.Play(estados[i] + " reverse", capa);
         }
 
+        // La última en lanzarse es la de la capa 1
+        yield return WaitForLayer(PageAnimator, 1);
+
         GameManager.Instance.menuIsReady = true;
         onComplete?.Invoke();
+    }
+
+    // =========================
+    // ESPERAS A QUE TERMINE UNA ANIMACIÓN
+    // =========================
+
+    IEnumerator WaitThen(IEnumerator wait, System.Action onComplete)
+    {
+        yield return wait;
+        onComplete?.Invoke();
+    }
+
+    // Espera a que termine el estado que acaba de lanzarse con Play en una capa
+    IEnumerator WaitForLayer(Animator anim, int layer, float maxWait = 5f)
+    {
+        yield return null; // el Play se aplica en el siguiente update del Animator
+
+        float start = Time.time;
+        int playing = anim.GetCurrentAnimatorStateInfo(layer).fullPathHash;
+
+        while (Time.time - start < maxWait)
+        {
+            AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(layer);
+            if (info.fullPathHash != playing || info.normalizedTime >= 1f)
+                break;
+
+            yield return null;
+        }
+    }
+
+    // Espera a que termine la animación que lanza un trigger o un bool, en las capas que se muevan.
+    // Si ninguna capa cambia de estado en 1 segundo (no había transición), no espera más.
+    IEnumerator WaitForTriggeredAnimation(Animator anim, float maxWait = 5f)
+    {
+        int layers = anim.layerCount;
+        int[] before = new int[layers];
+        for (int i = 0; i < layers; i++)
+            before[i] = anim.GetCurrentAnimatorStateInfo(i).fullPathHash;
+
+        float start = Time.time;
+        var moving = new System.Collections.Generic.List<int>();
+
+        // 1) Detectar qué capas arrancan
+        while (moving.Count == 0 && Time.time - start < 1f)
+        {
+            yield return null;
+            for (int i = 0; i < layers; i++)
+            {
+                if (anim.IsInTransition(i) || anim.GetCurrentAnimatorStateInfo(i).fullPathHash != before[i])
+                    moving.Add(i);
+            }
+        }
+
+        // 2) Esperar a que cada una termine su transición y su clip
+        foreach (int layer in moving)
+        {
+            while (anim.IsInTransition(layer) && Time.time - start < maxWait)
+                yield return null;
+
+            int playing = anim.GetCurrentAnimatorStateInfo(layer).fullPathHash;
+
+            while (Time.time - start < maxWait)
+            {
+                AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(layer);
+                if (info.fullPathHash != playing || info.normalizedTime >= 1f)
+                    break;
+
+                yield return null;
+            }
+        }
     }
 }
