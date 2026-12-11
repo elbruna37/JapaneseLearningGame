@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 public enum LevelType
 {
     QuestionTest,
-    Write
+    Writing
 }
 
 [System.Serializable]
@@ -23,6 +23,8 @@ public class LevelManager : MonoBehaviour
 
     public int currentLevelIndex = 0;
     public int currentDifficulty = 1;
+
+    public LevelType currentLevelType;
 
     public List<LevelData> levelPool;
 
@@ -51,15 +53,36 @@ public class LevelManager : MonoBehaviour
         if (currentLevelIndex % 5 == 0)
         {
             // Boss cada 5 niveles
-            LoadBoss();
+
             return;
         }
 
         canvas.SetActive(true);
     }
 
-    void LoadBoss()
+    public void SelectNextLevel(LevelType type)
     {
-        SceneManager.LoadScene("BossScene");
+        Debug.Log("Jugador eligió: " + type);
+
+        // Guardas la elección
+        currentLevelType = type;
+
+        // Aquí decides qué hacer
+        StartNextLevel();
     }
+
+    void StartNextLevel()
+    {
+        switch (currentLevelType)
+        {
+            case LevelType.QuestionTest:
+                HUDManager.Instance.ShowQuestionTest();
+                break;
+
+            case LevelType.Writing:
+                HUDManager.Instance.ShowQuestionTest();
+                break;
+        }
+    }
+
 }

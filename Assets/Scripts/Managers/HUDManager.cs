@@ -105,6 +105,15 @@ public class HUDManager : MonoBehaviour
         {
             Debug.Log("Animación terminada");
             canvasMenu.SetActive(false);
+            canvasLife.SetActive(true);
+            canvasLevelSelector.SetActive(true);
+        });
+    }
+    public void ShowQuestionTest()
+    {
+        AnimatorController.Instance.NextRound(() =>
+        {
+            canvasLevelSelector.SetActive(false);
             canvasTutorial.SetActive(true);
         });
     }
