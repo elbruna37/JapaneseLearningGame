@@ -15,6 +15,9 @@ public class GameManager : MonoBehaviour
 
     public int life = 10;
 
+    // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
+    public event System.Action GameOver;
+
     //bools de control
     public bool menuIsReady;
 
@@ -47,6 +50,8 @@ public class GameManager : MonoBehaviour
             isGameOver = true;
             backToMenu = true;
             life = 10;
+
+            GameOver?.Invoke();
         }
     }
     public void LoadNextScene()
