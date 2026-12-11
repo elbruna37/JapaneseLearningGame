@@ -49,6 +49,7 @@ public class LevelGenerator : MonoBehaviour
     private float originalSize;
 
     private bool hasAnswered = false;
+    private bool isDrawing = false; // true mientras se dibuja el kana: no se puede responder
     private string correctAnswer = "";
     private int correctIndex = -1;
     private const int OptionCount = 5;
@@ -219,6 +220,9 @@ public class LevelGenerator : MonoBehaviour
     //loads the hiragana sprite successively and in order
     IEnumerator ImageLoads(string numRandom, int nStrokes, string nLetter)
     {
+        isDrawing = true;
+        SetAnswersInteractable(false);
+
         stroke0.fillAmount = 0;
         stroke1.fillAmount = 0;
         stroke2.fillAmount = 0;
@@ -313,6 +317,20 @@ public class LevelGenerator : MonoBehaviour
             }
             needCircle = false;
             
+        }
+
+        // Kana terminado: ya se puede responder
+        isDrawing = false;
+        SetAnswersInteractable(true);
+    }
+
+    void SetAnswersInteractable(bool value)
+    {
+        for (int i = 0; i < answerContainer.transform.childCount; i++)
+        {
+            Button btn = answerContainer.transform.GetChild(i).GetComponent<Button>();
+            if (btn != null)
+                btn.interactable = value;
         }
     }
 
@@ -410,7 +428,7 @@ public class LevelGenerator : MonoBehaviour
 
     void CheckAnswer(int index)
     {
-        if (hasAnswered)
+        if (hasAnswered || isDrawing)
             return;
 
         hasAnswered = true;
@@ -535,6 +553,7 @@ public class LevelGenerator : MonoBehaviour
         currentOptions.Clear();
         correctAnswer = "";
         hasAnswered = false;
+        isDrawing = false;
         tutorialRound = 0;
         repeatCount = 0;
         needApostrophe = false;
