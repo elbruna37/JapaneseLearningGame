@@ -30,7 +30,7 @@ public class LevelGenerator : MonoBehaviour
     [SerializeField] private Sprite eraserSprite;       // provisional si se deja vacío
     [SerializeField] private float eraseDuration = 0.6f;
     [SerializeField] private float eraserWobble = 12f;  // vaivén vertical, en unidades del kana (mide 200)
-    [SerializeField] private int eraseSoftness = 25;    // borde suave del barrido
+    [SerializeField] private float eraseSoftness = 25f; // borde suave del barrido, en unidades del kana (mide 200)
     [SerializeField] private Vector2 eraserSize = new Vector2(45f, 70f);
 
     private RectMask2D eraseMask;
@@ -80,6 +80,30 @@ public class LevelGenerator : MonoBehaviour
     {
         XMLloader();
         CreateEraser();
+    }
+
+    void Update()
+    {
+        if (GameManager.Instance.canPaint)
+        {
+            answerContainer.SetActive(true);
+            TutorialHiraganaRandom();
+            UpdateAnswersUI();
+            GameManager.Instance.canPaint = false;
+        }
+
+        if (GameManager.Instance.isGameOver && !GameManager.Instance.isInMenu)
+        {
+            StopAllCoroutines();
+
+            ClearAllStrokes();
+
+            answerContainer.SetActive(false);
+
+            ResetLevelState();
+
+            GameManager.Instance.isInMenu = true;
+        }
     }
 
     void XMLloader()
@@ -299,7 +323,6 @@ public class LevelGenerator : MonoBehaviour
         maskRT.SetSiblingIndex(reference.GetSiblingIndex());
 
         eraseMask = maskGO.GetComponent<RectMask2D>();
-        eraseMask.softness = new Vector2Int(eraseSoftness, 0);
 
         // Meter los trazos, el tenten y el maru dentro de la máscara sin moverlos de sitio
         foreach (Image img in strokes) img.rectTransform.SetParent(maskRT, true);
@@ -351,10 +374,17 @@ public class LevelGenerator : MonoBehaviour
 
     // Barre todo el kana de izquierda a derecha: la máscara va comiendo por la izquierda
     // y la goma sigue el borde con un vaivén arriba y abajo
+    // Ojo: el padding y el softness de la RectMask2D van en unidades del canvas, no en las del kana.
+    // El canvas de la página es World Space y el kana está muy escalado (≈0,005), así que hay que convertir.
     IEnumerator EraseKana()
     {
-        float width = ((RectTransform)eraseMask.transform).rect.width;
-        Vector3 basePos = ((RectTransform)eraseMask.transform).anchoredPosition3D;
+        RectTransform maskRT = (RectTransform)eraseMask.transform;
+        Rect localRect = maskRT.rect;                     // unidades del kana (200 de ancho)
+        float canvasWidth = eraseMask.canvasRect.width;   // el mismo ancho en unidades del canvas
+        float toCanvas = localRect.width > 0f ? canvasWidth / localRect.width : 0f;
+
+        // Softness es entero: con esta escala suele quedar en 0 (borde duro, lo tapa la goma)
+        eraseMask.softness = new Vector2Int(Mathf.RoundToInt(eraseSoftness * toCanvas), 0);
 
         eraser.gameObject.SetActive(true);
 
@@ -363,13 +393,14 @@ public class LevelGenerator : MonoBehaviour
         {
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / eraseDuration);
-            float edge = t * width;
 
-            eraseMask.padding = new Vector4(edge, 0f, 0f, 0f);
+            eraseMask.padding = new Vector4(t * canvasWidth, 0f, 0f, 0f);
 
+            // La goma se mueve en las unidades del kana y se pasa al espacio del padre con la escala y rotación de la máscara
             float wobble = Mathf.Sin(t * Mathf.PI * 8f) * eraserWobble;
-            eraser.anchoredPosition3D = basePos + new Vector3(edge - width / 2f, wobble, 0f);
-            eraser.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * Mathf.PI * 8f) * 8f);
+            Vector3 localOffset = new Vector3(localRect.xMin + t * localRect.width, wobble, 0f);
+            eraser.localPosition = maskRT.localPosition + maskRT.localRotation * Vector3.Scale(maskRT.localScale, localOffset);
+            eraser.localRotation = maskRT.localRotation * Quaternion.Euler(0f, 0f, Mathf.Sin(t * Mathf.PI * 8f) * 8f);
 
             yield return null;
         }
