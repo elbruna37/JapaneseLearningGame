@@ -162,6 +162,11 @@ public class AnimatorController : MonoBehaviour
         yield return null; // el Play se aplica en el siguiente update del Animator
 
         float start = Time.time;
+
+        // Si se relanza el mismo estado (NextRound reutiliza la página 16), en este frame la capa
+        // aún puede dar el clip anterior ya terminado (normalizedTime >= 1). Esperar a que reinicie.
+        while (anim.GetCurrentAnimatorStateInfo(layer).normalizedTime >= 1f && Time.time - start < 0.5f)
+            yield return null;
         int playing = anim.GetCurrentAnimatorStateInfo(layer).fullPathHash;
 
         while (Time.time - start < maxWait)
