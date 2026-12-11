@@ -121,6 +121,9 @@ public class HUDManager : MonoBehaviour
         {
             canvasLevelSelector.SetActive(false);
             canvasTutorial.SetActive(true);
+
+            // Empezar a dibujar el primer kana cuando la página ya está pasada
+            GameManager.Instance.StartQuestions();
         });
     }
 }
