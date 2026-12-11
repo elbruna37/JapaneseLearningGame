@@ -8,10 +8,6 @@ public class AnimatorController : MonoBehaviour
     private Animator PageAnimator;
     private Animator BookAnimator;
 
-    [Header("Paso de página al elegir tipo de nivel")]
-    [SerializeField] private string nextRoundState = "Page_017|next_round";
-    [SerializeField] private int nextRoundLayer = 0; // Base Layer: el único que tiene ese estado
-
     private string[] estados = {
         "Page_002|pasar_varias", "Page_003|pasar_varias", "Page_004|pasar_varias",
         "Page_005|pasar_varias", "Page_006|pasar_varias", "Page_007|pasar_varias",
@@ -61,13 +57,11 @@ public class AnimatorController : MonoBehaviour
 
     public void NextRound(System.Action onComplete = null)
     {
-        // El trigger "next_round" no tiene transiciones en PageAnimator, así que no hacía nada.
-        // Se lanza el estado directamente con Play, igual que en PasarVariasPaginas.
-        // Estado y capa se pueden cambiar en el inspector si no es la página correcta.
-        PageAnimator.Play(nextRoundState, nextRoundLayer, 0f);
+        PageAnimator.SetTrigger("next_round");
 
-        // Avisar cuando termine de pasar la página
-        StartCoroutine(WaitThen(WaitForLayer(PageAnimator, nextRoundLayer), onComplete));
+        // Antes onComplete se llamaba justo después del SetTrigger, con la página aún sin pasar
+        if (onComplete != null)
+            StartCoroutine(WaitThen(WaitForTriggeredAnimation(PageAnimator), onComplete));
     }
 
     public void PasarVariasPaginas(System.Action onComplete = null)
