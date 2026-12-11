@@ -22,7 +22,19 @@ public class LevelGenerator : MonoBehaviour
     public Image apostrophe;
     public Image circle;
 
-    public float speedPaint;
+    [Header("Dibujo")]
+    [SerializeField] private float strokeDrawTime = 0.25f;      // segundos que tarda cada trazo (antes ~0,33 s)
+    [SerializeField] private float pauseBetweenStrokes = 0.25f; // pausa entre trazos (antes 0,3 s)
+
+    [Header("Goma")]
+    [SerializeField] private Sprite eraserSprite;       // provisional si se deja vacío
+    [SerializeField] private float eraseDuration = 0.6f;
+    [SerializeField] private float eraserWobble = 12f;  // vaivén vertical, en unidades del kana (mide 200)
+    [SerializeField] private int eraseSoftness = 25;    // borde suave del barrido
+    [SerializeField] private Vector2 eraserSize = new Vector2(45f, 70f);
+
+    private RectMask2D eraseMask;
+    private RectTransform eraser;
 
 
 
@@ -64,44 +76,12 @@ public class LevelGenerator : MonoBehaviour
     private Dictionary<int, string> hiraganaLetters = new Dictionary<int, string>();
     private Dictionary<int, List<StrokeData>> hiraganaStrokes = new Dictionary<int, List<StrokeData>>();
 
-    // Ajustes de relleno originales del tenten y el maru (el borrado los cambia y hay que restaurarlos)
-    private Image.FillMethod apostropheMethod, circleMethod;
-    private int apostropheOrigin, circleOrigin;
-    private bool apostropheClockwise, circleClockwise;
-
     void Start()
     {
         XMLloader();
-
-        apostropheMethod = apostrophe.fillMethod; apostropheOrigin = apostrophe.fillOrigin; apostropheClockwise = apostrophe.fillClockwise;
-        circleMethod = circle.fillMethod; circleOrigin = circle.fillOrigin; circleClockwise = circle.fillClockwise;
+        CreateEraser();
     }
 
-    
-    void Update()
-    {
-        if (GameManager.Instance.canPaint)
-        { 
-            answerContainer.SetActive(true);
-            TutorialHiraganaRandom();
-            UpdateAnswersUI();
-            GameManager.Instance.canPaint = false;
-        }
-
-        if (GameManager.Instance.isGameOver && !GameManager.Instance.isInMenu)
-        {
-            StopAllCoroutines();
-
-            ClearAllStrokes();
-
-            answerContainer.SetActive(false);
-
-            ResetLevelState();
-
-            GameManager.Instance.isInMenu = true;
-        }
-
-    }
     void XMLloader()
     {
         // Se carga como TextAsset desde Resources para que funcione también en los builds
@@ -239,6 +219,10 @@ public class LevelGenerator : MonoBehaviour
         foreach (Image img in strokes) img.fillAmount = 0;
         apostrophe.fillAmount = 0;
         circle.fillAmount = 0;
+
+        // Dejar la máscara y la goma listas (por si un game over cortó el borrado a medias)
+        if (eraseMask != null) eraseMask.padding = Vector4.zero;
+        if (eraser != null) eraser.gameObject.SetActive(false);
     }
 
     //loads the hiragana sprite successively and in order
@@ -263,20 +247,17 @@ public class LevelGenerator : MonoBehaviour
             img.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
 
             yield return FillImage(img);
-            yield return new WaitForSeconds(0.3f);
+            yield return new WaitForSeconds(pauseBetweenStrokes);
         }
 
         if (needApostrophe)
         {
-            // El borrado cambia el fill method: se restaura el original antes de dibujar
-            apostrophe.fillMethod = apostropheMethod; apostrophe.fillOrigin = apostropheOrigin; apostrophe.fillClockwise = apostropheClockwise;
             apostrophe.sprite = Resources.Load<Sprite>("Sprites/apostrophe");
             yield return FillImage(apostrophe);
             needApostrophe = false;
         }
         if (needCircle)
         {
-            circle.fillMethod = circleMethod; circle.fillOrigin = circleOrigin; circle.fillClockwise = circleClockwise;
             circle.sprite = Resources.Load<Sprite>("Sprites/circle");
             yield return FillImage(circle);
             needCircle = false;
@@ -287,13 +268,113 @@ public class LevelGenerator : MonoBehaviour
         SetAnswersInteractable(true);
     }
 
+    // Rellena un trazo en strokeDrawTime segundos (por tiempo, no por frames)
     IEnumerator FillImage(Image img)
     {
-        while (img.fillAmount < 1)
+        float elapsed = 0f;
+        while (elapsed < strokeDrawTime)
         {
-            img.fillAmount += 0.1f;
-            yield return new WaitForSeconds(speedPaint);
+            elapsed += Time.deltaTime;
+            img.fillAmount = Mathf.Clamp01(elapsed / strokeDrawTime);
+            yield return null;
         }
+        img.fillAmount = 1f;
+    }
+
+    // =========================
+    // GOMA
+    // =========================
+
+    // Crea una máscara (RectMask2D) del tamaño del kana con todos los trazos dentro,
+    // y una goma encima. Todos los trazos ocupan el mismo rectángulo, así que basta con copiar el del primero.
+    void CreateEraser()
+    {
+        RectTransform reference = strokes[0].rectTransform;
+        Transform parent = reference.parent;
+
+        GameObject maskGO = new GameObject("EraseMask", typeof(RectTransform), typeof(RectMask2D));
+        RectTransform maskRT = (RectTransform)maskGO.transform;
+        maskRT.SetParent(parent, false);
+        CopyRect(reference, maskRT);
+        maskRT.SetSiblingIndex(reference.GetSiblingIndex());
+
+        eraseMask = maskGO.GetComponent<RectMask2D>();
+        eraseMask.softness = new Vector2Int(eraseSoftness, 0);
+
+        // Meter los trazos, el tenten y el maru dentro de la máscara sin moverlos de sitio
+        foreach (Image img in strokes) img.rectTransform.SetParent(maskRT, true);
+        apostrophe.rectTransform.SetParent(maskRT, true);
+        circle.rectTransform.SetParent(maskRT, true);
+
+        // La goma va fuera de la máscara (si no, la recortaría) pero en el mismo espacio
+        GameObject eraserGO = new GameObject("Eraser", typeof(RectTransform), typeof(Image));
+        eraser = (RectTransform)eraserGO.transform;
+        eraser.SetParent(parent, false);
+        CopyRect(maskRT, eraser);
+        eraser.sizeDelta = eraserSize;
+
+        Image eraserImage = eraserGO.GetComponent<Image>();
+        eraserImage.sprite = eraserSprite != null ? eraserSprite : CreatePlaceholderEraser();
+        eraserImage.raycastTarget = false;
+
+        eraserGO.SetActive(false);
+    }
+
+    static void CopyRect(RectTransform from, RectTransform to)
+    {
+        to.anchorMin = from.anchorMin;
+        to.anchorMax = from.anchorMax;
+        to.pivot = from.pivot;
+        to.sizeDelta = from.sizeDelta;
+        to.anchoredPosition3D = from.anchoredPosition3D;
+        to.localRotation = from.localRotation;
+        to.localScale = from.localScale;
+    }
+
+    // Goma provisional: rectángulo rosa con la base blanca y borde oscuro
+    static Sprite CreatePlaceholderEraser()
+    {
+        const int w = 30, h = 46;
+        Texture2D tex = new Texture2D(w, h);
+        Color pink = new Color(0.95f, 0.55f, 0.65f), white = new Color(0.95f, 0.95f, 0.92f), border = new Color(0.3f, 0.2f, 0.2f);
+
+        for (int x = 0; x < w; x++)
+            for (int y = 0; y < h; y++)
+            {
+                bool isBorder = x < 2 || x >= w - 2 || y < 2 || y >= h - 2;
+                tex.SetPixel(x, y, isBorder ? border : (y < h / 3 ? white : pink));
+            }
+
+        tex.Apply();
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
+    }
+
+    // Barre todo el kana de izquierda a derecha: la máscara va comiendo por la izquierda
+    // y la goma sigue el borde con un vaivén arriba y abajo
+    IEnumerator EraseKana()
+    {
+        float width = ((RectTransform)eraseMask.transform).rect.width;
+        Vector3 basePos = ((RectTransform)eraseMask.transform).anchoredPosition3D;
+
+        eraser.gameObject.SetActive(true);
+
+        float elapsed = 0f;
+        while (elapsed < eraseDuration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / eraseDuration);
+            float edge = t * width;
+
+            eraseMask.padding = new Vector4(edge, 0f, 0f, 0f);
+
+            float wobble = Mathf.Sin(t * Mathf.PI * 8f) * eraserWobble;
+            eraser.anchoredPosition3D = basePos + new Vector3(edge - width / 2f, wobble, 0f);
+            eraser.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * Mathf.PI * 8f) * 8f);
+
+            yield return null;
+        }
+
+        ClearAllStrokes(); // vacía los trazos, quita el padding y esconde la goma
     }
 
     void SetAnswersInteractable(bool value)
@@ -486,31 +567,8 @@ public class LevelGenerator : MonoBehaviour
 
         ResetAnswerColors();
 
-        // Borrado siempre de izquierda a derecha, sea cual sea el fill con el que se dibujó:
-        // relleno horizontal anclado a la derecha, así al bajar fillAmount desaparece primero la parte izquierda
-        List<Image> images = new List<Image>(strokes) { apostrophe, circle };
-        float[] startFill = new float[images.Count];
-
-        for (int i = 0; i < images.Count; i++)
-        {
-            images[i].fillMethod = Image.FillMethod.Horizontal;
-            images[i].fillOrigin = (int)Image.OriginHorizontal.Right;
-            startFill[i] = images[i].fillAmount;
-        }
-
-        float startTime = Time.time;
-
-        while (Time.time - startTime < 0.2f)
-        {
-            float t = (Time.time - startTime) / 0.2f;
-
-            for (int i = 0; i < images.Count; i++)
-                images[i].fillAmount = Mathf.Lerp(startFill[i], 0f, t);
-
-            yield return null;
-        }
-
-        ClearAllStrokes();
+        // Borrado con goma: una sola pasada de izquierda a derecha sobre todo el kana
+        yield return EraseKana();
 
 
         // Generar la siguiente pregunta
