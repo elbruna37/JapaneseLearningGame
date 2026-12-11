@@ -948,10 +948,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0ccca6cd564537641b746ff9900c76a7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  stroke0: {fileID: 2097926152}
-  stroke1: {fileID: 1712140505}
-  stroke2: {fileID: 1270587686}
-  stroke3: {fileID: 172971053}
+  strokes:
+  - {fileID: 2097926152}
+  - {fileID: 1712140505}
+  - {fileID: 1270587686}
+  - {fileID: 172971053}
   apostrophe: {fileID: 752281971}
   circle: {fileID: 818133769}
   speedPaint: 0.02

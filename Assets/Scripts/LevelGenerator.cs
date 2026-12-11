@@ -16,10 +16,9 @@ public class LevelGenerator : MonoBehaviour
 
     XElement xmlDoc;
 
-    public Image stroke0;
-    public Image stroke1;
-    public Image stroke2;
-    public Image stroke3;
+    // Imágenes de los trazos, en orden (Stroke0, Stroke1...). Si un kana necesita más trazos,
+    // basta con añadir otra imagen al array en el inspector.
+    public Image[] strokes;
     public Image apostrophe;
     public Image circle;
 
@@ -32,7 +31,6 @@ public class LevelGenerator : MonoBehaviour
     string stringHiraganaRandom;
     int hiraganaRandomAux;
     string stringHiraganaRandomAux;
-    int nStrokes;
     string nletter;
 
     bool needApostrophe = false;
@@ -62,9 +60,21 @@ public class LevelGenerator : MonoBehaviour
         public int fillOrigin;
         public bool clockwise;
     }
+    // Datos del XML leídos una sola vez al arrancar (código del kana -> datos)
+    private Dictionary<int, string> hiraganaLetters = new Dictionary<int, string>();
+    private Dictionary<int, List<StrokeData>> hiraganaStrokes = new Dictionary<int, List<StrokeData>>();
+
+    // Ajustes de relleno originales del tenten y el maru (el borrado los cambia y hay que restaurarlos)
+    private Image.FillMethod apostropheMethod, circleMethod;
+    private int apostropheOrigin, circleOrigin;
+    private bool apostropheClockwise, circleClockwise;
+
     void Start()
     {
         XMLloader();
+
+        apostropheMethod = apostrophe.fillMethod; apostropheOrigin = apostrophe.fillOrigin; apostropheClockwise = apostrophe.fillClockwise;
+        circleMethod = circle.fillMethod; circleOrigin = circle.fillOrigin; circleClockwise = circle.fillClockwise;
     }
 
     
@@ -82,12 +92,7 @@ public class LevelGenerator : MonoBehaviour
         {
             StopAllCoroutines();
 
-            stroke0.fillAmount = 0;
-            stroke1.fillAmount = 0;
-            stroke2.fillAmount = 0;
-            stroke3.fillAmount = 0;
-            apostrophe.fillAmount = 0;
-            circle.fillAmount = 0;
+            ClearAllStrokes();
 
             answerContainer.SetActive(false);
 
@@ -110,6 +115,69 @@ public class LevelGenerator : MonoBehaviour
         }
 
         xmlDoc = XElement.Parse(xmlAsset.text);
+
+        // Leer todo el hiragana una vez y guardarlo en diccionarios
+        foreach (XElement id in xmlDoc.Element("hiragana").Elements("id"))
+        {
+            if (!int.TryParse((string)id.Attribute("cod"), out int cod))
+            {
+                Debug.LogError("charList.xml: hay un <id> con cod no válido: '" + (string)id.Attribute("cod") + "'");
+                continue;
+            }
+
+            string letter = (string)id.Element("letter") ?? "";
+            hiraganaLetters[cod] = letter;
+
+            // Los kana con tenten/maru (35-59) no tienen trazos propios: usan los de su letra base
+            List<XElement> strokeElements = id.Element("strokes")?.Elements("stroke").ToList();
+            if (strokeElements == null || strokeElements.Count == 0)
+                continue;
+
+            List<StrokeData> data = new List<StrokeData>();
+            for (int n = 0; n < strokeElements.Count; n++)
+                data.Add(ParseStroke(strokeElements[n], letter, cod, n));
+
+            if (data.Count > strokes.Length)
+                Debug.LogError("charList.xml: '" + letter + "' tiene " + data.Count + " trazos pero solo hay " + strokes.Length + " imágenes en 'strokes'. Añade más en el inspector.");
+
+            hiraganaStrokes[cod] = data;
+        }
+    }
+
+    // Lee un <stroke>. Si algo está mal escrito, avisa de qué kana y qué trazo es, y usa un valor por defecto.
+    StrokeData ParseStroke(XElement stroke, string letter, int cod, int index)
+    {
+        string where = "charList.xml: kana '" + letter + "' (cod " + cod + "), trazo " + index + ": ";
+        StrokeData data = new StrokeData { fillMethod = Image.FillMethod.Vertical, fillOrigin = 0, clockwise = true };
+
+        string method = (string)stroke.Element("fillMethod");
+        if (!System.Enum.TryParse(method, out data.fillMethod))
+        {
+            Debug.LogError(where + "fillMethod '" + method + "' no válido (Horizontal, Vertical, Radial90, Radial180 o Radial360).");
+            data.fillMethod = Image.FillMethod.Vertical;
+        }
+
+        string origin = (string)stroke.Element("fillOrigin");
+        if (!int.TryParse(origin, out data.fillOrigin))
+            Debug.LogError(where + "fillOrigin '" + origin + "' no es un número.");
+
+        // clockwise se lee en todos los radiales (90, 180 y 360), no solo en Radial360
+        bool isRadial = data.fillMethod == Image.FillMethod.Radial90
+                     || data.fillMethod == Image.FillMethod.Radial180
+                     || data.fillMethod == Image.FillMethod.Radial360;
+
+        string clockwise = (string)stroke.Element("clockwise");
+        if (clockwise != null)
+        {
+            if (!bool.TryParse(clockwise, out data.clockwise))
+                Debug.LogError(where + "clockwise '" + clockwise + "' debe ser true o false.");
+        }
+        else if (isRadial)
+        {
+            Debug.LogWarning(where + "falta <clockwise> en un trazo radial; se usa true.");
+        }
+
+        return data;
     }
 
     //Generates a random number and checks if the corresponding hiragana needs an apostrophe or circle
@@ -138,192 +206,94 @@ public class LevelGenerator : MonoBehaviour
 
         stringHiraganaRandom = String.Format("{0}", hiraganaRandom);
 
-        nStrokes = StrokeFinder(stringHiraganaRandom);
         nletter = LetterFinder(stringHiraganaRandom);
 
         // nletter es la letra base (p. ej. "ka") y solo sirve para cargar los sprites de los trazos.
         // La respuesta correcta sale del índice original, con tenten/maru incluido (p. ej. "ga").
         correctAnswer = LetterFinder(hiraganaRandomAux.ToString());
 
-        StartCoroutine(ImageLoads(stringHiraganaRandom, nStrokes, nletter));
+        StartCoroutine(ImageLoads(hiraganaRandom, nletter));
     }
 
-    //Finds the number of strokes of a random hiragana within the XML saved in Resources/XML Files/charList.xml
-    int StrokeFinder(string numRandom)
-    {
-
-        var strokes = xmlDoc
-            .Element("hiragana")
-            .Elements("id")
-            .First(e => (string)e.Attribute("cod") == numRandom);
-
-        return strokes.Element("strokes")
-               .Elements("stroke")
-               .Count();
-    }
-
-    //Finds the character of a random hiragana within the XML saved in Resources/XML Files/charList.xml
+    //Finds the romaji of a hiragana by its code (read once from charList.xml)
     string LetterFinder(string numRandom)
     {
-    
-        var letter = from e in xmlDoc.Element("hiragana").Elements("id") where e.Attribute("cod").Value == numRandom select e.Element("letter");
+        if (int.TryParse(numRandom, out int cod) && hiraganaLetters.TryGetValue(cod, out string letter))
+            return letter;
 
-        // Variable local: antes se escribía en el campo nletter y una búsqueda pisaba la anterior
-        string found = "";
-
-        foreach (var id in letter)
-        {
-            found = id.Value;
-        }
-
-        return found;
+        Debug.LogError("charList.xml: no hay ningún hiragana con cod " + numRandom);
+        return "";
     }
 
-    List<StrokeData> GetStrokeData(string numRandom)
+    List<StrokeData> GetStrokeData(int cod)
     {
-        var hiragana = xmlDoc
-            .Element("hiragana")
-            .Elements("id")
-            .First(e => (string)e.Attribute("cod") == numRandom);
+        if (hiraganaStrokes.TryGetValue(cod, out List<StrokeData> data))
+            return data;
 
-        var strokeElements = hiragana
-            .Element("strokes")
-            .Elements("stroke");
+        Debug.LogError("charList.xml: no hay datos de trazo para el cod " + cod);
+        return new List<StrokeData>();
+    }
 
-        List<StrokeData> result = new List<StrokeData>();
-
-        foreach (var stroke in strokeElements)
-        {
-            var method = System.Enum.Parse<Image.FillMethod>(
-                (string)stroke.Element("fillMethod")
-            );
-
-            var data = new StrokeData
-            {
-                fillMethod = method,
-                fillOrigin = int.Parse(
-                    (string)stroke.Element("fillOrigin")
-                )
-            };
-
-            if (method == Image.FillMethod.Radial360)
-            {
-                data.clockwise = bool.Parse(
-                    (string)stroke.Element("clockwise")
-                );
-            }
-
-            result.Add(data);
-        }
-
-        return result;
+    void ClearAllStrokes()
+    {
+        foreach (Image img in strokes) img.fillAmount = 0;
+        apostrophe.fillAmount = 0;
+        circle.fillAmount = 0;
     }
 
     //loads the hiragana sprite successively and in order
-    IEnumerator ImageLoads(string numRandom, int nStrokes, string nLetter)
+    IEnumerator ImageLoads(int cod, string nLetter)
     {
         isDrawing = true;
         SetAnswersInteractable(false);
 
-        stroke0.fillAmount = 0;
-        stroke1.fillAmount = 0;
-        stroke2.fillAmount = 0;
-        stroke3.fillAmount = 0;
-        apostrophe.fillAmount = 0;
-        circle.fillAmount = 0;
+        ClearAllStrokes();
 
-        List<StrokeData> strokes = GetStrokeData(numRandom);
+        List<StrokeData> strokeData = GetStrokeData(cod);
+        int count = Mathf.Min(strokeData.Count, strokes.Length);
 
-        for (int i = 0; i <= (nStrokes - 1); i++)
+        // Un solo bucle para todos los trazos (antes había un bloque casi igual por cada trazo)
+        for (int i = 0; i < count; i++)
         {
-            if(i == 0)
-            {
-                stroke0.fillMethod = strokes[i].fillMethod;
-                stroke0.fillOrigin = strokes[i].fillOrigin;
-                stroke0.fillClockwise = strokes[i].clockwise;
+            Image img = strokes[i];
 
-                stroke0.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
-                while (stroke0.fillAmount < 1)
-                {
-                    stroke0.fillAmount += 0.1f;
-                    yield return new WaitForSeconds(speedPaint);
-                }
-                yield return new WaitForSeconds(0.3f);
-                Debug.Log("primer trazo dibujado");
-            }
-            if (i == 1)
-            {
-                stroke1.fillMethod = strokes[i].fillMethod;
-                stroke1.fillOrigin = strokes[i].fillOrigin;
-                stroke1.fillClockwise = strokes[i].clockwise;
+            img.fillMethod = strokeData[i].fillMethod;
+            img.fillOrigin = strokeData[i].fillOrigin;
+            img.fillClockwise = strokeData[i].clockwise;
+            img.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
 
-                stroke1.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
-                while (stroke1.fillAmount < 1)
-                {
-                    stroke1.fillAmount += 0.1f;
-                    yield return new WaitForSeconds(speedPaint);
-                }
-                yield return new WaitForSeconds(0.3f);
-                Debug.Log("segundo trazo dibujado");
-            }
-            if (i == 2)
-            {
-                stroke2.fillMethod = strokes[i].fillMethod;
-                stroke2.fillOrigin = strokes[i].fillOrigin;
-                stroke2.fillClockwise = strokes[i].clockwise;
-
-                stroke2.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
-                while (stroke2.fillAmount < 1)
-                {
-                    stroke2.fillAmount += 0.1f;
-                    yield return new WaitForSeconds(speedPaint);
-                }
-                yield return new WaitForSeconds(0.3f);
-                Debug.Log("tercer trazo dibujado");
-            }
-            if (i == 3)
-            {
-                stroke3.fillMethod = strokes[i].fillMethod;
-                stroke3.fillOrigin = strokes[i].fillOrigin;
-                stroke3.fillClockwise = strokes[i].clockwise;
-
-                stroke3.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
-                while (stroke3.fillAmount < 1)
-                {
-                    stroke3.fillAmount += 0.1f;
-                    yield return new WaitForSeconds(speedPaint);
-                }
-                yield return new WaitForSeconds(0.3f);
-                Debug.Log("cuarto trazo dibujado");
-            }
+            yield return FillImage(img);
+            yield return new WaitForSeconds(0.3f);
         }
 
         if (needApostrophe)
         {
+            // El borrado cambia el fill method: se restaura el original antes de dibujar
+            apostrophe.fillMethod = apostropheMethod; apostrophe.fillOrigin = apostropheOrigin; apostrophe.fillClockwise = apostropheClockwise;
             apostrophe.sprite = Resources.Load<Sprite>("Sprites/apostrophe");
-            while (apostrophe.fillAmount < 1)
-            {
-                apostrophe.fillAmount += 0.1f;
-                yield return new WaitForSeconds(speedPaint);
-            }
+            yield return FillImage(apostrophe);
             needApostrophe = false;
-            
         }
         if (needCircle)
         {
+            circle.fillMethod = circleMethod; circle.fillOrigin = circleOrigin; circle.fillClockwise = circleClockwise;
             circle.sprite = Resources.Load<Sprite>("Sprites/circle");
-            while (circle.fillAmount < 1)
-            {
-                circle.fillAmount += 0.1f;
-                yield return new WaitForSeconds(speedPaint);
-            }
+            yield return FillImage(circle);
             needCircle = false;
-            
         }
 
         // Kana terminado: ya se puede responder
         isDrawing = false;
         SetAnswersInteractable(true);
+    }
+
+    IEnumerator FillImage(Image img)
+    {
+        while (img.fillAmount < 1)
+        {
+            img.fillAmount += 0.1f;
+            yield return new WaitForSeconds(speedPaint);
+        }
     }
 
     void SetAnswersInteractable(bool value)
@@ -516,38 +486,31 @@ public class LevelGenerator : MonoBehaviour
 
         ResetAnswerColors();
 
-        //Pone en 0 los fillAmount de los strokes
+        // Borrado siempre de izquierda a derecha, sea cual sea el fill con el que se dibujó:
+        // relleno horizontal anclado a la derecha, así al bajar fillAmount desaparece primero la parte izquierda
+        List<Image> images = new List<Image>(strokes) { apostrophe, circle };
+        float[] startFill = new float[images.Count];
+
+        for (int i = 0; i < images.Count; i++)
+        {
+            images[i].fillMethod = Image.FillMethod.Horizontal;
+            images[i].fillOrigin = (int)Image.OriginHorizontal.Right;
+            startFill[i] = images[i].fillAmount;
+        }
+
         float startTime = Time.time;
-
-        float s0 = stroke0.fillAmount;
-        float s1 = stroke1.fillAmount;
-        float s2 = stroke2.fillAmount;
-        float s3 = stroke3.fillAmount;
-        float ap = apostrophe.fillAmount;
-        float ci = circle.fillAmount;
-
-        //HAY QUE AÑADIR QUE CAMBIE EL FILL METHOD DE IZQUIERDA A DERECHA  // stroke0.type = Image.Type.Filled;  stroke0.fillMethod = Image.FillMethod.Horizontal; stroke0.fillOrigin = 0;
 
         while (Time.time - startTime < 0.2f)
         {
             float t = (Time.time - startTime) / 0.2f;
 
-            stroke0.fillAmount = Mathf.Lerp(s0, 0f, t);
-            stroke1.fillAmount = Mathf.Lerp(s1, 0f, t);
-            stroke2.fillAmount = Mathf.Lerp(s2, 0f, t);
-            stroke3.fillAmount = Mathf.Lerp(s3, 0f, t);
-            apostrophe.fillAmount = Mathf.Lerp(ap, 0f, t);
-            circle.fillAmount = Mathf.Lerp(ci, 0f, t);
+            for (int i = 0; i < images.Count; i++)
+                images[i].fillAmount = Mathf.Lerp(startFill[i], 0f, t);
 
             yield return null;
         }
 
-        stroke0.fillAmount = 0f;
-        stroke1.fillAmount = 0f;
-        stroke2.fillAmount = 0f;
-        stroke3.fillAmount = 0f;
-        apostrophe.fillAmount = 0f;
-        circle.fillAmount = 0f;
+        ClearAllStrokes();
 
 
         // Generar la siguiente pregunta
