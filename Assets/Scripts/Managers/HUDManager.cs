@@ -87,6 +87,10 @@ public class HUDManager : MonoBehaviour
         if (showLife && GameManager.Instance.life != lastLifeShown)
             UpdateLifeDisplay();
 
+        // El acto y la ronda solo se ven durante la partida (en el menú y en el game over se ocultan)
+        SetActiveIfAssigned(actText, showLife);
+        SetActiveIfAssigned(roundText, showLife);
+
         RunState run = GameManager.Instance.run;
         if (run.act != lastActShown || run.round != lastRoundShown)
             UpdateProgressDisplay();
@@ -101,6 +105,12 @@ public class HUDManager : MonoBehaviour
             lifeGroup.DOKill();
             lifeGroup.DOFade(targetAlpha, lifeFadeTime).SetEase(Ease.InOutSine).SetLink(LifeHUD);
         }
+    }
+
+    static void SetActiveIfAssigned(TextMeshProUGUI text, bool active)
+    {
+        if (text != null && text.gameObject.activeSelf != active)
+            text.gameObject.SetActive(active);
     }
 
     // Escribe el acto y la ronda en sus TextMeshPro (si están asignados en el inspector)
