@@ -1193,8 +1193,9 @@
 					<fillOrigin>1</fillOrigin>
 				</stroke>
 				<stroke>
-					<fillMethod>Vertical</fillMethod>
-					<fillOrigin>1</fillOrigin>
+					<fillMethod>Radial360</fillMethod>
+					<fillOrigin>3</fillOrigin>
+					<clockwise>true</clockwise>
 				</stroke>
 				<stroke>
 					<fillMethod>Vertical</fillMethod>
@@ -1333,7 +1334,7 @@
 				</stroke>
 				<stroke>
 					<fillMethod>Radial360</fillMethod>
-					<fillOrigin>3</fillOrigin>
+					<fillOrigin>0</fillOrigin>
 					<clockwise>true</clockwise>
 				</stroke>
 			</strokes>
