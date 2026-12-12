@@ -40,6 +40,8 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private string roundFormat = "Ronda {0}/{1}";
     private int lastActShown = -1;
     private int lastRoundShown = -1;
+    // true solo mientras se responden preguntas: desde que se abre la página de preguntas hasta que acaba la ronda
+    private bool inQuestions = false;
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
@@ -89,7 +91,7 @@ public class HUDManager : MonoBehaviour
 
         // El acto y la ronda solo se ven durante las preguntas (página de preguntas abierta y partida en curso):
         // no salen en el menú, en el selector de nivel ni en el game over
-        bool showProgress = showLife && canvasTutorial.activeInHierarchy;
+        bool showProgress = showLife && inQuestions;
         SetActiveIfAssigned(actText, showProgress);
         SetActiveIfAssigned(roundText, showProgress);
 
@@ -180,6 +182,7 @@ public class HUDManager : MonoBehaviour
         AnimateMasks(masksMainMenu, 0.5f, 0.5f, 0.5f, true);
         AnimateMasks(masksStartMenu, 0.5f, 0.5f, 0.5f, true);
 
+        inQuestions = false;
         GameManager.Instance.isGameOver = false;
         GameManager.Instance.isInMenu = false;
         GameManager.Instance.life = 10;
@@ -201,6 +204,7 @@ public class HUDManager : MonoBehaviour
         AnimatorController.Instance.NextRound(() =>
         {
             canvasTutorial.SetActive(true);
+            inQuestions = true;
 
             // Empezar a dibujar el primer kana cuando la página ya está pasada
             GameManager.Instance.StartQuestions();
@@ -211,6 +215,7 @@ public class HUDManager : MonoBehaviour
     public void ShowLevelSelectorAfterRound()
     {
         // Ocultar la página de preguntas antes de girar, igual que se oculta el selector en ShowKanaTest
+        inQuestions = false;
         canvasTutorial.SetActive(false);
 
         AnimatorController.Instance.NextRound(() =>
@@ -233,6 +238,7 @@ public class HUDManager : MonoBehaviour
     IEnumerator GameOverSequence()
     {
         showingGameOver = true;
+        inQuestions = false;
 
         // 1) "GAME" en la página izquierda y "OVER" en la derecha
         EnsureGameOverTexts();
