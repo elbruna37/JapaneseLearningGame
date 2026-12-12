@@ -8,6 +8,14 @@ public class AnimatorController : MonoBehaviour
     private Animator PageAnimator;
     private Animator BookAnimator;
 
+    // Cuántos pasos de página hay en marcha. El HUD lo usa para esconder la vida mientras gira la hoja.
+    private int turnsInProgress = 0;
+    public bool IsTurningPages => turnsInProgress > 0;
+
+    [Header("Paso de página entre rondas")]
+    [SerializeField] private string nextRoundState = "Page_016|ultima_pagina";
+    [SerializeField] private int nextRoundLayer = 15; // "Capa 15": solo anima la página 16
+
     private string[] estados = {
         "Page_002|pasar_varias", "Page_003|pasar_varias", "Page_004|pasar_varias",
         "Page_005|pasar_varias", "Page_006|pasar_varias", "Page_007|pasar_varias",
@@ -57,22 +65,23 @@ public class AnimatorController : MonoBehaviour
 
     public void NextRound(System.Action onComplete = null)
     {
-        PageAnimator.SetTrigger("next_round");
+        // Se reutiliza la página 16 en la capa 15 (la de "ultima_pagina"): empezar el clip
+        // desde 0 la devuelve a la derecha y la vuelve a pasar, así el libro no se acaba nunca.
+        // Esta capa solo anima la página 16, así que no afecta a la pose de las demás.
+        PageAnimator.Play(nextRoundState, nextRoundLayer, 0f);
 
-        // Antes onComplete se llamaba justo después del SetTrigger, con la página aún sin pasar
-        if (onComplete != null)
-            StartCoroutine(WaitThen(WaitForTriggeredAnimation(PageAnimator), onComplete));
+        StartCoroutine(TrackTurn(WaitForLayer(PageAnimator, nextRoundLayer), onComplete));
     }
 
     public void PasarVariasPaginas(System.Action onComplete = null)
     {
-        StartCoroutine(LunchAnimationsOnTime(onComplete));
+        StartCoroutine(TrackTurn(LunchAnimationsOnTime(null), onComplete));
     }
 
     public void VolverAlMenu(System.Action onComplete = null)
     {
         Debug.Log("Iniciando pasado de paginas invertido");
-        StartCoroutine(ReverseAnimationsInTime(onComplete));
+        StartCoroutine(TrackTurn(ReverseAnimationsInTime(null), onComplete));
     }
 
     // =========================
@@ -126,6 +135,21 @@ public class AnimatorController : MonoBehaviour
     // ESPERAS A QUE TERMINE UNA ANIMACIÓN
     // =========================
 
+    // Marca que hay una hoja girando mientras dura 'turn'
+    IEnumerator TrackTurn(IEnumerator turn, System.Action onComplete)
+    {
+        turnsInProgress++;
+        try
+        {
+            yield return turn;
+        }
+        finally
+        {
+            turnsInProgress--; // también si se para la corrutina a medias
+        }
+        onComplete?.Invoke();
+    }
+
     IEnumerator WaitThen(IEnumerator wait, System.Action onComplete)
     {
         yield return wait;
@@ -138,6 +162,11 @@ public class AnimatorController : MonoBehaviour
         yield return null; // el Play se aplica en el siguiente update del Animator
 
         float start = Time.time;
+
+        // Si se relanza el mismo estado (NextRound reutiliza la página 16), en este frame la capa
+        // aún puede dar el clip anterior ya terminado (normalizedTime >= 1). Esperar a que reinicie.
+        while (anim.GetCurrentAnimatorStateInfo(layer).normalizedTime >= 1f && Time.time - start < 0.5f)
+            yield return null;
         int playing = anim.GetCurrentAnimatorStateInfo(layer).fullPathHash;
 
         while (Time.time - start < maxWait)
