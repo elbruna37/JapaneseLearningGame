@@ -31,6 +31,16 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private float gameOverMinTime = 0.5f; // evita que el clic del fallo cuente como "continuar"
     private bool showingGameOver = false;
 
+    [Header("Progreso")]
+    // Arrastra aquí los TextMeshPro donde quieras ver el acto y la ronda (pueden quedar vacíos).
+    // {0} es el número; en la ronda, {1} es el total de rondas del acto.
+    [SerializeField] private TextMeshProUGUI actText;
+    [SerializeField] private TextMeshProUGUI roundText;
+    [SerializeField] private string actFormat = "Acto {0}";
+    [SerializeField] private string roundFormat = "Ronda {0}/{1}";
+    private int lastActShown = -1;
+    private int lastRoundShown = -1;
+
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
  
@@ -77,6 +87,10 @@ public class HUDManager : MonoBehaviour
         if (showLife && GameManager.Instance.life != lastLifeShown)
             UpdateLifeDisplay();
 
+        RunState run = GameManager.Instance.run;
+        if (run.act != lastActShown || run.round != lastRoundShown)
+            UpdateProgressDisplay();
+
         // Mientras gira una hoja la vida se desvanece, y vuelve a aparecer al terminar
         bool turning = AnimatorController.Instance != null && AnimatorController.Instance.IsTurningPages;
         float targetAlpha = turning ? 0f : 1f;
@@ -87,6 +101,20 @@ public class HUDManager : MonoBehaviour
             lifeGroup.DOKill();
             lifeGroup.DOFade(targetAlpha, lifeFadeTime).SetEase(Ease.InOutSine).SetLink(LifeHUD);
         }
+    }
+
+    // Escribe el acto y la ronda en sus TextMeshPro (si están asignados en el inspector)
+    public void UpdateProgressDisplay()
+    {
+        RunState run = GameManager.Instance.run;
+        lastActShown = run.act;
+        lastRoundShown = run.round;
+
+        if (actText != null)
+            actText.text = string.Format(actFormat, run.act);
+
+        if (roundText != null)
+            roundText.text = string.Format(roundFormat, run.round, GameManager.Instance.RoundsInCurrentAct);
     }
 
     public void UpdateLifeDisplay()
@@ -142,7 +170,7 @@ public class HUDManager : MonoBehaviour
 
         GameManager.Instance.isGameOver = false;
         GameManager.Instance.isInMenu = false;
-        GameManager.Instance.StartNewRun(); // acto 1, ronda 1 y vida llena
+        GameManager.Instance.life = 10;
 
         AnimatorController.Instance.PasarVariasPaginas(() =>
         {

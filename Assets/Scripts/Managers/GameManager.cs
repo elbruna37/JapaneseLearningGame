@@ -62,18 +62,10 @@ public class GameManager : MonoBehaviour
             isGameOver = true;
             backToMenu = true;
             life = 10;
-            run.Reset();
 
             GameOver?.Invoke();
         }
     }
-    // Empieza una partida nueva desde el acto 1, ronda 1
-    public void StartNewRun()
-    {
-        run.Reset();
-        life = 10;
-    }
-
     // Se llama al terminar una ronda sin perder toda la vida
     public void CompleteRound()
     {

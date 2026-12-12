@@ -1,5 +1,5 @@
 // Progreso de la partida actual: en qué acto y en qué ronda va el jugador.
-// Vive en GameManager y se reinicia al empezar partida y al perder toda la vida.
+// Vive en GameManager. De momento no se reinicia al perder toda la vida.
 [System.Serializable]
 public class RunState
 {
