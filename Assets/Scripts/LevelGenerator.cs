@@ -49,10 +49,12 @@ public class LevelGenerator : MonoBehaviour
     bool needCircle = false;
     //bool isPaintFinish = true;
 
-    int tutorialRound = 0;
-    int correctCount = 0; // aciertos en la dificultad actual (los fallos no cuentan)
+    // Preguntas respondidas en la ronda actual (aciertos y fallos cuentan igual).
+    // Al llegar a GameManager.QuestionsPerRound se acaba la ronda.
+    int questionsThisRound = 0;
 
-    [SerializeField] private int correctAnswersToAdvance = 10;
+    // Opciones de respuesta en la ronda actual: depende del acto (3, 5 o entre 7 y 10)
+    int optionCount = 3;
 
     //Answer method variables
     public GameObject answerContainer;
@@ -64,7 +66,6 @@ public class LevelGenerator : MonoBehaviour
     private bool isDrawing = false; // true mientras se dibuja el kana: no se puede responder
     private string correctAnswer = "";
     private int correctIndex = -1;
-    private const int OptionCount = 5;
 
     public class StrokeData
     {
@@ -216,9 +217,13 @@ public class LevelGenerator : MonoBehaviour
         // Hiragana o katakana, según el tipo de nivel elegido en el selector
         currentScript = LevelManager.Instance != null ? LevelManager.Instance.currentScript : KanaScript.Hiragana;
 
+        // Primera pregunta de la ronda: decidir cuántas opciones tiene
+        if (questionsThisRound == 0)
+            optionCount = GetOptionCountForAct(GameManager.Instance.run.act);
+
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
-        List<int> roundPool = GetValidIndicesForRound(tutorialRound);
+        List<int> roundPool = GetPoolForCurrentRound();
         kanaRandom = roundPool[UnityEngine.Random.Range(0, roundPool.Count)];
         correctIndex = kanaRandom;
 
@@ -451,11 +456,19 @@ public class LevelGenerator : MonoBehaviour
         hasAnswered = false;
 
         // Kanas posibles en esta ronda (la misma lista de la que sale el kana dibujado)
-        List<int> validIndices = GetValidIndicesForRound(tutorialRound);
+        List<int> validIndices = GetPoolForCurrentRound();
 
-        if (validIndices.Count < OptionCount)
+        // No se pueden mostrar más opciones que botones hay en answerContainer
+        int buttons = answerContainer.transform.childCount;
+        if (optionCount > buttons)
         {
-            Debug.LogError("La ronda " + tutorialRound + " necesita al menos " + OptionCount + " kanas.");
+            Debug.LogWarning("Se piden " + optionCount + " opciones pero answerContainer solo tiene " + buttons + " botones.");
+            optionCount = buttons;
+        }
+
+        if (validIndices.Count < optionCount)
+        {
+            Debug.LogError("El acto " + GameManager.Instance.run.act + " necesita al menos " + optionCount + " kanas.");
             return;
         }
 
@@ -468,24 +481,28 @@ public class LevelGenerator : MonoBehaviour
 
         foreach (int index in candidates)
         {
-            if (currentOptions.Count >= OptionCount) break;
+            if (currentOptions.Count >= optionCount) break;
 
             string letter = LetterFinder(index.ToString());
             if (!currentOptions.Contains(letter))
                 currentOptions.Add(letter);
         }
 
-        if (currentOptions.Count < OptionCount)
+        if (currentOptions.Count < optionCount)
         {
-            Debug.LogError("No hay suficientes romaji distintos en la ronda " + tutorialRound);
+            Debug.LogError("No hay suficientes romaji distintos en el acto " + GameManager.Instance.run.act);
             return;
         }
 
         // 3) Barajar para que la correcta no esté siempre en la misma posición
         currentOptions = currentOptions.OrderBy(_ => UnityEngine.Random.value).ToList();
 
+        // Mostrar solo los botones que se usan en esta ronda
+        for (int i = 0; i < buttons; i++)
+            answerContainer.transform.GetChild(i).gameObject.SetActive(i < optionCount);
+
         // Asignar letras a los botones
-        for (int i = 0; i < OptionCount; i++)
+        for (int i = 0; i < optionCount; i++)
         {
             Transform answerButton = answerContainer.transform.GetChild(i);
 
@@ -508,27 +525,48 @@ public class LevelGenerator : MonoBehaviour
         Debug.Log("Botones configurados. Correcta: " + correctAnswer);
     }
 
-    // Lista única de kanas por ronda: de aquí salen tanto el kana dibujado como las opciones.
+    // Lista de kanas de la ronda actual según el acto y la ronda (de GameManager.run):
+    // de aquí salen tanto el kana dibujado como las opciones.
     // Índices según charList.xml: 0-34 básicos, 35-54 con tenten, 55-59 con maru, 60-65 wa/wo/n/ya/yo/yu, 66-70 vocales.
-    List<int> GetValidIndicesForRound(int round)
+    List<int> GetPoolForCurrentRound()
     {
-        switch (round)
+        RunState run = GameManager.Instance.run;
+
+        switch (run.act)
         {
-            case 0: return Range(66, 70);                       // a, e, i, o, u
-            case 1: return Range(0, 4);                         // ka, ke, ki, ko, ku
-            case 2: return Concat(Range(0, 4), Range(35, 39));  // ka-ku + ga-gu
-            case 3: return Range(5, 9);                         // sa, se, shi, so, su
-            case 4: return Concat(Range(5, 9), Range(40, 44));  // sa-su + za-zu
-            case 5: return Range(10, 14);                       // ta, te, chi, to, tsu
-            case 6: return Concat(Range(10, 14), Range(45, 49));// ta-tsu + da-du
-            case 7: return Range(15, 19);                       // ha, he, hi, ho, fu
-            case 8: return Concat(Range(15, 19), Range(50, 59));// ha-fu + ba-bu + pa-pu
-            case 9: return Range(20, 24);                       // na, ne, ni, no, nu
-            case 10: return Range(25, 29);                      // ma, me, mi, mo, mu
-            case 11: return Range(30, 34);                      // ra, re, ri, ro, ru
-            case 12: return Range(60, 65);                      // wa, wo, n, ya, yo, yu
-            case 13: return Range(0, 70);                       // todos
-            default: return new List<int>();
+            case 1:
+                // Acto 1: solo vocales
+                return Range(66, 70);
+
+            case 2:
+            {
+                // Acto 2: filas básicas, que se abren por tandas (un tercio de las rondas cada una),
+                // siempre con las vocales de repaso
+                int rounds = GameManager.Instance.RoundsInCurrentAct;
+                int tanda = Mathf.Clamp((run.round - 1) * 3 / rounds, 0, 2);
+
+                switch (tanda)
+                {
+                    case 0: return Concat(Range(0, 14), Range(66, 70));                       // k, s, t
+                    case 1: return Concat(Range(0, 29), Range(66, 70));                       // + n, h, m
+                    default: return Concat(Range(0, 34), Range(60, 70));                      // + y, r, w, n
+                }
+            }
+
+            default:
+                // Acto 3 (y los que se añadan): todo el silabario, con tenten y maru
+                return Range(0, 70);
+        }
+    }
+
+    // Opciones de respuesta según el acto: 3 en el acto 1, 5 en el acto 2 y entre 7 y 10 al azar después
+    static int GetOptionCountForAct(int act)
+    {
+        switch (act)
+        {
+            case 1: return 3;
+            case 2: return 5;
+            default: return UnityEngine.Random.Range(7, 11); // 7 a 10, ambos incluidos
         }
     }
 
@@ -581,24 +619,12 @@ public class LevelGenerator : MonoBehaviour
                 tmp.fontSize += 0.1f; 
             }
         }
-        // Solo los aciertos cuentan para subir de dificultad; fallar no avanza
-        if (isCorrect)
-            correctCount++;
+        // La ronda avanza por preguntas respondidas, aciertes o falles
+        questionsThisRound++;
 
-        Debug.Log("Nivel Actual: " + tutorialRound + ". Aciertos: " + correctCount + "/" + correctAnswersToAdvance);
-
-        if (correctCount >= correctAnswersToAdvance)
-        {
-            // Aciertos suficientes, pasamos a la siguiente dificultad
-            tutorialRound++;
-            correctCount = 0;
-
-            // Opcional: límite máximo
-            if (tutorialRound > 13)
-            {
-                tutorialRound = 13; // O lo que prefieras
-            }
-        }
+        RunState run = GameManager.Instance.run;
+        Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct
+                  + ". Pregunta " + questionsThisRound + "/" + GameManager.Instance.QuestionsPerRound + (isCorrect ? " (acierto)" : " (fallo)"));
 
         StartCoroutine(ProceedToNextQuestion());
     }
@@ -629,9 +655,30 @@ public class LevelGenerator : MonoBehaviour
         yield return EraseKana();
 
 
+        // Si se ha perdido toda la vida, Update se encarga del game over
+        if (GameManager.Instance.isGameOver)
+            yield break;
+
+        if (questionsThisRound >= GameManager.Instance.QuestionsPerRound)
+        {
+            EndRound();
+            yield break;
+        }
+
         // Generar la siguiente pregunta
         GameManager.Instance.canPaint = true;
 
+    }
+
+    // Ronda superada: avanzar el progreso y volver al selector de nivel con un paso de página.
+    // Va al final de la corrutina porque el HUD desactiva este canvas (y con él esta corrutina).
+    void EndRound()
+    {
+        questionsThisRound = 0;
+        answerContainer.SetActive(false);
+
+        GameManager.Instance.CompleteRound();
+        HUDManager.Instance.ShowLevelSelectorAfterRound();
     }
 
     void ResetLevelState()
@@ -640,8 +687,7 @@ public class LevelGenerator : MonoBehaviour
         correctAnswer = "";
         hasAnswered = false;
         isDrawing = false;
-        tutorialRound = 0;
-        correctCount = 0;
+        questionsThisRound = 0;
         needApostrophe = false;
         needCircle = false;
 

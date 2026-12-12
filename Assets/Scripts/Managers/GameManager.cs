@@ -15,6 +15,18 @@ public class GameManager : MonoBehaviour
 
     public int life = 10;
 
+    [Header("Progresión")]
+    // Rondas de cada acto. Por ahora 3 actos; para añadir más, basta con añadir números aquí o en el inspector.
+    [SerializeField] private int[] roundsPerAct = { 10, 15, 20 };
+    // Preguntas de cada ronda. Al responder la última se pasa página y vuelve el selector de nivel.
+    [SerializeField] private int questionsPerRound = 5;
+
+    public RunState run = new RunState();
+
+    public int QuestionsPerRound => Mathf.Max(1, questionsPerRound);
+    public int ActCount => roundsPerAct.Length;
+    public int RoundsInCurrentAct => roundsPerAct.Length == 0 ? 1 : roundsPerAct[Mathf.Clamp(run.act - 1, 0, roundsPerAct.Length - 1)];
+
     // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
     public event System.Action GameOver;
 
@@ -50,10 +62,42 @@ public class GameManager : MonoBehaviour
             isGameOver = true;
             backToMenu = true;
             life = 10;
+            run.Reset();
 
             GameOver?.Invoke();
         }
     }
+    // Empieza una partida nueva desde el acto 1, ronda 1
+    public void StartNewRun()
+    {
+        run.Reset();
+        life = 10;
+    }
+
+    // Se llama al terminar una ronda sin perder toda la vida
+    public void CompleteRound()
+    {
+        run.round++;
+
+        if (run.round > RoundsInCurrentAct)
+        {
+            if (run.act < ActCount)
+            {
+                run.act++;
+                run.round = 1;
+                Debug.Log("Acto " + (run.act - 1) + " completado. Empieza el acto " + run.act);
+            }
+            else
+            {
+                // Todavía no hay final: se repite la última ronda del último acto
+                run.round = RoundsInCurrentAct;
+                Debug.Log("Último acto completado. De momento se repite la última ronda.");
+            }
+        }
+
+        Debug.Log("Progreso: acto " + run.act + ", ronda " + run.round + "/" + RoundsInCurrentAct);
+    }
+
     public void LoadNextScene()
     {
         StartCoroutine(LoadNextSceneAndOpenBook());

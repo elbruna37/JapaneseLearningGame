@@ -142,7 +142,7 @@ public class HUDManager : MonoBehaviour
 
         GameManager.Instance.isGameOver = false;
         GameManager.Instance.isInMenu = false;
-        GameManager.Instance.life = 10;
+        GameManager.Instance.StartNewRun(); // acto 1, ronda 1 y vida llena
 
         AnimatorController.Instance.PasarVariasPaginas(() =>
         {
@@ -164,6 +164,19 @@ public class HUDManager : MonoBehaviour
 
             // Empezar a dibujar el primer kana cuando la página ya está pasada
             GameManager.Instance.StartQuestions();
+        });
+    }
+
+    // Al acabar una ronda sin perder toda la vida: pasar página hacia delante y volver al selector de nivel
+    public void ShowLevelSelectorAfterRound()
+    {
+        // Ocultar la página de preguntas antes de girar, igual que se oculta el selector en ShowKanaTest
+        canvasTutorial.SetActive(false);
+
+        AnimatorController.Instance.NextRound(() =>
+        {
+            if (GameManager.Instance.isGameOver) return;
+            canvasLevelSelector.SetActive(true);
         });
     }
 
