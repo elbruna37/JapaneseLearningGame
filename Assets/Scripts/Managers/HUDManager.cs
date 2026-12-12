@@ -87,9 +87,11 @@ public class HUDManager : MonoBehaviour
         if (showLife && GameManager.Instance.life != lastLifeShown)
             UpdateLifeDisplay();
 
-        // El acto y la ronda solo se ven durante la partida (en el menú y en el game over se ocultan)
-        SetActiveIfAssigned(actText, showLife);
-        SetActiveIfAssigned(roundText, showLife);
+        // El acto y la ronda solo se ven durante las preguntas (página de preguntas abierta y partida en curso):
+        // no salen en el menú, en el selector de nivel ni en el game over
+        bool showProgress = showLife && canvasTutorial.activeInHierarchy;
+        SetActiveIfAssigned(actText, showProgress);
+        SetActiveIfAssigned(roundText, showProgress);
 
         RunState run = GameManager.Instance.run;
         if (run.act != lastActShown || run.round != lastRoundShown)
