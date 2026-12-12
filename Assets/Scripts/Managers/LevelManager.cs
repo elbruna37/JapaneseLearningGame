@@ -3,10 +3,35 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+// Los valores van fijados a mano porque Unity guarda el enum como número en escenas y prefabs:
+// HiraganaTest conserva el 0 del antiguo QuestionTest y Writing su 1.
 public enum LevelType
 {
-    QuestionTest,
-    Writing
+    HiraganaTest = 0,
+    Writing = 1,
+    KatakanaTest = 2
+}
+
+// Escritura con la que se juega un nivel de kana
+public enum KanaScript
+{
+    Hiragana,
+    Katakana
+}
+
+public static class LevelTypeExtensions
+{
+    // Nombre que se muestra en los botones del selector
+    public static string DisplayName(this LevelType type)
+    {
+        switch (type)
+        {
+            case LevelType.HiraganaTest: return "Hiragana Test";
+            case LevelType.KatakanaTest: return "Katakana Test";
+            case LevelType.Writing: return "Writing";
+            default: return type.ToString();
+        }
+    }
 }
 
 [System.Serializable]
@@ -25,6 +50,9 @@ public class LevelManager : MonoBehaviour
     public int currentDifficulty = 1;
 
     public LevelType currentLevelType;
+
+    // Escritura del nivel actual: LevelGenerator la lee para elegir el bloque del XML y los sprites
+    public KanaScript currentScript = KanaScript.Hiragana;
 
     public List<LevelData> levelPool;
 
@@ -75,12 +103,20 @@ public class LevelManager : MonoBehaviour
     {
         switch (currentLevelType)
         {
-            case LevelType.QuestionTest:
-                HUDManager.Instance.ShowQuestionTest();
+            case LevelType.HiraganaTest:
+                currentScript = KanaScript.Hiragana;
+                HUDManager.Instance.ShowKanaTest();
+                break;
+
+            case LevelType.KatakanaTest:
+                currentScript = KanaScript.Katakana;
+                HUDManager.Instance.ShowKanaTest();
                 break;
 
             case LevelType.Writing:
-                HUDManager.Instance.ShowQuestionTest();
+                // Todavía no existe: de momento usa el test de hiragana
+                currentScript = KanaScript.Hiragana;
+                HUDManager.Instance.ShowKanaTest();
                 break;
         }
     }

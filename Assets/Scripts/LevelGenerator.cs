@@ -38,11 +38,11 @@ public class LevelGenerator : MonoBehaviour
 
 
 
-    //HiraganaGenerator method variables
-    int hiraganaRandom;
-    string stringHiraganaRandom;
-    int hiraganaRandomAux;
-    string stringHiraganaRandomAux;
+    //KanaGenerator method variables
+    int kanaRandom;
+    string stringKanaRandom;
+    int kanaRandomAux;
+    string stringKanaRandomAux;
     string nletter;
 
     bool needApostrophe = false;
@@ -72,9 +72,12 @@ public class LevelGenerator : MonoBehaviour
         public int fillOrigin;
         public bool clockwise;
     }
-    // Datos del XML leídos una sola vez al arrancar (código del kana -> datos)
-    private Dictionary<int, string> hiraganaLetters = new Dictionary<int, string>();
-    private Dictionary<int, List<StrokeData>> hiraganaStrokes = new Dictionary<int, List<StrokeData>>();
+    // Datos del XML leídos una sola vez al arrancar, por escritura (código del kana -> datos)
+    private Dictionary<KanaScript, Dictionary<int, string>> kanaLetters = new Dictionary<KanaScript, Dictionary<int, string>>();
+    private Dictionary<KanaScript, Dictionary<int, List<StrokeData>>> kanaStrokes = new Dictionary<KanaScript, Dictionary<int, List<StrokeData>>>();
+
+    // Escritura de las preguntas actuales. Se toma de LevelManager al generar cada kana.
+    private KanaScript currentScript = KanaScript.Hiragana;
 
     void Start()
     {
@@ -87,7 +90,7 @@ public class LevelGenerator : MonoBehaviour
         if (GameManager.Instance.canPaint)
         {
             answerContainer.SetActive(true);
-            TutorialHiraganaRandom();
+            TutorialKanaRandom();
             UpdateAnswersUI();
             GameManager.Instance.canPaint = false;
         }
@@ -120,8 +123,30 @@ public class LevelGenerator : MonoBehaviour
 
         xmlDoc = XElement.Parse(xmlAsset.text);
 
-        // Leer todo el hiragana una vez y guardarlo en diccionarios
-        foreach (XElement id in xmlDoc.Element("hiragana").Elements("id"))
+        LoadScript(KanaScript.Hiragana);
+        LoadScript(KanaScript.Katakana);
+    }
+
+    // Nombre del bloque del XML y de la carpeta de sprites de cada escritura
+    static string XmlBlockName(KanaScript script) => script == KanaScript.Katakana ? "katakana" : "hiragana";
+    static string SpriteFolder(KanaScript script) => script == KanaScript.Katakana ? "Sprites/Katakana/" : "Sprites/Hiragana/";
+
+    // Lee un bloque (<hiragana> o <katakana>) una vez y lo guarda en los diccionarios
+    void LoadScript(KanaScript script)
+    {
+        Dictionary<int, string> letters = new Dictionary<int, string>();
+        Dictionary<int, List<StrokeData>> strokesByCod = new Dictionary<int, List<StrokeData>>();
+        kanaLetters[script] = letters;
+        kanaStrokes[script] = strokesByCod;
+
+        XElement block = xmlDoc.Element(XmlBlockName(script));
+        if (block == null)
+        {
+            Debug.LogError("charList.xml: falta el bloque <" + XmlBlockName(script) + ">");
+            return;
+        }
+
+        foreach (XElement id in block.Elements("id"))
         {
             if (!int.TryParse((string)id.Attribute("cod"), out int cod))
             {
@@ -130,7 +155,7 @@ public class LevelGenerator : MonoBehaviour
             }
 
             string letter = (string)id.Element("letter") ?? "";
-            hiraganaLetters[cod] = letter;
+            letters[cod] = letter;
 
             // Los kana con tenten/maru (35-59) no tienen trazos propios: usan los de su letra base
             List<XElement> strokeElements = id.Element("strokes")?.Elements("stroke").ToList();
@@ -139,19 +164,19 @@ public class LevelGenerator : MonoBehaviour
 
             List<StrokeData> data = new List<StrokeData>();
             for (int n = 0; n < strokeElements.Count; n++)
-                data.Add(ParseStroke(strokeElements[n], letter, cod, n));
+                data.Add(ParseStroke(strokeElements[n], script, letter, cod, n));
 
             if (data.Count > strokes.Length)
                 Debug.LogError("charList.xml: '" + letter + "' tiene " + data.Count + " trazos pero solo hay " + strokes.Length + " imágenes en 'strokes'. Añade más en el inspector.");
 
-            hiraganaStrokes[cod] = data;
+            strokesByCod[cod] = data;
         }
     }
 
     // Lee un <stroke>. Si algo está mal escrito, avisa de qué kana y qué trazo es, y usa un valor por defecto.
-    StrokeData ParseStroke(XElement stroke, string letter, int cod, int index)
+    StrokeData ParseStroke(XElement stroke, KanaScript script, string letter, int cod, int index)
     {
-        string where = "charList.xml: kana '" + letter + "' (cod " + cod + "), trazo " + index + ": ";
+        string where = "charList.xml: " + XmlBlockName(script) + " '" + letter + "' (cod " + cod + "), trazo " + index + ": ";
         StrokeData data = new StrokeData { fillMethod = Image.FillMethod.Vertical, fillOrigin = 0, clockwise = true };
 
         string method = (string)stroke.Element("fillMethod");
@@ -184,57 +209,59 @@ public class LevelGenerator : MonoBehaviour
         return data;
     }
 
-    //Generates a random number and checks if the corresponding hiragana needs an apostrophe or circle
+    //Generates a random number and checks if the corresponding kana needs an apostrophe or circle
 
-    void TutorialHiraganaRandom()
+    void TutorialKanaRandom()
     {
+        // Hiragana o katakana, según el tipo de nivel elegido en el selector
+        currentScript = LevelManager.Instance != null ? LevelManager.Instance.currentScript : KanaScript.Hiragana;
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
         List<int> roundPool = GetValidIndicesForRound(tutorialRound);
-        hiraganaRandom = roundPool[UnityEngine.Random.Range(0, roundPool.Count)];
-        correctIndex = hiraganaRandom;
+        kanaRandom = roundPool[UnityEngine.Random.Range(0, roundPool.Count)];
+        correctIndex = kanaRandom;
 
-        hiraganaRandomAux = hiraganaRandom;
+        kanaRandomAux = kanaRandom;
 
-        if (hiraganaRandom >= 35 && hiraganaRandom <= 54) //If the number is between 35 and 54 it corresponds to a hiragana with an apostrophe
+        if (kanaRandom >= 35 && kanaRandom <= 54) //If the number is between 35 and 54 it corresponds to a kana with an apostrophe
         {
             needApostrophe = true;
-            hiraganaRandom -= 35;
+            kanaRandom -= 35;
         }
-        else if (hiraganaRandom >= 55 && hiraganaRandom <= 59) //If the number is between 55 and 59 it corresponds to a hiragana with an circle
+        else if (kanaRandom >= 55 && kanaRandom <= 59) //If the number is between 55 and 59 it corresponds to a kana with an circle
         {
             needCircle = true;
-            hiraganaRandom -= 40;
+            kanaRandom -= 40;
         }
 
-        stringHiraganaRandom = String.Format("{0}", hiraganaRandom);
+        stringKanaRandom = String.Format("{0}", kanaRandom);
 
-        nletter = LetterFinder(stringHiraganaRandom);
+        nletter = LetterFinder(stringKanaRandom);
 
         // nletter es la letra base (p. ej. "ka") y solo sirve para cargar los sprites de los trazos.
         // La respuesta correcta sale del índice original, con tenten/maru incluido (p. ej. "ga").
-        correctAnswer = LetterFinder(hiraganaRandomAux.ToString());
+        correctAnswer = LetterFinder(kanaRandomAux.ToString());
 
-        StartCoroutine(ImageLoads(hiraganaRandom, nletter));
+        StartCoroutine(ImageLoads(kanaRandom, nletter));
     }
 
-    //Finds the romaji of a hiragana by its code (read once from charList.xml)
+    //Finds the romaji of a kana of the current script by its code (read once from charList.xml)
     string LetterFinder(string numRandom)
     {
-        if (int.TryParse(numRandom, out int cod) && hiraganaLetters.TryGetValue(cod, out string letter))
+        if (int.TryParse(numRandom, out int cod) && kanaLetters[currentScript].TryGetValue(cod, out string letter))
             return letter;
 
-        Debug.LogError("charList.xml: no hay ningún hiragana con cod " + numRandom);
+        Debug.LogError("charList.xml: no hay ningún " + XmlBlockName(currentScript) + " con cod " + numRandom);
         return "";
     }
 
     List<StrokeData> GetStrokeData(int cod)
     {
-        if (hiraganaStrokes.TryGetValue(cod, out List<StrokeData> data))
+        if (kanaStrokes[currentScript].TryGetValue(cod, out List<StrokeData> data))
             return data;
 
-        Debug.LogError("charList.xml: no hay datos de trazo para el cod " + cod);
+        Debug.LogError("charList.xml: no hay datos de trazo de " + XmlBlockName(currentScript) + " para el cod " + cod);
         return new List<StrokeData>();
     }
 
@@ -249,7 +276,7 @@ public class LevelGenerator : MonoBehaviour
         if (eraser != null) eraser.gameObject.SetActive(false);
     }
 
-    //loads the hiragana sprite successively and in order
+    //loads the kana sprites (hiragana or katakana) successively and in order
     IEnumerator ImageLoads(int cod, string nLetter)
     {
         isDrawing = true;
@@ -268,7 +295,7 @@ public class LevelGenerator : MonoBehaviour
             img.fillMethod = strokeData[i].fillMethod;
             img.fillOrigin = strokeData[i].fillOrigin;
             img.fillClockwise = strokeData[i].clockwise;
-            img.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
+            img.sprite = Resources.Load<Sprite>(SpriteFolder(currentScript) + nLetter + i);
 
             yield return FillImage(img);
             yield return new WaitForSeconds(pauseBetweenStrokes);

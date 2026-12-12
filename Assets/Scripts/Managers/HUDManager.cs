@@ -152,7 +152,8 @@ public class HUDManager : MonoBehaviour
             canvasLevelSelector.SetActive(true);
         });
     }
-    public void ShowQuestionTest()
+    // Test de kana (hiragana o katakana, según LevelManager.currentScript)
+    public void ShowKanaTest()
     {
         // Ocultar el selector antes de girar, para que la hoja no pase por encima de los botones
         canvasLevelSelector.SetActive(false);
