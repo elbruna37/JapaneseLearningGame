@@ -49,11 +49,7 @@ public class LevelGenerator : MonoBehaviour
     bool needCircle = false;
     //bool isPaintFinish = true;
 
-    // Preguntas respondidas en la ronda actual (aciertos y fallos cuentan igual).
-    // Al llegar a GameManager.QuestionsPerRound se acaba la ronda.
-    int questionsThisRound = 0;
-
-    // Opciones de respuesta en la ronda actual: depende del acto (3, 5 o entre 7 y 10)
+    // Opciones de respuesta de la pregunta actual: depende del acto (3, 5 o entre 7 y 10)
     int optionCount = 3;
 
     //Answer method variables
@@ -217,9 +213,8 @@ public class LevelGenerator : MonoBehaviour
         // Hiragana o katakana, según el tipo de nivel elegido en el selector
         currentScript = LevelManager.Instance != null ? LevelManager.Instance.currentScript : KanaScript.Hiragana;
 
-        // Primera pregunta de la ronda: decidir cuántas opciones tiene
-        if (questionsThisRound == 0)
-            optionCount = GetOptionCountForAct(GameManager.Instance.run.act);
+        // Cuántas opciones tiene esta pregunta (en el acto 3 cambia en cada una)
+        optionCount = GetOptionCountForAct(GameManager.Instance.run.act);
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
@@ -619,12 +614,8 @@ public class LevelGenerator : MonoBehaviour
                 tmp.fontSize += 0.1f; 
             }
         }
-        // La ronda avanza por preguntas respondidas, aciertes o falles
-        questionsThisRound++;
-
         RunState run = GameManager.Instance.run;
-        Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct
-                  + ". Pregunta " + questionsThisRound + "/" + GameManager.Instance.QuestionsPerRound + (isCorrect ? " (acierto)" : " (fallo)"));
+        Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct + (isCorrect ? " (acierto)" : " (fallo)"));
 
         StartCoroutine(ProceedToNextQuestion());
     }
@@ -659,9 +650,10 @@ public class LevelGenerator : MonoBehaviour
         if (GameManager.Instance.isGameOver)
             yield break;
 
-        if (questionsThisRound >= GameManager.Instance.QuestionsPerRound)
+        // Cada pregunta es una ronda, aciertes o falles. Al acabar la última del acto, vuelve el selector.
+        if (GameManager.Instance.CompleteRound())
         {
-            EndRound();
+            EndAct();
             yield break;
         }
 
@@ -670,15 +662,12 @@ public class LevelGenerator : MonoBehaviour
 
     }
 
-    // Ronda superada: avanzar el progreso y volver al selector de nivel con un paso de página.
+    // Acto superado: volver al selector de nivel con un paso de página.
     // Va al final de la corrutina porque el HUD desactiva este canvas (y con él esta corrutina).
-    void EndRound()
+    void EndAct()
     {
-        questionsThisRound = 0;
         answerContainer.SetActive(false);
-
-        GameManager.Instance.CompleteRound();
-        HUDManager.Instance.ShowLevelSelectorAfterRound();
+        HUDManager.Instance.ShowLevelSelectorAfterAct();
     }
 
     void ResetLevelState()
@@ -687,7 +676,6 @@ public class LevelGenerator : MonoBehaviour
         correctAnswer = "";
         hasAnswered = false;
         isDrawing = false;
-        questionsThisRound = 0;
         needApostrophe = false;
         needCircle = false;
 

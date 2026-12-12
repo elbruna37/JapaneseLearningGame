@@ -16,14 +16,12 @@ public class GameManager : MonoBehaviour
     public int life = 10;
 
     [Header("Progresión")]
-    // Rondas de cada acto. Por ahora 3 actos; para añadir más, basta con añadir números aquí o en el inspector.
+    // Rondas (preguntas) de cada acto. Al responder la última se pasa página y vuelve el selector de nivel.
+    // Por ahora 3 actos; para añadir más, basta con añadir números aquí o en el inspector.
     [SerializeField] private int[] roundsPerAct = { 10, 15, 20 };
-    // Preguntas de cada ronda. Al responder la última se pasa página y vuelve el selector de nivel.
-    [SerializeField] private int questionsPerRound = 5;
 
     public RunState run = new RunState();
 
-    public int QuestionsPerRound => Mathf.Max(1, questionsPerRound);
     public int ActCount => roundsPerAct.Length;
     public int RoundsInCurrentAct => roundsPerAct.Length == 0 ? 1 : roundsPerAct[Mathf.Clamp(run.act - 1, 0, roundsPerAct.Length - 1)];
 
@@ -66,28 +64,27 @@ public class GameManager : MonoBehaviour
             GameOver?.Invoke();
         }
     }
-    // Se llama al terminar una ronda sin perder toda la vida
-    public void CompleteRound()
+    // Se llama al responder una pregunta (una ronda). Devuelve true si con ella se ha acabado el acto.
+    public bool CompleteRound()
     {
         run.round++;
 
-        if (run.round > RoundsInCurrentAct)
+        if (run.round <= RoundsInCurrentAct)
+            return false;
+
+        if (run.act < ActCount)
         {
-            if (run.act < ActCount)
-            {
-                run.act++;
-                run.round = 1;
-                Debug.Log("Acto " + (run.act - 1) + " completado. Empieza el acto " + run.act);
-            }
-            else
-            {
-                // Todavía no hay final: se repite la última ronda del último acto
-                run.round = RoundsInCurrentAct;
-                Debug.Log("Último acto completado. De momento se repite la última ronda.");
-            }
+            run.act++;
+            Debug.Log("Acto " + (run.act - 1) + " completado. Empieza el acto " + run.act);
+        }
+        else
+        {
+            // Todavía no hay final: se repite el último acto
+            Debug.Log("Último acto completado. De momento se repite el acto " + run.act);
         }
 
-        Debug.Log("Progreso: acto " + run.act + ", ronda " + run.round + "/" + RoundsInCurrentAct);
+        run.round = 1;
+        return true;
     }
 
     public void LoadNextScene()

@@ -211,8 +211,8 @@ public class HUDManager : MonoBehaviour
         });
     }
 
-    // Al acabar una ronda sin perder toda la vida: pasar página hacia delante y volver al selector de nivel
-    public void ShowLevelSelectorAfterRound()
+    // Al acabar un acto sin perder toda la vida: pasar página hacia delante y volver al selector de nivel
+    public void ShowLevelSelectorAfterAct()
     {
         // Ocultar la página de preguntas antes de girar, igual que se oculta el selector en ShowKanaTest
         inQuestions = false;
