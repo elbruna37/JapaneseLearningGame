@@ -796,6 +796,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad41a0260b9dd334c8d61c3c05fd7cdc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  isGameOver: 1
+  backToMenu: 0
+  isInMenu: 1
+  canPaint: 0
+  life: 10
+  roundsPerAct: 0a0000000f0000000f00000014000000
+  run:
+    act: 1
+    round: 1
+  menuIsReady: 0
+  delayBeforeOpenBook: 1.5
+  delayBeforeFirstQuestion: 0.5
 --- !u!1001 &231528807
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1745,10 +1757,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   mainCamera: {fileID: 963194225}
   pressAnyKey: {fileID: 2058571106}
-  time: 1.5
-  speed: 1.5
-  speedRotation: 20
-  endPosition: {x: -2, y: 4.4, z: -6.8}
+  blinkTime: 0.5
+  moveDuration: 3
+  delayBeforeScene: 0
 --- !u!1 &1051909829
 GameObject:
   m_ObjectHideFlags: 0
