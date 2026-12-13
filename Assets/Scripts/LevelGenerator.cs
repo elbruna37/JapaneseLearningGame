@@ -73,7 +73,8 @@ public class LevelGenerator : MonoBehaviour
     [Header("Filas de respuestas")]
     [SerializeField] private float typeCharDelay = 0.05f;     // segundos entre letra y letra al escribir una respuesta
     [SerializeField] private float typeButtonPause = 0.08f;   // pausa entre una respuesta y la siguiente
-    [SerializeField] private float usedRowAlpha = 0.35f;      // opacidad de las filas ya respondidas
+    [SerializeField] private float answeredRowAlpha = 0.75f;  // opacidad de las filas ya respondidas (se apagan un 25 %)
+    [SerializeField] private float highlightScale = 1.15f;    // cuánto crece la respuesta correcta al marcarla
     [SerializeField] private float rowFadeTime = 0.25f;
     [SerializeField, Range(0f, 1f)] private float clearRowsAtTurn = 0.5f; // momento del paso de página (0-1) en que se borran las filas
 
@@ -420,7 +421,7 @@ public class LevelGenerator : MonoBehaviour
             {
                 tmp.color = Color.gray;
                 tmp.fontStyle = FontStyles.Bold;
-                tmp.fontSize += 0.1f;
+                tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
             }
         }
 
@@ -638,10 +639,10 @@ public class LevelGenerator : MonoBehaviour
         while (elapsed < rowFadeTime)
         {
             elapsed += Time.deltaTime;
-            group.alpha = Mathf.Lerp(start, usedRowAlpha, Mathf.Clamp01(elapsed / rowFadeTime));
+            group.alpha = Mathf.Lerp(start, answeredRowAlpha, Mathf.Clamp01(elapsed / rowFadeTime));
             yield return null;
         }
-        group.alpha = usedRowAlpha;
+        group.alpha = answeredRowAlpha;
     }
 
     // Escribe las respuestas letra a letra, una detrás de otra, como en un teclado
@@ -882,7 +883,7 @@ public class LevelGenerator : MonoBehaviour
                 {
                     tmp.color = Color.green; // Correcto
                     tmp.fontStyle = FontStyles.Bold;
-                    tmp.fontSize += 0.1f;
+                    tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
                 }
                 else
                 {
@@ -897,7 +898,7 @@ public class LevelGenerator : MonoBehaviour
             {
                 tmp.color = Color.gray; // Mostrar cuál era la correcta
                 tmp.fontStyle = FontStyles.Bold;
-                tmp.fontSize += 0.1f; 
+                tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
             }
         }
         RunState run = GameManager.Instance.run;
@@ -906,28 +907,13 @@ public class LevelGenerator : MonoBehaviour
         StartCoroutine(ProceedToNextQuestion());
     }
 
-    // Devuelve los textos de la fila actual a negro normal (antes de apagarla)
-    void ResetAnswerColors()
-    {
-        if (rows.Count == 0) return;
-
-        foreach (Transform answerButton in CurrentRow)
-        {
-            TextMeshProUGUI tmp = answerButton.GetComponentInChildren<TextMeshProUGUI>(true);
-            tmp.color = Color.black; // o el color que uses normalmente
-            tmp.fontStyle = FontStyles.Normal;
-            if (baseFontSize > 0f) tmp.fontSize = baseFontSize;
-        }
-    }
-
     IEnumerator ProceedToNextQuestion()
     {
         // Opcional: espera un segundo
         yield return new WaitForSeconds(0.5f);
 
 
-        // La fila respondida vuelve a negro, se apaga y se desactiva
-        ResetAnswerColors();
+        // La fila respondida se apaga y se desactiva, conservando sus colores (verde, rojo, gris) y la correcta agrandada
         if (rows.Count > 0)
             StartCoroutine(FadeRow(CurrentRow));
 
