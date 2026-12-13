@@ -89,6 +89,10 @@ public class LevelGenerator : MonoBehaviour
     private string correctAnswer = "";
     private int correctIndex = -1;
 
+    // Los dos últimos kanas que han salido: el mismo puede salir 2 veces seguidas, pero no 3
+    private int lastKana = -1;
+    private int secondLastKana = -1;
+
     public class StrokeData
     {
         public Image.FillMethod fillMethod;
@@ -253,8 +257,16 @@ public class LevelGenerator : MonoBehaviour
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
-        kanaRandom = currentPool[UnityEngine.Random.Range(0, currentPool.Count)];
+        // Si los dos últimos fueron el mismo kana, esta vez no puede salir (siempre que haya otros en la lista)
+        List<int> choices = currentPool;
+        if (lastKana >= 0 && lastKana == secondLastKana && currentPool.Count > 1)
+            choices = currentPool.Where(i => i != lastKana).ToList();
+
+        kanaRandom = choices[UnityEngine.Random.Range(0, choices.Count)];
         correctIndex = kanaRandom;
+
+        secondLastKana = lastKana;
+        lastKana = kanaRandom;
 
         kanaRandomAux = kanaRandom;
 
