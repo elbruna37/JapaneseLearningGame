@@ -942,12 +942,15 @@ public class LevelGenerator : MonoBehaviour
     }
 
     // Acto superado: volver al selector de nivel con un paso de página.
-    // Va al final de la corrutina porque el HUD desactiva este canvas (y con él esta corrutina).
+    // La página de preguntas se oculta a mitad del giro (ShowLevelSelectorAfterAct), no antes de empezar.
     void EndAct()
     {
-        ClearAllRows();
-        answerContainer.SetActive(false);
-        HUDManager.Instance.ShowLevelSelectorAfterAct();
+        // Mismo momento que el paso de página entre filas: se borra cuando la hoja tapa la página izquierda
+        HUDManager.Instance.ShowLevelSelectorAfterAct(clearRowsAtTurn, () =>
+        {
+            ClearAllRows();
+            answerContainer.SetActive(false);
+        });
     }
 
     void ResetLevelState()

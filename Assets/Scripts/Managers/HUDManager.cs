@@ -212,16 +212,21 @@ public class HUDManager : MonoBehaviour
     }
 
     // Al acabar un acto sin perder toda la vida: pasar página hacia delante y volver al selector de nivel
-    public void ShowLevelSelectorAfterAct()
+    // La página de preguntas desaparece cuando la hoja llega a la página izquierda ('hideAtTurn', 0-1 del giro),
+    // igual que las filas al pasar página a mitad de acto. 'onPageCovered' se llama en ese mismo momento.
+    public void ShowLevelSelectorAfterAct(float hideAtTurn, System.Action onPageCovered)
     {
-        // Ocultar la página de preguntas antes de girar, igual que se oculta el selector en ShowKanaTest
-        inQuestions = false;
-        canvasTutorial.SetActive(false);
-
         AnimatorController.Instance.NextRound(() =>
         {
             if (GameManager.Instance.isGameOver) return;
             canvasLevelSelector.SetActive(true);
+        },
+        hideAtTurn,
+        () =>
+        {
+            onPageCovered?.Invoke();
+            inQuestions = false;
+            canvasTutorial.SetActive(false);
         });
     }
 
