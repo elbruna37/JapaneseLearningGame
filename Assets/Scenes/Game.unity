@@ -1899,7 +1899,7 @@ MonoBehaviour:
   eraserSize: {x: 45, y: 70}
   timerSeconds: 10
   timerText: {fileID: 2041524578}
-  answerContainer: {fileID: 0}
+  answerContainer: {fileID: 257530404}
 --- !u!1 &229464282
 GameObject:
   m_ObjectHideFlags: 0

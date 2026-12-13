@@ -73,6 +73,16 @@ public class AnimatorController : MonoBehaviour
         StartCoroutine(TrackTurn(WaitForLayer(PageAnimator, nextRoundLayer), onComplete));
     }
 
+    // Igual que NextRound, pero además llama a onMidway cuando la hoja va por 'midwayFraction' (0-1) del giro.
+    // Sirve para cambiar lo que hay en la página justo cuando la hoja la tapa.
+    public void NextRound(System.Action onComplete, float midwayFraction, System.Action onMidway)
+    {
+        NextRound(onComplete);
+
+        if (onMidway != null)
+            StartCoroutine(WaitForLayerProgress(PageAnimator, nextRoundLayer, midwayFraction, onMidway));
+    }
+
     public void PasarVariasPaginas(System.Action onComplete = null)
     {
         StartCoroutine(TrackTurn(LunchAnimationsOnTime(null), onComplete));
@@ -177,6 +187,23 @@ public class AnimatorController : MonoBehaviour
 
             yield return null;
         }
+    }
+
+    // Espera a que el estado recién lanzado en una capa llegue a 'fraction' (0-1) y llama a onReached
+    IEnumerator WaitForLayerProgress(Animator anim, int layer, float fraction, System.Action onReached, float maxWait = 5f)
+    {
+        yield return null; // el Play se aplica en el siguiente update del Animator
+
+        float start = Time.time;
+
+        // Igual que en WaitForLayer: si se relanza el mismo estado, esperar a que reinicie
+        while (anim.GetCurrentAnimatorStateInfo(layer).normalizedTime >= 1f && Time.time - start < 0.5f)
+            yield return null;
+
+        while (anim.GetCurrentAnimatorStateInfo(layer).normalizedTime < fraction && Time.time - start < maxWait)
+            yield return null;
+
+        onReached?.Invoke();
     }
 
     // Espera a que termine la animación que lanza un trigger o un bool, en las capas que se muevan.
