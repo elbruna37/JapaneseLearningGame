@@ -92,6 +92,7 @@ public class LevelGenerator : MonoBehaviour
     // Los dos últimos kanas que han salido: el mismo puede salir 2 veces seguidas, pero no 3
     private int lastKana = -1;
     private int secondLastKana = -1;
+    private int excludedKana = -1; // kana sacado de la lista en esta pregunta: tampoco sale como opción incorrecta
 
     public class StrokeData
     {
@@ -259,8 +260,12 @@ public class LevelGenerator : MonoBehaviour
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
         // Si los dos últimos fueron el mismo kana, esta vez no puede salir (siempre que haya otros en la lista)
         List<int> choices = currentPool;
+        excludedKana = -1;
         if (lastKana >= 0 && lastKana == secondLastKana && currentPool.Count > 1)
+        {
+            excludedKana = lastKana;
             choices = currentPool.Where(i => i != lastKana).ToList();
+        }
 
         kanaRandom = choices[UnityEngine.Random.Range(0, choices.Count)];
         correctIndex = kanaRandom;
@@ -737,6 +742,17 @@ public class LevelGenerator : MonoBehaviour
         //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta).
         //    Con el modificador de kana parecidos, primero van todos los parecidos que quepan y luego el resto al azar.
         List<int> candidates = validIndices.Where(i => i != correctIndex).OrderBy(_ => UnityEngine.Random.value).ToList();
+
+        // El kana sacado de la lista (por haber salido 2 veces seguidas) tampoco sale como opción incorrecta,
+        // salvo que sin él no haya romaji distintos suficientes para llenar la fila (p. ej. filas de 5 kana con 5 opciones)
+        if (excludedKana >= 0)
+        {
+            string excludedLetter = LetterFinder(excludedKana.ToString());
+            List<int> withoutExcluded = candidates.Where(i => LetterFinder(i.ToString()) != excludedLetter).ToList();
+            int distinct = withoutExcluded.Select(i => LetterFinder(i.ToString())).Where(l => l != correctAnswer).Distinct().Count();
+            if (distinct >= optionCount - 1)
+                candidates = withoutExcluded;
+        }
 
         if (currentModifier == QuestionModifier.SimilarKana)
         {
