@@ -49,7 +49,7 @@ public class LevelGenerator : MonoBehaviour
     bool needCircle = false;
     //bool isPaintFinish = true;
 
-    // Opciones de respuesta de la pregunta actual: depende del acto (3, 5 o 10)
+    // Opciones de respuesta de la pregunta actual: depende del acto (3 o 5)
     int optionCount = 3;
 
     // Kanas posibles en la pregunta actual: de aquí salen el kana dibujado y sus distractores
@@ -639,33 +639,22 @@ public class LevelGenerator : MonoBehaviour
                 return ConsonantRows[UnityEngine.Random.Range(0, ConsonantRows.Length)];
 
             default:
-                // Actos 3 y 4: los 71 kana, con tenten y maru
+                // Acto 3: los 71 kana, con tenten y maru
                 return Range(0, 70);
         }
     }
 
-    // Opciones de respuesta según el acto: 3 en el acto 1, 5 en los actos 2 y 3, y 10 a partir del 4
+    // Opciones de respuesta según el acto: 3 en el acto 1 y 5 a partir del 2
     static int GetOptionCountForAct(int act)
     {
-        switch (act)
-        {
-            case 1: return 3;
-            case 2:
-            case 3: return 5;
-            default: return 10;
-        }
+        return act == 1 ? 3 : 5;
     }
 
-    // Acto 3: kana parecidos o temporizador, al azar en cada pregunta. Acto 4: siempre los máximos parecidos posibles.
+    // A partir del acto 3: kana parecidos o temporizador, al azar en cada pregunta
     static QuestionModifier GetModifierForAct(int act)
     {
-        switch (act)
-        {
-            case 1:
-            case 2: return QuestionModifier.None;
-            case 3: return UnityEngine.Random.value < 0.5f ? QuestionModifier.SimilarKana : QuestionModifier.Timer;
-            default: return QuestionModifier.SimilarKana;
-        }
+        if (act < 3) return QuestionModifier.None;
+        return UnityEngine.Random.value < 0.5f ? QuestionModifier.SimilarKana : QuestionModifier.Timer;
     }
 
     // Kanas parecidos al de 'index' en la escritura actual: sus versiones con tenten y maru,
