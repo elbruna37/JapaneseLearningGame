@@ -49,8 +49,20 @@ public class LevelGenerator : MonoBehaviour
     bool needCircle = false;
     //bool isPaintFinish = true;
 
-    // Opciones de respuesta de la pregunta actual: depende del acto (3, 5 o entre 7 y 10)
+    // Opciones de respuesta de la pregunta actual: depende del acto (3, 5 o 10)
     int optionCount = 3;
+
+    // Kanas posibles en la pregunta actual: de aquí salen el kana dibujado y sus distractores
+    List<int> currentPool = new List<int>();
+
+    // Modificador de la pregunta actual
+    enum QuestionModifier { None, SimilarKana, Timer }
+    QuestionModifier currentModifier = QuestionModifier.None;
+
+    [Header("Temporizador")]
+    [SerializeField] private float timerSeconds = 5f;   // tiempo para responder, desde que el kana termina de dibujarse
+    [SerializeField] private TextMeshProUGUI timerText; // opcional: TextMeshPro donde se ve la cuenta atrás
+    private Coroutine timerRoutine;
 
     //Answer method variables
     public GameObject answerContainer;
@@ -80,6 +92,7 @@ public class LevelGenerator : MonoBehaviour
     {
         XMLloader();
         CreateEraser();
+        HideTimer();
     }
 
     void Update()
@@ -213,13 +226,15 @@ public class LevelGenerator : MonoBehaviour
         // Hiragana o katakana, según el tipo de nivel elegido en el selector
         currentScript = LevelManager.Instance != null ? LevelManager.Instance.currentScript : KanaScript.Hiragana;
 
-        // Cuántas opciones tiene esta pregunta (en el acto 3 cambia en cada una)
-        optionCount = GetOptionCountForAct(GameManager.Instance.run.act);
+        // Opciones, grupo de kana y modificador de esta pregunta según el acto
+        int act = GameManager.Instance.run.act;
+        optionCount = GetOptionCountForAct(act);
+        currentPool = BuildPoolForAct(act);
+        currentModifier = GetModifierForAct(act);
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
-        List<int> roundPool = GetPoolForCurrentRound();
-        kanaRandom = roundPool[UnityEngine.Random.Range(0, roundPool.Count)];
+        kanaRandom = currentPool[UnityEngine.Random.Range(0, currentPool.Count)];
         correctIndex = kanaRandom;
 
         kanaRandomAux = kanaRandom;
@@ -317,6 +332,73 @@ public class LevelGenerator : MonoBehaviour
         // Kana terminado: ya se puede responder
         isDrawing = false;
         SetAnswersInteractable(true);
+
+        if (currentModifier == QuestionModifier.Timer)
+            timerRoutine = StartCoroutine(TimerCountdown());
+    }
+
+    // =========================
+    // TEMPORIZADOR
+    // =========================
+
+    IEnumerator TimerCountdown()
+    {
+        float remaining = timerSeconds;
+        if (timerText != null) timerText.gameObject.SetActive(true);
+
+        while (remaining > 0f && !hasAnswered)
+        {
+            if (timerText != null) timerText.text = Mathf.CeilToInt(remaining).ToString();
+            remaining -= Time.deltaTime;
+            yield return null;
+        }
+
+        HideTimer();
+
+        if (!hasAnswered)
+            OnTimeOut();
+    }
+
+    void StopTimer()
+    {
+        if (timerRoutine != null)
+        {
+            StopCoroutine(timerRoutine);
+            timerRoutine = null;
+        }
+        HideTimer();
+    }
+
+    void HideTimer()
+    {
+        if (timerText != null) timerText.gameObject.SetActive(false);
+    }
+
+    // Se acaba el tiempo: cuenta como fallo y se marca cuál era la correcta
+    void OnTimeOut()
+    {
+        if (hasAnswered) return;
+        hasAnswered = true;
+        timerRoutine = null;
+
+        Debug.Log("Tiempo agotado. Correcta: " + correctAnswer);
+
+        GameManager.Instance.life--;
+        HUDManager.Instance.UpdateLifeDisplay();
+
+        for (int i = 0; i < currentOptions.Count; i++)
+        {
+            TextMeshProUGUI tmp = answerContainer.transform.GetChild(i).GetComponentInChildren<TextMeshProUGUI>();
+            if (tmp.text == correctAnswer)
+            {
+                originalSize = tmp.fontSize;
+                tmp.color = Color.gray;
+                tmp.fontStyle = FontStyles.Bold;
+                tmp.fontSize += 0.1f;
+            }
+        }
+
+        StartCoroutine(ProceedToNextQuestion());
     }
 
     // Rellena un trazo en strokeDrawTime segundos (por tiempo, no por frames)
@@ -450,8 +532,8 @@ public class LevelGenerator : MonoBehaviour
         currentOptions.Clear();
         hasAnswered = false;
 
-        // Kanas posibles en esta ronda (la misma lista de la que sale el kana dibujado)
-        List<int> validIndices = GetPoolForCurrentRound();
+        // Kanas posibles en esta pregunta (la misma lista de la que sale el kana dibujado)
+        List<int> validIndices = currentPool;
 
         // No se pueden mostrar más opciones que botones hay en answerContainer
         int buttons = answerContainer.transform.childCount;
@@ -470,9 +552,16 @@ public class LevelGenerator : MonoBehaviour
         // 1) La respuesta correcta
         currentOptions.Add(correctAnswer);
 
-        // 2) Distractores al azar de la misma ronda, sin repetir romaji
-        //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta)
+        // 2) Distractores de la misma lista, sin repetir romaji
+        //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta).
+        //    Con el modificador de kana parecidos, primero van todos los parecidos que quepan y luego el resto al azar.
         List<int> candidates = validIndices.Where(i => i != correctIndex).OrderBy(_ => UnityEngine.Random.value).ToList();
+
+        if (currentModifier == QuestionModifier.SimilarKana)
+        {
+            HashSet<int> similar = GetSimilarIndices(correctIndex);
+            candidates = candidates.OrderBy(i => similar.Contains(i) ? 0 : 1).ToList(); // OrderBy es estable: el azar se mantiene dentro de cada grupo
+        }
 
         foreach (int index in candidates)
         {
@@ -520,49 +609,85 @@ public class LevelGenerator : MonoBehaviour
         Debug.Log("Botones configurados. Correcta: " + correctAnswer);
     }
 
-    // Lista de kanas de la ronda actual según el acto y la ronda (de GameManager.run):
-    // de aquí salen tanto el kana dibujado como las opciones.
+    // Filas de consonantes para el acto 2: cada una con sus versiones con tenten y maru.
     // Índices según charList.xml: 0-34 básicos, 35-54 con tenten, 55-59 con maru, 60-65 wa/wo/n/ya/yo/yu, 66-70 vocales.
-    List<int> GetPoolForCurrentRound()
+    static readonly List<int>[] ConsonantRows =
     {
-        RunState run = GameManager.Instance.run;
+        Concat(Range(0, 4), Range(35, 39)),                     // k + g
+        Concat(Range(5, 9), Range(40, 44)),                     // s + z
+        Concat(Range(10, 14), Range(45, 49)),                   // t + d
+        Concat(Concat(Range(15, 19), Range(50, 54)), Range(55, 59)), // h + b + p
+        Range(20, 24),                                          // n
+        Range(25, 29),                                          // m
+        Range(30, 34),                                          // r
+        Range(60, 65),                                          // y, w y n
+    };
 
-        switch (run.act)
+    // Lista de kanas de la pregunta actual según el acto:
+    // de aquí salen tanto el kana dibujado como las opciones.
+    List<int> BuildPoolForAct(int act)
+    {
+        switch (act)
         {
             case 1:
                 // Acto 1: solo vocales
                 return Range(66, 70);
 
             case 2:
-            {
-                // Acto 2: filas básicas, que se abren por tandas (un tercio de las rondas cada una),
-                // siempre con las vocales de repaso
-                int rounds = GameManager.Instance.RoundsInCurrentAct;
-                int tanda = Mathf.Clamp((run.round - 1) * 3 / rounds, 0, 2);
-
-                switch (tanda)
-                {
-                    case 0: return Concat(Range(0, 14), Range(66, 70));                       // k, s, t
-                    case 1: return Concat(Range(0, 29), Range(66, 70));                       // + n, h, m
-                    default: return Concat(Range(0, 34), Range(60, 70));                      // + y, r, w, n
-                }
-            }
+                // Acto 2: una fila de consonante al azar en cada pregunta (p. ej. ka, ke, ki, ko, ku),
+                // mezclada con sus versiones con tenten y maru si las tiene (ga, gi...)
+                return ConsonantRows[UnityEngine.Random.Range(0, ConsonantRows.Length)];
 
             default:
-                // Acto 3 (y los que se añadan): todo el silabario, con tenten y maru
+                // Actos 3 y 4: los 71 kana, con tenten y maru
                 return Range(0, 70);
         }
     }
 
-    // Opciones de respuesta según el acto: 3 en el acto 1, 5 en el acto 2 y entre 7 y 10 al azar después
+    // Opciones de respuesta según el acto: 3 en el acto 1, 5 en los actos 2 y 3, y 10 a partir del 4
     static int GetOptionCountForAct(int act)
     {
         switch (act)
         {
             case 1: return 3;
-            case 2: return 5;
-            default: return UnityEngine.Random.Range(7, 11); // 7 a 10, ambos incluidos
+            case 2:
+            case 3: return 5;
+            default: return 10;
         }
+    }
+
+    // Acto 3: kana parecidos o temporizador, al azar en cada pregunta. Acto 4: siempre los máximos parecidos posibles.
+    static QuestionModifier GetModifierForAct(int act)
+    {
+        switch (act)
+        {
+            case 1:
+            case 2: return QuestionModifier.None;
+            case 3: return UnityEngine.Random.value < 0.5f ? QuestionModifier.SimilarKana : QuestionModifier.Timer;
+            default: return QuestionModifier.SimilarKana;
+        }
+    }
+
+    // Kanas parecidos al de 'index' en la escritura actual: sus versiones con tenten y maru,
+    // y las letras de su grupo en KanaSimilarity con sus versiones
+    HashSet<int> GetSimilarIndices(int index)
+    {
+        var result = new HashSet<int>();
+        int baseIndex = KanaSimilarity.BaseIndex(index);
+
+        foreach (int v in KanaSimilarity.Variants(baseIndex))
+            result.Add(v);
+
+        HashSet<string> similarLetters = KanaSimilarity.SimilarBaseLetters(currentScript, LetterFinder(baseIndex.ToString()));
+        foreach (KeyValuePair<int, string> entry in kanaLetters[currentScript])
+        {
+            if (KanaSimilarity.BaseIndex(entry.Key) == entry.Key && similarLetters.Contains(entry.Value))
+                foreach (int v in KanaSimilarity.Variants(entry.Key))
+                    result.Add(v);
+        }
+
+        result.Remove(index);
+        return result;
     }
 
     // Lista de enteros de from a to, ambos incluidos
@@ -576,6 +701,7 @@ public class LevelGenerator : MonoBehaviour
             return;
 
         hasAnswered = true;
+        StopTimer();
         Debug.Log("Clic en: " + currentOptions[index]);
 
         bool isCorrect = currentOptions[index] == correctAnswer;
@@ -678,6 +804,8 @@ public class LevelGenerator : MonoBehaviour
         isDrawing = false;
         needApostrophe = false;
         needCircle = false;
+        timerRoutine = null;
+        HideTimer();
 
         ResetAnswerColors(); // ← Restablece visualmente
     }
