@@ -38,21 +38,31 @@ public class LevelGenerator : MonoBehaviour
 
 
 
-    //HiraganaGenerator method variables
-    int hiraganaRandom;
-    string stringHiraganaRandom;
-    int hiraganaRandomAux;
-    string stringHiraganaRandomAux;
+    //KanaGenerator method variables
+    int kanaRandom;
+    string stringKanaRandom;
+    int kanaRandomAux;
+    string stringKanaRandomAux;
     string nletter;
 
     bool needApostrophe = false;
     bool needCircle = false;
     //bool isPaintFinish = true;
 
-    int tutorialRound = 0;
-    int correctCount = 0; // aciertos en la dificultad actual (los fallos no cuentan)
+    // Opciones de respuesta de la pregunta actual: depende del acto (3 o 5)
+    int optionCount = 3;
 
-    [SerializeField] private int correctAnswersToAdvance = 10;
+    // Kanas posibles en la pregunta actual: de aquí salen el kana dibujado y sus distractores
+    List<int> currentPool = new List<int>();
+
+    // Modificador de la pregunta actual
+    enum QuestionModifier { None, SimilarKana, Timer }
+    QuestionModifier currentModifier = QuestionModifier.None;
+
+    [Header("Temporizador")]
+    [SerializeField] private float timerSeconds = 5f;   // tiempo para responder, desde que el kana termina de dibujarse
+    [SerializeField] private TextMeshProUGUI timerText; // opcional: TextMeshPro donde se ve la cuenta atrás
+    private Coroutine timerRoutine;
 
     //Answer method variables
     public GameObject answerContainer;
@@ -64,7 +74,6 @@ public class LevelGenerator : MonoBehaviour
     private bool isDrawing = false; // true mientras se dibuja el kana: no se puede responder
     private string correctAnswer = "";
     private int correctIndex = -1;
-    private const int OptionCount = 5;
 
     public class StrokeData
     {
@@ -72,14 +81,18 @@ public class LevelGenerator : MonoBehaviour
         public int fillOrigin;
         public bool clockwise;
     }
-    // Datos del XML leídos una sola vez al arrancar (código del kana -> datos)
-    private Dictionary<int, string> hiraganaLetters = new Dictionary<int, string>();
-    private Dictionary<int, List<StrokeData>> hiraganaStrokes = new Dictionary<int, List<StrokeData>>();
+    // Datos del XML leídos una sola vez al arrancar, por escritura (código del kana -> datos)
+    private Dictionary<KanaScript, Dictionary<int, string>> kanaLetters = new Dictionary<KanaScript, Dictionary<int, string>>();
+    private Dictionary<KanaScript, Dictionary<int, List<StrokeData>>> kanaStrokes = new Dictionary<KanaScript, Dictionary<int, List<StrokeData>>>();
+
+    // Escritura de las preguntas actuales. Se toma de LevelManager al generar cada kana.
+    private KanaScript currentScript = KanaScript.Hiragana;
 
     void Start()
     {
         XMLloader();
         CreateEraser();
+        HideTimer();
     }
 
     void Update()
@@ -87,7 +100,7 @@ public class LevelGenerator : MonoBehaviour
         if (GameManager.Instance.canPaint)
         {
             answerContainer.SetActive(true);
-            TutorialHiraganaRandom();
+            TutorialKanaRandom();
             UpdateAnswersUI();
             GameManager.Instance.canPaint = false;
         }
@@ -120,8 +133,30 @@ public class LevelGenerator : MonoBehaviour
 
         xmlDoc = XElement.Parse(xmlAsset.text);
 
-        // Leer todo el hiragana una vez y guardarlo en diccionarios
-        foreach (XElement id in xmlDoc.Element("hiragana").Elements("id"))
+        LoadScript(KanaScript.Hiragana);
+        LoadScript(KanaScript.Katakana);
+    }
+
+    // Nombre del bloque del XML y de la carpeta de sprites de cada escritura
+    static string XmlBlockName(KanaScript script) => script == KanaScript.Katakana ? "katakana" : "hiragana";
+    static string SpriteFolder(KanaScript script) => script == KanaScript.Katakana ? "Sprites/Katakana/" : "Sprites/Hiragana/";
+
+    // Lee un bloque (<hiragana> o <katakana>) una vez y lo guarda en los diccionarios
+    void LoadScript(KanaScript script)
+    {
+        Dictionary<int, string> letters = new Dictionary<int, string>();
+        Dictionary<int, List<StrokeData>> strokesByCod = new Dictionary<int, List<StrokeData>>();
+        kanaLetters[script] = letters;
+        kanaStrokes[script] = strokesByCod;
+
+        XElement block = xmlDoc.Element(XmlBlockName(script));
+        if (block == null)
+        {
+            Debug.LogError("charList.xml: falta el bloque <" + XmlBlockName(script) + ">");
+            return;
+        }
+
+        foreach (XElement id in block.Elements("id"))
         {
             if (!int.TryParse((string)id.Attribute("cod"), out int cod))
             {
@@ -130,7 +165,7 @@ public class LevelGenerator : MonoBehaviour
             }
 
             string letter = (string)id.Element("letter") ?? "";
-            hiraganaLetters[cod] = letter;
+            letters[cod] = letter;
 
             // Los kana con tenten/maru (35-59) no tienen trazos propios: usan los de su letra base
             List<XElement> strokeElements = id.Element("strokes")?.Elements("stroke").ToList();
@@ -139,19 +174,19 @@ public class LevelGenerator : MonoBehaviour
 
             List<StrokeData> data = new List<StrokeData>();
             for (int n = 0; n < strokeElements.Count; n++)
-                data.Add(ParseStroke(strokeElements[n], letter, cod, n));
+                data.Add(ParseStroke(strokeElements[n], script, letter, cod, n));
 
             if (data.Count > strokes.Length)
                 Debug.LogError("charList.xml: '" + letter + "' tiene " + data.Count + " trazos pero solo hay " + strokes.Length + " imágenes en 'strokes'. Añade más en el inspector.");
 
-            hiraganaStrokes[cod] = data;
+            strokesByCod[cod] = data;
         }
     }
 
     // Lee un <stroke>. Si algo está mal escrito, avisa de qué kana y qué trazo es, y usa un valor por defecto.
-    StrokeData ParseStroke(XElement stroke, string letter, int cod, int index)
+    StrokeData ParseStroke(XElement stroke, KanaScript script, string letter, int cod, int index)
     {
-        string where = "charList.xml: kana '" + letter + "' (cod " + cod + "), trazo " + index + ": ";
+        string where = "charList.xml: " + XmlBlockName(script) + " '" + letter + "' (cod " + cod + "), trazo " + index + ": ";
         StrokeData data = new StrokeData { fillMethod = Image.FillMethod.Vertical, fillOrigin = 0, clockwise = true };
 
         string method = (string)stroke.Element("fillMethod");
@@ -184,57 +219,64 @@ public class LevelGenerator : MonoBehaviour
         return data;
     }
 
-    //Generates a random number and checks if the corresponding hiragana needs an apostrophe or circle
+    //Generates a random number and checks if the corresponding kana needs an apostrophe or circle
 
-    void TutorialHiraganaRandom()
+    void TutorialKanaRandom()
     {
+        // Hiragana o katakana, según el tipo de nivel elegido en el selector
+        currentScript = LevelManager.Instance != null ? LevelManager.Instance.currentScript : KanaScript.Hiragana;
+
+        // Opciones, grupo de kana y modificador de esta pregunta según el acto
+        int act = GameManager.Instance.run.act;
+        optionCount = GetOptionCountForAct(act);
+        currentPool = BuildPoolForAct(act);
+        currentModifier = GetModifierForAct(act);
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
-        List<int> roundPool = GetValidIndicesForRound(tutorialRound);
-        hiraganaRandom = roundPool[UnityEngine.Random.Range(0, roundPool.Count)];
-        correctIndex = hiraganaRandom;
+        kanaRandom = currentPool[UnityEngine.Random.Range(0, currentPool.Count)];
+        correctIndex = kanaRandom;
 
-        hiraganaRandomAux = hiraganaRandom;
+        kanaRandomAux = kanaRandom;
 
-        if (hiraganaRandom >= 35 && hiraganaRandom <= 54) //If the number is between 35 and 54 it corresponds to a hiragana with an apostrophe
+        if (kanaRandom >= 35 && kanaRandom <= 54) //If the number is between 35 and 54 it corresponds to a kana with an apostrophe
         {
             needApostrophe = true;
-            hiraganaRandom -= 35;
+            kanaRandom -= 35;
         }
-        else if (hiraganaRandom >= 55 && hiraganaRandom <= 59) //If the number is between 55 and 59 it corresponds to a hiragana with an circle
+        else if (kanaRandom >= 55 && kanaRandom <= 59) //If the number is between 55 and 59 it corresponds to a kana with an circle
         {
             needCircle = true;
-            hiraganaRandom -= 40;
+            kanaRandom -= 40;
         }
 
-        stringHiraganaRandom = String.Format("{0}", hiraganaRandom);
+        stringKanaRandom = String.Format("{0}", kanaRandom);
 
-        nletter = LetterFinder(stringHiraganaRandom);
+        nletter = LetterFinder(stringKanaRandom);
 
         // nletter es la letra base (p. ej. "ka") y solo sirve para cargar los sprites de los trazos.
         // La respuesta correcta sale del índice original, con tenten/maru incluido (p. ej. "ga").
-        correctAnswer = LetterFinder(hiraganaRandomAux.ToString());
+        correctAnswer = LetterFinder(kanaRandomAux.ToString());
 
-        StartCoroutine(ImageLoads(hiraganaRandom, nletter));
+        StartCoroutine(ImageLoads(kanaRandom, nletter));
     }
 
-    //Finds the romaji of a hiragana by its code (read once from charList.xml)
+    //Finds the romaji of a kana of the current script by its code (read once from charList.xml)
     string LetterFinder(string numRandom)
     {
-        if (int.TryParse(numRandom, out int cod) && hiraganaLetters.TryGetValue(cod, out string letter))
+        if (int.TryParse(numRandom, out int cod) && kanaLetters[currentScript].TryGetValue(cod, out string letter))
             return letter;
 
-        Debug.LogError("charList.xml: no hay ningún hiragana con cod " + numRandom);
+        Debug.LogError("charList.xml: no hay ningún " + XmlBlockName(currentScript) + " con cod " + numRandom);
         return "";
     }
 
     List<StrokeData> GetStrokeData(int cod)
     {
-        if (hiraganaStrokes.TryGetValue(cod, out List<StrokeData> data))
+        if (kanaStrokes[currentScript].TryGetValue(cod, out List<StrokeData> data))
             return data;
 
-        Debug.LogError("charList.xml: no hay datos de trazo para el cod " + cod);
+        Debug.LogError("charList.xml: no hay datos de trazo de " + XmlBlockName(currentScript) + " para el cod " + cod);
         return new List<StrokeData>();
     }
 
@@ -249,7 +291,7 @@ public class LevelGenerator : MonoBehaviour
         if (eraser != null) eraser.gameObject.SetActive(false);
     }
 
-    //loads the hiragana sprite successively and in order
+    //loads the kana sprites (hiragana or katakana) successively and in order
     IEnumerator ImageLoads(int cod, string nLetter)
     {
         isDrawing = true;
@@ -268,7 +310,7 @@ public class LevelGenerator : MonoBehaviour
             img.fillMethod = strokeData[i].fillMethod;
             img.fillOrigin = strokeData[i].fillOrigin;
             img.fillClockwise = strokeData[i].clockwise;
-            img.sprite = Resources.Load<Sprite>("Sprites/Hiragana/" + nLetter + i);
+            img.sprite = Resources.Load<Sprite>(SpriteFolder(currentScript) + nLetter + i);
 
             yield return FillImage(img);
             yield return new WaitForSeconds(pauseBetweenStrokes);
@@ -290,6 +332,73 @@ public class LevelGenerator : MonoBehaviour
         // Kana terminado: ya se puede responder
         isDrawing = false;
         SetAnswersInteractable(true);
+
+        if (currentModifier == QuestionModifier.Timer)
+            timerRoutine = StartCoroutine(TimerCountdown());
+    }
+
+    // =========================
+    // TEMPORIZADOR
+    // =========================
+
+    IEnumerator TimerCountdown()
+    {
+        float remaining = timerSeconds;
+        if (timerText != null) timerText.gameObject.SetActive(true);
+
+        while (remaining > 0f && !hasAnswered)
+        {
+            if (timerText != null) timerText.text = Mathf.CeilToInt(remaining).ToString();
+            remaining -= Time.deltaTime;
+            yield return null;
+        }
+
+        HideTimer();
+
+        if (!hasAnswered)
+            OnTimeOut();
+    }
+
+    void StopTimer()
+    {
+        if (timerRoutine != null)
+        {
+            StopCoroutine(timerRoutine);
+            timerRoutine = null;
+        }
+        HideTimer();
+    }
+
+    void HideTimer()
+    {
+        if (timerText != null) timerText.gameObject.SetActive(false);
+    }
+
+    // Se acaba el tiempo: cuenta como fallo y se marca cuál era la correcta
+    void OnTimeOut()
+    {
+        if (hasAnswered) return;
+        hasAnswered = true;
+        timerRoutine = null;
+
+        Debug.Log("Tiempo agotado. Correcta: " + correctAnswer);
+
+        GameManager.Instance.life--;
+        HUDManager.Instance.UpdateLifeDisplay();
+
+        for (int i = 0; i < currentOptions.Count; i++)
+        {
+            TextMeshProUGUI tmp = answerContainer.transform.GetChild(i).GetComponentInChildren<TextMeshProUGUI>();
+            if (tmp.text == correctAnswer)
+            {
+                originalSize = tmp.fontSize;
+                tmp.color = Color.gray;
+                tmp.fontStyle = FontStyles.Bold;
+                tmp.fontSize += 0.1f;
+            }
+        }
+
+        StartCoroutine(ProceedToNextQuestion());
     }
 
     // Rellena un trazo en strokeDrawTime segundos (por tiempo, no por frames)
@@ -423,42 +532,61 @@ public class LevelGenerator : MonoBehaviour
         currentOptions.Clear();
         hasAnswered = false;
 
-        // Kanas posibles en esta ronda (la misma lista de la que sale el kana dibujado)
-        List<int> validIndices = GetValidIndicesForRound(tutorialRound);
+        // Kanas posibles en esta pregunta (la misma lista de la que sale el kana dibujado)
+        List<int> validIndices = currentPool;
 
-        if (validIndices.Count < OptionCount)
+        // No se pueden mostrar más opciones que botones hay en answerContainer
+        int buttons = answerContainer.transform.childCount;
+        if (optionCount > buttons)
         {
-            Debug.LogError("La ronda " + tutorialRound + " necesita al menos " + OptionCount + " kanas.");
+            Debug.LogWarning("Se piden " + optionCount + " opciones pero answerContainer solo tiene " + buttons + " botones.");
+            optionCount = buttons;
+        }
+
+        if (validIndices.Count < optionCount)
+        {
+            Debug.LogError("El acto " + GameManager.Instance.run.act + " necesita al menos " + optionCount + " kanas.");
             return;
         }
 
         // 1) La respuesta correcta
         currentOptions.Add(correctAnswer);
 
-        // 2) Distractores al azar de la misma ronda, sin repetir romaji
-        //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta)
+        // 2) Distractores de la misma lista, sin repetir romaji
+        //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta).
+        //    Con el modificador de kana parecidos, primero van todos los parecidos que quepan y luego el resto al azar.
         List<int> candidates = validIndices.Where(i => i != correctIndex).OrderBy(_ => UnityEngine.Random.value).ToList();
+
+        if (currentModifier == QuestionModifier.SimilarKana)
+        {
+            HashSet<int> similar = GetSimilarIndices(correctIndex);
+            candidates = candidates.OrderBy(i => similar.Contains(i) ? 0 : 1).ToList(); // OrderBy es estable: el azar se mantiene dentro de cada grupo
+        }
 
         foreach (int index in candidates)
         {
-            if (currentOptions.Count >= OptionCount) break;
+            if (currentOptions.Count >= optionCount) break;
 
             string letter = LetterFinder(index.ToString());
             if (!currentOptions.Contains(letter))
                 currentOptions.Add(letter);
         }
 
-        if (currentOptions.Count < OptionCount)
+        if (currentOptions.Count < optionCount)
         {
-            Debug.LogError("No hay suficientes romaji distintos en la ronda " + tutorialRound);
+            Debug.LogError("No hay suficientes romaji distintos en el acto " + GameManager.Instance.run.act);
             return;
         }
 
         // 3) Barajar para que la correcta no esté siempre en la misma posición
         currentOptions = currentOptions.OrderBy(_ => UnityEngine.Random.value).ToList();
 
+        // Mostrar solo los botones que se usan en esta ronda
+        for (int i = 0; i < buttons; i++)
+            answerContainer.transform.GetChild(i).gameObject.SetActive(i < optionCount);
+
         // Asignar letras a los botones
-        for (int i = 0; i < OptionCount; i++)
+        for (int i = 0; i < optionCount; i++)
         {
             Transform answerButton = answerContainer.transform.GetChild(i);
 
@@ -481,28 +609,74 @@ public class LevelGenerator : MonoBehaviour
         Debug.Log("Botones configurados. Correcta: " + correctAnswer);
     }
 
-    // Lista única de kanas por ronda: de aquí salen tanto el kana dibujado como las opciones.
+    // Filas de consonantes para el acto 2: cada una con sus versiones con tenten y maru.
     // Índices según charList.xml: 0-34 básicos, 35-54 con tenten, 55-59 con maru, 60-65 wa/wo/n/ya/yo/yu, 66-70 vocales.
-    List<int> GetValidIndicesForRound(int round)
+    static readonly List<int>[] ConsonantRows =
     {
-        switch (round)
+        Concat(Range(0, 4), Range(35, 39)),                     // k + g
+        Concat(Range(5, 9), Range(40, 44)),                     // s + z
+        Concat(Range(10, 14), Range(45, 49)),                   // t + d
+        Concat(Concat(Range(15, 19), Range(50, 54)), Range(55, 59)), // h + b + p
+        Range(20, 24),                                          // n
+        Range(25, 29),                                          // m
+        Range(30, 34),                                          // r
+        Range(60, 65),                                          // y, w y n
+    };
+
+    // Lista de kanas de la pregunta actual según el acto:
+    // de aquí salen tanto el kana dibujado como las opciones.
+    List<int> BuildPoolForAct(int act)
+    {
+        switch (act)
         {
-            case 0: return Range(66, 70);                       // a, e, i, o, u
-            case 1: return Range(0, 4);                         // ka, ke, ki, ko, ku
-            case 2: return Concat(Range(0, 4), Range(35, 39));  // ka-ku + ga-gu
-            case 3: return Range(5, 9);                         // sa, se, shi, so, su
-            case 4: return Concat(Range(5, 9), Range(40, 44));  // sa-su + za-zu
-            case 5: return Range(10, 14);                       // ta, te, chi, to, tsu
-            case 6: return Concat(Range(10, 14), Range(45, 49));// ta-tsu + da-du
-            case 7: return Range(15, 19);                       // ha, he, hi, ho, fu
-            case 8: return Concat(Range(15, 19), Range(50, 59));// ha-fu + ba-bu + pa-pu
-            case 9: return Range(20, 24);                       // na, ne, ni, no, nu
-            case 10: return Range(25, 29);                      // ma, me, mi, mo, mu
-            case 11: return Range(30, 34);                      // ra, re, ri, ro, ru
-            case 12: return Range(60, 65);                      // wa, wo, n, ya, yo, yu
-            case 13: return Range(0, 70);                       // todos
-            default: return new List<int>();
+            case 1:
+                // Acto 1: solo vocales
+                return Range(66, 70);
+
+            case 2:
+                // Acto 2: una fila de consonante al azar en cada pregunta (p. ej. ka, ke, ki, ko, ku),
+                // mezclada con sus versiones con tenten y maru si las tiene (ga, gi...)
+                return ConsonantRows[UnityEngine.Random.Range(0, ConsonantRows.Length)];
+
+            default:
+                // Acto 3: los 71 kana, con tenten y maru
+                return Range(0, 70);
         }
+    }
+
+    // Opciones de respuesta según el acto: 3 en el acto 1 y 5 a partir del 2
+    static int GetOptionCountForAct(int act)
+    {
+        return act == 1 ? 3 : 5;
+    }
+
+    // A partir del acto 3: kana parecidos o temporizador, al azar en cada pregunta
+    static QuestionModifier GetModifierForAct(int act)
+    {
+        if (act < 3) return QuestionModifier.None;
+        return UnityEngine.Random.value < 0.5f ? QuestionModifier.SimilarKana : QuestionModifier.Timer;
+    }
+
+    // Kanas parecidos al de 'index' en la escritura actual: sus versiones con tenten y maru,
+    // y las letras de su grupo en KanaSimilarity con sus versiones
+    HashSet<int> GetSimilarIndices(int index)
+    {
+        var result = new HashSet<int>();
+        int baseIndex = KanaSimilarity.BaseIndex(index);
+
+        foreach (int v in KanaSimilarity.Variants(baseIndex))
+            result.Add(v);
+
+        HashSet<string> similarLetters = KanaSimilarity.SimilarBaseLetters(currentScript, LetterFinder(baseIndex.ToString()));
+        foreach (KeyValuePair<int, string> entry in kanaLetters[currentScript])
+        {
+            if (KanaSimilarity.BaseIndex(entry.Key) == entry.Key && similarLetters.Contains(entry.Value))
+                foreach (int v in KanaSimilarity.Variants(entry.Key))
+                    result.Add(v);
+        }
+
+        result.Remove(index);
+        return result;
     }
 
     // Lista de enteros de from a to, ambos incluidos
@@ -516,6 +690,7 @@ public class LevelGenerator : MonoBehaviour
             return;
 
         hasAnswered = true;
+        StopTimer();
         Debug.Log("Clic en: " + currentOptions[index]);
 
         bool isCorrect = currentOptions[index] == correctAnswer;
@@ -554,24 +729,8 @@ public class LevelGenerator : MonoBehaviour
                 tmp.fontSize += 0.1f; 
             }
         }
-        // Solo los aciertos cuentan para subir de dificultad; fallar no avanza
-        if (isCorrect)
-            correctCount++;
-
-        Debug.Log("Nivel Actual: " + tutorialRound + ". Aciertos: " + correctCount + "/" + correctAnswersToAdvance);
-
-        if (correctCount >= correctAnswersToAdvance)
-        {
-            // Aciertos suficientes, pasamos a la siguiente dificultad
-            tutorialRound++;
-            correctCount = 0;
-
-            // Opcional: límite máximo
-            if (tutorialRound > 13)
-            {
-                tutorialRound = 13; // O lo que prefieras
-            }
-        }
+        RunState run = GameManager.Instance.run;
+        Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct + (isCorrect ? " (acierto)" : " (fallo)"));
 
         StartCoroutine(ProceedToNextQuestion());
     }
@@ -602,9 +761,28 @@ public class LevelGenerator : MonoBehaviour
         yield return EraseKana();
 
 
+        // Si se ha perdido toda la vida, Update se encarga del game over
+        if (GameManager.Instance.isGameOver)
+            yield break;
+
+        // Cada pregunta es una ronda, aciertes o falles. Al acabar la última del acto, vuelve el selector.
+        if (GameManager.Instance.CompleteRound())
+        {
+            EndAct();
+            yield break;
+        }
+
         // Generar la siguiente pregunta
         GameManager.Instance.canPaint = true;
 
+    }
+
+    // Acto superado: volver al selector de nivel con un paso de página.
+    // Va al final de la corrutina porque el HUD desactiva este canvas (y con él esta corrutina).
+    void EndAct()
+    {
+        answerContainer.SetActive(false);
+        HUDManager.Instance.ShowLevelSelectorAfterAct();
     }
 
     void ResetLevelState()
@@ -613,10 +791,10 @@ public class LevelGenerator : MonoBehaviour
         correctAnswer = "";
         hasAnswered = false;
         isDrawing = false;
-        tutorialRound = 0;
-        correctCount = 0;
         needApostrophe = false;
         needCircle = false;
+        timerRoutine = null;
+        HideTimer();
 
         ResetAnswerColors(); // ← Restablece visualmente
     }

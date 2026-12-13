@@ -15,6 +15,16 @@ public class GameManager : MonoBehaviour
 
     public int life = 10;
 
+    [Header("Progresión")]
+    // Rondas (preguntas) de cada acto. Al responder la última se pasa página y vuelve el selector de nivel.
+    // Por ahora 3 actos; para añadir más, basta con añadir números aquí o en el inspector.
+    [SerializeField] private int[] roundsPerAct = { 10, 15, 20 };
+
+    public RunState run = new RunState();
+
+    public int ActCount => roundsPerAct.Length;
+    public int RoundsInCurrentAct => roundsPerAct.Length == 0 ? 1 : roundsPerAct[Mathf.Clamp(run.act - 1, 0, roundsPerAct.Length - 1)];
+
     // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
     public event System.Action GameOver;
 
@@ -54,6 +64,29 @@ public class GameManager : MonoBehaviour
             GameOver?.Invoke();
         }
     }
+    // Se llama al responder una pregunta (una ronda). Devuelve true si con ella se ha acabado el acto.
+    public bool CompleteRound()
+    {
+        run.round++;
+
+        if (run.round <= RoundsInCurrentAct)
+            return false;
+
+        if (run.act < ActCount)
+        {
+            run.act++;
+            Debug.Log("Acto " + (run.act - 1) + " completado. Empieza el acto " + run.act);
+        }
+        else
+        {
+            // Todavía no hay final: se repite el último acto
+            Debug.Log("Último acto completado. De momento se repite el acto " + run.act);
+        }
+
+        run.round = 1;
+        return true;
+    }
+
     public void LoadNextScene()
     {
         StartCoroutine(LoadNextSceneAndOpenBook());

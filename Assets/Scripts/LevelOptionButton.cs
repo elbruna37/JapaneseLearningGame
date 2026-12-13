@@ -11,7 +11,7 @@ public class LevelOptionButton : MonoBehaviour
     public void Setup(LevelType type)
     {
         levelType = type;
-        label.text = type.ToString();
+        label.text = type.DisplayName();
     }
 
     public void OnClick()
