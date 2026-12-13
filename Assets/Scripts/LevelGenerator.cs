@@ -76,7 +76,6 @@ public class LevelGenerator : MonoBehaviour
     [SerializeField] private float answeredRowAlpha = 0.75f;  // opacidad de las filas ya respondidas (se apagan un 25 %)
     [SerializeField] private float highlightScale = 1.15f;    // cuánto crece la respuesta correcta al marcarla
     [SerializeField] private float rowFadeTime = 0.25f;
-    [SerializeField, Range(0f, 1f)] private float clearRowsAtTurn = 0.5f; // momento del paso de página (0-1) en que se borran las filas
 
     private readonly List<Transform> rows = new List<Transform>();
     private int currentRowIndex = 0;
@@ -700,7 +699,7 @@ public class LevelGenerator : MonoBehaviour
     IEnumerator TurnPageForRows()
     {
         bool done = false;
-        AnimatorController.Instance.NextRound(() => done = true, clearRowsAtTurn, ClearAllRows);
+        AnimatorController.Instance.NextRound(() => done = true, ClearAllRows);
 
         while (!done)
             yield return null;
@@ -974,7 +973,7 @@ public class LevelGenerator : MonoBehaviour
     void EndAct()
     {
         // Mismo momento que el paso de página entre filas: se borra cuando la hoja tapa la página izquierda
-        HUDManager.Instance.ShowLevelSelectorAfterAct(clearRowsAtTurn, () =>
+        HUDManager.Instance.ShowLevelSelectorAfterAct(() =>
         {
             ClearAllRows();
             answerContainer.SetActive(false);

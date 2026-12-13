@@ -100,7 +100,9 @@ public class HUDManager : MonoBehaviour
             UpdateProgressDisplay();
 
         // Mientras gira una hoja la vida se desvanece, y vuelve a aparecer al terminar
-        bool turning = AnimatorController.Instance != null && AnimatorController.Instance.IsTurningPages;
+        // En NextRound se esconde cuando la hoja tapa la página izquierda; en los demás giros, desde el principio
+        AnimatorController ac = AnimatorController.Instance;
+        bool turning = ac != null && (ac.IsLeftPageCovered || ac.IsTurningOtherPages);
         float targetAlpha = turning ? 0f : 1f;
 
         if (targetAlpha != lifeTargetAlpha)
@@ -212,16 +214,15 @@ public class HUDManager : MonoBehaviour
     }
 
     // Al acabar un acto sin perder toda la vida: pasar página hacia delante y volver al selector de nivel
-    // La página de preguntas desaparece cuando la hoja llega a la página izquierda ('hideAtTurn', 0-1 del giro),
-    // igual que las filas al pasar página a mitad de acto. 'onPageCovered' se llama en ese mismo momento.
-    public void ShowLevelSelectorAfterAct(float hideAtTurn, System.Action onPageCovered)
+    // La página de preguntas desaparece cuando la hoja tapa la página izquierda (leftPageCoveredAt en
+    // AnimatorController), igual que las filas al pasar página a mitad de acto. 'onPageCovered' se llama en ese momento.
+    public void ShowLevelSelectorAfterAct(System.Action onPageCovered)
     {
         AnimatorController.Instance.NextRound(() =>
         {
             if (GameManager.Instance.isGameOver) return;
             canvasLevelSelector.SetActive(true);
         },
-        hideAtTurn,
         () =>
         {
             onPageCovered?.Invoke();

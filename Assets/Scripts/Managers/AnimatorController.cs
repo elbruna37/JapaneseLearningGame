@@ -12,6 +12,17 @@ public class AnimatorController : MonoBehaviour
     private int turnsInProgress = 0;
     public bool IsTurningPages => turnsInProgress > 0;
 
+    // Momento del giro de NextRound (0-1) en que la hoja tapa la página izquierda.
+    // Ahí se borran las filas, se oculta la página de preguntas y se esconde la vida.
+    [SerializeField, Range(0f, 1f)] private float leftPageCoveredAt = 0.5f;
+    private int nextRoundTurns = 0;
+    private bool leftPageCovered = false;
+
+    // true desde que la hoja de NextRound tapa la página izquierda hasta que termina de girar
+    public bool IsLeftPageCovered => leftPageCovered;
+    // true si hay en marcha algún giro que no es de NextRound (pasar varias páginas, volver al menú)
+    public bool IsTurningOtherPages => turnsInProgress > nextRoundTurns;
+
     [Header("Paso de página entre rondas")]
     [SerializeField] private string nextRoundState = "Page_016|ultima_pagina";
     [SerializeField] private int nextRoundLayer = 15; // "Capa 15": solo anima la página 16
@@ -70,17 +81,26 @@ public class AnimatorController : MonoBehaviour
         // Esta capa solo anima la página 16, así que no afecta a la pose de las demás.
         PageAnimator.Play(nextRoundState, nextRoundLayer, 0f);
 
-        StartCoroutine(TrackTurn(WaitForLayer(PageAnimator, nextRoundLayer), onComplete));
+        nextRoundTurns++;
+        leftPageCovered = false;
+        StartCoroutine(WaitForLayerProgress(PageAnimator, nextRoundLayer, leftPageCoveredAt, () => leftPageCovered = true));
+
+        StartCoroutine(TrackTurn(WaitForLayer(PageAnimator, nextRoundLayer), () =>
+        {
+            nextRoundTurns--;
+            if (nextRoundTurns == 0) leftPageCovered = false;
+            onComplete?.Invoke();
+        }));
     }
 
-    // Igual que NextRound, pero además llama a onMidway cuando la hoja va por 'midwayFraction' (0-1) del giro.
-    // Sirve para cambiar lo que hay en la página justo cuando la hoja la tapa.
-    public void NextRound(System.Action onComplete, float midwayFraction, System.Action onMidway)
+    // Igual que NextRound, pero además llama a onLeftPageCovered cuando la hoja tapa la página izquierda
+    // (leftPageCoveredAt). Sirve para cambiar lo que hay en la página justo en ese momento.
+    public void NextRound(System.Action onComplete, System.Action onLeftPageCovered)
     {
         NextRound(onComplete);
 
-        if (onMidway != null)
-            StartCoroutine(WaitForLayerProgress(PageAnimator, nextRoundLayer, midwayFraction, onMidway));
+        if (onLeftPageCovered != null)
+            StartCoroutine(WaitForLayerProgress(PageAnimator, nextRoundLayer, leftPageCoveredAt, onLeftPageCovered));
     }
 
     public void PasarVariasPaginas(System.Action onComplete = null)
