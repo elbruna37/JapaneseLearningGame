@@ -801,7 +801,7 @@ MonoBehaviour:
   isInMenu: 1
   canPaint: 0
   life: 10
-  roundsPerAct: 0a0000000f0000000f00000014000000
+  roundsPerAct: 0a0000000f0000000f000000
   run:
     act: 1
     round: 1
