@@ -65,15 +65,33 @@ public class LevelGenerator : MonoBehaviour
     private Coroutine timerRoutine;
 
     //Answer method variables
+    // Contenedor de las filas de respuestas (AnswerRows): cada hijo es una fila con sus botones.
+    // Cada ronda usa la fila siguiente; al llenar la última se pasa página y se vuelve a la primera.
     public GameObject answerContainer;
     private List<string> currentOptions = new List<string>();
 
-    private float originalSize;
+    [Header("Filas de respuestas")]
+    [SerializeField] private float typeCharDelay = 0.05f;     // segundos entre letra y letra al escribir una respuesta
+    [SerializeField] private float typeButtonPause = 0.08f;   // pausa entre una respuesta y la siguiente
+    [SerializeField] private float answeredRowAlpha = 0.75f;  // opacidad de las filas ya respondidas (se apagan un 25 %)
+    [SerializeField] private float highlightScale = 1.15f;    // cuánto crece la respuesta correcta al marcarla
+    [SerializeField] private float rowFadeTime = 0.25f;
+
+    private readonly List<Transform> rows = new List<Transform>();
+    private int currentRowIndex = 0;
+    private float baseFontSize = 0f;   // tamaño normal del texto de los botones (se lee al arrancar)
+    private bool isTyping = false;     // true mientras se escriben las respuestas: no se puede responder
+    private Coroutine typingRoutine;
 
     private bool hasAnswered = false;
     private bool isDrawing = false; // true mientras se dibuja el kana: no se puede responder
     private string correctAnswer = "";
     private int correctIndex = -1;
+
+    // Los dos últimos kanas que han salido: el mismo puede salir 2 veces seguidas, pero no 3
+    private int lastKana = -1;
+    private int secondLastKana = -1;
+    private int excludedKana = -1; // kana sacado de la lista en esta pregunta: tampoco sale como opción incorrecta
 
     public class StrokeData
     {
@@ -93,6 +111,8 @@ public class LevelGenerator : MonoBehaviour
         XMLloader();
         CreateEraser();
         HideTimer();
+        CacheRows();
+        ClearAllRows();
     }
 
     void Update()
@@ -226,6 +246,9 @@ public class LevelGenerator : MonoBehaviour
         // Hiragana o katakana, según el tipo de nivel elegido en el selector
         currentScript = LevelManager.Instance != null ? LevelManager.Instance.currentScript : KanaScript.Hiragana;
 
+        // Fila de respuestas de esta ronda
+        currentRowIndex = RowIndexForRound(GameManager.Instance.run.round);
+
         // Opciones, grupo de kana y modificador de esta pregunta según el acto
         int act = GameManager.Instance.run.act;
         optionCount = GetOptionCountForAct(act);
@@ -234,8 +257,20 @@ public class LevelGenerator : MonoBehaviour
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
-        kanaRandom = currentPool[UnityEngine.Random.Range(0, currentPool.Count)];
+        // Si los dos últimos fueron el mismo kana, esta vez no puede salir (siempre que haya otros en la lista)
+        List<int> choices = currentPool;
+        excludedKana = -1;
+        if (lastKana >= 0 && lastKana == secondLastKana && currentPool.Count > 1)
+        {
+            excludedKana = lastKana;
+            choices = currentPool.Where(i => i != lastKana).ToList();
+        }
+
+        kanaRandom = choices[UnityEngine.Random.Range(0, choices.Count)];
         correctIndex = kanaRandom;
+
+        secondLastKana = lastKana;
+        lastKana = kanaRandom;
 
         kanaRandomAux = kanaRandom;
 
@@ -329,11 +364,20 @@ public class LevelGenerator : MonoBehaviour
             needCircle = false;
         }
 
-        // Kana terminado: ya se puede responder
+        // Kana terminado: se puede responder en cuanto acaben de escribirse las respuestas
         isDrawing = false;
+        TryEnableAnswers();
+    }
+
+    // Cuando el kana está dibujado y las respuestas escritas: activar los botones y, si toca, el temporizador
+    void TryEnableAnswers()
+    {
+        if (isDrawing || isTyping || hasAnswered)
+            return;
+
         SetAnswersInteractable(true);
 
-        if (currentModifier == QuestionModifier.Timer)
+        if (currentModifier == QuestionModifier.Timer && timerRoutine == null)
             timerRoutine = StartCoroutine(TimerCountdown());
     }
 
@@ -388,13 +432,12 @@ public class LevelGenerator : MonoBehaviour
 
         for (int i = 0; i < currentOptions.Count; i++)
         {
-            TextMeshProUGUI tmp = answerContainer.transform.GetChild(i).GetComponentInChildren<TextMeshProUGUI>();
+            TextMeshProUGUI tmp = CurrentRow.GetChild(i).GetComponentInChildren<TextMeshProUGUI>();
             if (tmp.text == correctAnswer)
             {
-                originalSize = tmp.fontSize;
                 tmp.color = Color.gray;
                 tmp.fontStyle = FontStyles.Bold;
-                tmp.fontSize += 0.1f;
+                tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
             }
         }
 
@@ -519,12 +562,147 @@ public class LevelGenerator : MonoBehaviour
 
     void SetAnswersInteractable(bool value)
     {
-        for (int i = 0; i < answerContainer.transform.childCount; i++)
+        if (rows.Count == 0) return;
+
+        for (int i = 0; i < CurrentRow.childCount; i++)
         {
-            Button btn = answerContainer.transform.GetChild(i).GetComponent<Button>();
+            Button btn = CurrentRow.GetChild(i).GetComponent<Button>();
             if (btn != null)
                 btn.interactable = value;
         }
+    }
+
+    // =========================
+    // FILAS DE RESPUESTAS
+    // =========================
+
+    Transform CurrentRow => rows[currentRowIndex];
+
+    void CacheRows()
+    {
+        rows.Clear();
+        if (answerContainer == null)
+        {
+            Debug.LogError("LevelGenerator: asigna AnswerRows en 'Answer Container'.");
+            return;
+        }
+
+        foreach (Transform row in answerContainer.transform)
+            rows.Add(row);
+
+        if (rows.Count == 0)
+        {
+            Debug.LogError("LevelGenerator: 'Answer Container' no tiene filas.");
+            return;
+        }
+
+        TextMeshProUGUI sample = rows[0].GetComponentInChildren<TextMeshProUGUI>(true);
+        if (sample != null) baseFontSize = sample.fontSize;
+    }
+
+    // La fila de cada ronda sale del número de ronda: ronda 1 -> fila 1, ronda 11 -> fila 1 de la página siguiente...
+    int RowIndexForRound(int round) => rows.Count == 0 ? 0 : (round - 1) % rows.Count;
+
+    static CanvasGroup GetRowGroup(Transform row)
+    {
+        CanvasGroup group = row.GetComponent<CanvasGroup>();
+        if (group == null) group = row.gameObject.AddComponent<CanvasGroup>();
+        return group;
+    }
+
+    // Deja una fila como al principio: sin textos, sin colores, opaca y con los botones escondidos
+    void ClearRow(Transform row)
+    {
+        CanvasGroup group = GetRowGroup(row);
+        group.alpha = 1f;
+        group.interactable = true;
+        group.blocksRaycasts = true;
+
+        foreach (Transform button in row)
+        {
+            TextMeshProUGUI tmp = button.GetComponentInChildren<TextMeshProUGUI>(true);
+            if (tmp != null)
+            {
+                tmp.text = "";
+                tmp.color = Color.black;
+                tmp.fontStyle = FontStyles.Normal;
+                if (baseFontSize > 0f) tmp.fontSize = baseFontSize;
+                tmp.maxVisibleCharacters = 99999;
+            }
+
+            Button btn = button.GetComponent<Button>();
+            if (btn != null) btn.interactable = true;
+
+            button.gameObject.SetActive(false);
+        }
+    }
+
+    void ClearAllRows()
+    {
+        foreach (Transform row in rows)
+            ClearRow(row);
+    }
+
+    // Fila ya respondida: se apaga y deja de poder pulsarse
+    IEnumerator FadeRow(Transform row)
+    {
+        CanvasGroup group = GetRowGroup(row);
+        group.interactable = false;
+        group.blocksRaycasts = false;
+
+        float start = group.alpha;
+        float elapsed = 0f;
+        while (elapsed < rowFadeTime)
+        {
+            elapsed += Time.deltaTime;
+            group.alpha = Mathf.Lerp(start, answeredRowAlpha, Mathf.Clamp01(elapsed / rowFadeTime));
+            yield return null;
+        }
+        group.alpha = answeredRowAlpha;
+    }
+
+    // Escribe las respuestas letra a letra, una detrás de otra, como en un teclado
+    IEnumerator TypeAnswers(int count)
+    {
+        isTyping = true;
+
+        for (int i = 0; i < count; i++)
+        {
+            TextMeshProUGUI tmp = CurrentRow.GetChild(i).GetComponentInChildren<TextMeshProUGUI>();
+            int length = tmp.text.Length;
+
+            for (int c = 1; c <= length; c++)
+            {
+                tmp.maxVisibleCharacters = c;
+                yield return new WaitForSeconds(typeCharDelay);
+            }
+
+            yield return new WaitForSeconds(typeButtonPause);
+        }
+
+        isTyping = false;
+        typingRoutine = null;
+        TryEnableAnswers();
+    }
+
+    void StopTyping()
+    {
+        if (typingRoutine != null)
+        {
+            StopCoroutine(typingRoutine);
+            typingRoutine = null;
+        }
+        isTyping = false;
+    }
+
+    // Pasa página a mitad de acto y borra las filas cuando la hoja llega a la página izquierda
+    IEnumerator TurnPageForRows()
+    {
+        bool done = false;
+        AnimatorController.Instance.NextRound(() => done = true, ClearAllRows);
+
+        while (!done)
+            yield return null;
     }
 
     void UpdateAnswersUI()
@@ -535,11 +713,18 @@ public class LevelGenerator : MonoBehaviour
         // Kanas posibles en esta pregunta (la misma lista de la que sale el kana dibujado)
         List<int> validIndices = currentPool;
 
-        // No se pueden mostrar más opciones que botones hay en answerContainer
-        int buttons = answerContainer.transform.childCount;
+        if (rows.Count == 0)
+            return;
+
+        // Fila de esta ronda
+        currentRowIndex = RowIndexForRound(GameManager.Instance.run.round);
+        ClearRow(CurrentRow);
+
+        // No se pueden mostrar más opciones que botones hay en la fila
+        int buttons = CurrentRow.childCount;
         if (optionCount > buttons)
         {
-            Debug.LogWarning("Se piden " + optionCount + " opciones pero answerContainer solo tiene " + buttons + " botones.");
+            Debug.LogWarning("Se piden " + optionCount + " opciones pero cada fila solo tiene " + buttons + " botones.");
             optionCount = buttons;
         }
 
@@ -556,6 +741,17 @@ public class LevelGenerator : MonoBehaviour
         //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta).
         //    Con el modificador de kana parecidos, primero van todos los parecidos que quepan y luego el resto al azar.
         List<int> candidates = validIndices.Where(i => i != correctIndex).OrderBy(_ => UnityEngine.Random.value).ToList();
+
+        // El kana sacado de la lista (por haber salido 2 veces seguidas) tampoco sale como opción incorrecta,
+        // salvo que sin él no haya romaji distintos suficientes para llenar la fila (p. ej. filas de 5 kana con 5 opciones)
+        if (excludedKana >= 0)
+        {
+            string excludedLetter = LetterFinder(excludedKana.ToString());
+            List<int> withoutExcluded = candidates.Where(i => LetterFinder(i.ToString()) != excludedLetter).ToList();
+            int distinct = withoutExcluded.Select(i => LetterFinder(i.ToString())).Where(l => l != correctAnswer).Distinct().Count();
+            if (distinct >= optionCount - 1)
+                candidates = withoutExcluded;
+        }
 
         if (currentModifier == QuestionModifier.SimilarKana)
         {
@@ -581,18 +777,19 @@ public class LevelGenerator : MonoBehaviour
         // 3) Barajar para que la correcta no esté siempre en la misma posición
         currentOptions = currentOptions.OrderBy(_ => UnityEngine.Random.value).ToList();
 
-        // Mostrar solo los botones que se usan en esta ronda
+        // Mostrar solo los botones que se usan en esta ronda (el layout de la fila los reparte a lo ancho)
         for (int i = 0; i < buttons; i++)
-            answerContainer.transform.GetChild(i).gameObject.SetActive(i < optionCount);
+            CurrentRow.GetChild(i).gameObject.SetActive(i < optionCount);
 
         // Asignar letras a los botones
         for (int i = 0; i < optionCount; i++)
         {
-            Transform answerButton = answerContainer.transform.GetChild(i);
+            Transform answerButton = CurrentRow.GetChild(i);
 
-            // Asignar el texto
+            // Asignar el texto, todavía invisible: se escribe letra a letra
             TextMeshProUGUI tmp = answerButton.GetComponentInChildren<TextMeshProUGUI>();
             tmp.text = currentOptions[i];
+            tmp.maxVisibleCharacters = 0;
 
             // Reset color
             Image img = answerButton.GetComponent<Image>();
@@ -605,6 +802,10 @@ public class LevelGenerator : MonoBehaviour
             btn.onClick.AddListener(() => CheckAnswer(index));
 
         }
+
+        SetAnswersInteractable(false);
+        StopTyping();
+        typingRoutine = StartCoroutine(TypeAnswers(optionCount));
 
         Debug.Log("Botones configurados. Correcta: " + correctAnswer);
     }
@@ -686,7 +887,7 @@ public class LevelGenerator : MonoBehaviour
 
     void CheckAnswer(int index)
     {
-        if (hasAnswered || isDrawing)
+        if (hasAnswered || isDrawing || isTyping)
             return;
 
         hasAnswered = true;
@@ -699,7 +900,7 @@ public class LevelGenerator : MonoBehaviour
 
         for (int i = 0; i < optionCount; i++)
         {
-            Transform answerButton = answerContainer.transform.GetChild(i);
+            Transform answerButton = CurrentRow.GetChild(i);
             TextMeshProUGUI tmp = answerButton.GetComponentInChildren<TextMeshProUGUI>();
             Image img = answerButton.GetComponent<Image>();
 
@@ -707,10 +908,9 @@ public class LevelGenerator : MonoBehaviour
             {
                 if (tmp.text == correctAnswer)
                 {
-                    originalSize = tmp.fontSize;
                     tmp.color = Color.green; // Correcto
                     tmp.fontStyle = FontStyles.Bold;
-                    tmp.fontSize += 0.1f;
+                    tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
                 }
                 else
                 {
@@ -723,10 +923,9 @@ public class LevelGenerator : MonoBehaviour
             }
             else if (tmp.text == correctAnswer)
             {
-                originalSize = tmp.fontSize;
                 tmp.color = Color.gray; // Mostrar cuál era la correcta
                 tmp.fontStyle = FontStyles.Bold;
-                tmp.fontSize += 0.1f; 
+                tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
             }
         }
         RunState run = GameManager.Instance.run;
@@ -735,27 +934,15 @@ public class LevelGenerator : MonoBehaviour
         StartCoroutine(ProceedToNextQuestion());
     }
 
-    void ResetAnswerColors()
-    {
-        int optionCount = answerContainer.transform.childCount;
-
-        for (int i = 0; i < answerContainer.transform.childCount; i++)
-        {
-            Transform answerButton = answerContainer.transform.GetChild(i);
-            TextMeshProUGUI tmp = answerButton.GetComponentInChildren<TextMeshProUGUI>();
-            tmp.color = Color.black; // o el color que uses normalmente
-            tmp.fontStyle = FontStyles.Normal;
-            tmp.fontSize = originalSize;
-        }
-    }
-
     IEnumerator ProceedToNextQuestion()
     {
         // Opcional: espera un segundo
         yield return new WaitForSeconds(0.5f);
 
 
-        ResetAnswerColors();
+        // La fila respondida se apaga y se desactiva, conservando sus colores (verde, rojo, gris) y la correcta agrandada
+        if (rows.Count > 0)
+            StartCoroutine(FadeRow(CurrentRow));
 
         // Borrado con goma: una sola pasada de izquierda a derecha sobre todo el kana
         yield return EraseKana();
@@ -772,17 +959,25 @@ public class LevelGenerator : MonoBehaviour
             yield break;
         }
 
+        // Página llena: la siguiente ronda empieza en la primera fila de una página nueva
+        if (rows.Count > 0 && RowIndexForRound(GameManager.Instance.run.round) == 0)
+            yield return TurnPageForRows();
+
         // Generar la siguiente pregunta
         GameManager.Instance.canPaint = true;
 
     }
 
     // Acto superado: volver al selector de nivel con un paso de página.
-    // Va al final de la corrutina porque el HUD desactiva este canvas (y con él esta corrutina).
+    // La página de preguntas se oculta a mitad del giro (ShowLevelSelectorAfterAct), no antes de empezar.
     void EndAct()
     {
-        answerContainer.SetActive(false);
-        HUDManager.Instance.ShowLevelSelectorAfterAct();
+        // Mismo momento que el paso de página entre filas: se borra cuando la hoja tapa la página izquierda
+        HUDManager.Instance.ShowLevelSelectorAfterAct(() =>
+        {
+            ClearAllRows();
+            answerContainer.SetActive(false);
+        });
     }
 
     void ResetLevelState()
@@ -795,8 +990,9 @@ public class LevelGenerator : MonoBehaviour
         needCircle = false;
         timerRoutine = null;
         HideTimer();
+        StopTyping();
 
-        ResetAnswerColors(); // ← Restablece visualmente
+        ClearAllRows(); // ← Restablece visualmente
     }
 
 }
