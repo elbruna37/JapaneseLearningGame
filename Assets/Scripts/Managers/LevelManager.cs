@@ -9,7 +9,8 @@ public enum LevelType
 {
     HiraganaTest = 0,
     Writing = 1,
-    KatakanaTest = 2
+    KatakanaTest = 2,
+    Pairs = 3
 }
 
 // Escritura con la que se juega un nivel de kana
@@ -29,6 +30,7 @@ public static class LevelTypeExtensions
             case LevelType.HiraganaTest: return "Hiragana Test";
             case LevelType.KatakanaTest: return "Katakana Test";
             case LevelType.Writing: return "Writing";
+            case LevelType.Pairs: return "Parejas";
             default: return type.ToString();
         }
     }
@@ -105,18 +107,22 @@ public class LevelManager : MonoBehaviour
         {
             case LevelType.HiraganaTest:
                 currentScript = KanaScript.Hiragana;
-                HUDManager.Instance.ShowKanaTest();
+                HUDManager.Instance.ShowLevel(LevelType.HiraganaTest);
                 break;
 
             case LevelType.KatakanaTest:
                 currentScript = KanaScript.Katakana;
-                HUDManager.Instance.ShowKanaTest();
+                HUDManager.Instance.ShowLevel(LevelType.KatakanaTest);
                 break;
 
             case LevelType.Writing:
                 // Todavía no existe: de momento usa el test de hiragana
                 currentScript = KanaScript.Hiragana;
-                HUDManager.Instance.ShowKanaTest();
+                HUDManager.Instance.ShowLevel(LevelType.HiraganaTest);
+                break;
+
+            case LevelType.Pairs:
+                HUDManager.Instance.ShowLevel(LevelType.Pairs);
                 break;
         }
     }

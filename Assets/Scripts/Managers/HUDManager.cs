@@ -15,6 +15,12 @@ public class HUDManager : MonoBehaviour
     public GameObject canvasLife;
     public GameObject canvasLevelSelector;
 
+    [Header("Modos de la página de nivel (hijos de Tutorial)")]
+    // Solo uno está activo a la vez: así el Update de los demás no se ejecuta
+    // (p. ej. en Parejas no se dibuja ningún kana aleatorio)
+    [SerializeField] private GameObject kanaTestMode;   // RandomKana (LevelGenerator)
+    [SerializeField] private GameObject pairsMode;      // Pairs (PairsLevel)
+
     public GameObject LifeHUD;
     [SerializeField] private TextMeshProUGUI lifeText;
     private int lastLifeShown = -1; // para no reescribir el texto en cada frame
@@ -197,18 +203,24 @@ public class HUDManager : MonoBehaviour
             canvasLevelSelector.SetActive(true);
         });
     }
-    // Test de kana (hiragana o katakana, según LevelManager.currentScript)
-    public void ShowKanaTest()
+    // Abre la página de nivel (Tutorial) con el modo del tipo de nivel elegido.
+    // El test de kana usa LevelManager.currentScript para saber si es hiragana o katakana.
+    public void ShowLevel(LevelType type)
     {
         // Ocultar el selector antes de girar, para que la hoja no pase por encima de los botones
         canvasLevelSelector.SetActive(false);
+
+        bool pairs = type == LevelType.Pairs;
+        if (kanaTestMode != null) kanaTestMode.SetActive(!pairs);
+        if (pairsMode != null) pairsMode.SetActive(pairs);
+        else if (pairs) Debug.LogError("HUDManager: asigna 'Pairs Mode' en el inspector.");
 
         AnimatorController.Instance.NextRound(() =>
         {
             canvasTutorial.SetActive(true);
             inQuestions = true;
 
-            // Empezar a dibujar el primer kana cuando la página ya está pasada
+            // Empezar cuando la página ya está pasada
             GameManager.Instance.StartQuestions();
         });
     }
