@@ -336,6 +336,7 @@ public class PairsLevel : MonoBehaviour
         };
 
         if (baseFontSize <= 0f && card.text != null) baseFontSize = card.text.fontSize;
+        if (card.text != null) AllowMoreGlyphs(card.text.font);
 
         ResetLook(card);
         card.text.text = KanaDatabase.Get(spec.cod, spec.face);
@@ -525,6 +526,23 @@ public class PairsLevel : MonoBehaviour
 
         container.gameObject.SetActive(false);
         group.alpha = 1f;
+    }
+
+    // Los kana salen de la fuente de reserva (KleeOne), que es dinámica: va añadiendo cada carácter a su textura
+    // la primera vez que se usa. Con una sola textura de 1024 a 90 pt solo caben unos 80 caracteres, y hiragana +
+    // katakana son 142: cuando se llena, los que faltan salen como rectángulos. Con varias texturas no se llena.
+    private readonly HashSet<TMP_FontAsset> checkedFonts = new HashSet<TMP_FontAsset>();
+
+    void AllowMoreGlyphs(TMP_FontAsset font)
+    {
+        if (font == null || !checkedFonts.Add(font)) return;
+
+        if (font.atlasPopulationMode == AtlasPopulationMode.Dynamic && !font.isMultiAtlasTexturesEnabled)
+            font.isMultiAtlasTexturesEnabled = true;
+
+        if (font.fallbackFontAssetTable != null)
+            foreach (TMP_FontAsset fallback in font.fallbackFontAssetTable)
+                AllowMoreGlyphs(fallback);
     }
 
     static CanvasGroup GetGroup(GameObject go)
