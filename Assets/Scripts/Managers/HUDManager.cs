@@ -48,6 +48,8 @@ public class HUDManager : MonoBehaviour
     private int lastRoundShown = -1;
     // true solo mientras se responden preguntas: desde que se abre la página de preguntas hasta que acaba la ronda
     private bool inQuestions = false;
+    // La ronda solo se muestra en los tests; en parejas todavía no se cuentan rondas
+    private bool showRound = true;
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
@@ -99,7 +101,7 @@ public class HUDManager : MonoBehaviour
         // no salen en el menú, en el selector de nivel ni en el game over
         bool showProgress = showLife && inQuestions;
         SetActiveIfAssigned(actText, showProgress);
-        SetActiveIfAssigned(roundText, showProgress);
+        SetActiveIfAssigned(roundText, showProgress && showRound);
 
         RunState run = GameManager.Instance.run;
         if (run.act != lastActShown || run.round != lastRoundShown)
@@ -211,6 +213,7 @@ public class HUDManager : MonoBehaviour
         canvasLevelSelector.SetActive(false);
 
         bool pairs = type == LevelType.Pairs;
+        showRound = !pairs;
         if (kanaTestMode != null) kanaTestMode.SetActive(!pairs);
         if (pairsMode != null) pairsMode.SetActive(pairs);
         else if (pairs) Debug.LogError("HUDManager: asigna 'Pairs Mode' en el inspector.");
@@ -230,6 +233,10 @@ public class HUDManager : MonoBehaviour
     // AnimatorController), igual que las filas al pasar página a mitad de acto. 'onPageCovered' se llama en ese momento.
     public void ShowLevelSelectorAfterAct(System.Action onPageCovered)
     {
+        // El acto y la ronda están en la página derecha, que es la que gira:
+        // se esconden antes de empezar, si no se ven por encima de la hoja
+        inQuestions = false;
+
         AnimatorController.Instance.NextRound(() =>
         {
             if (GameManager.Instance.isGameOver) return;
@@ -238,7 +245,6 @@ public class HUDManager : MonoBehaviour
         () =>
         {
             onPageCovered?.Invoke();
-            inQuestions = false;
             canvasTutorial.SetActive(false);
         });
     }

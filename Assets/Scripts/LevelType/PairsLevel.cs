@@ -53,8 +53,8 @@ public class PairsLevel : MonoBehaviour
     [SerializeField] private Color wrongColor = Color.red;
     [SerializeField] private float selectedScale = 1.15f;   // cuánto crece la carta seleccionada
     [SerializeField] private float matchedAlpha = 0.75f;    // opacidad de las parejas hechas
-    [SerializeField] private float wrongShowTime = 0.6f;    // tiempo que se ven en rojo antes de deseleccionarse
     [SerializeField] private float endDelay = 0.8f;         // pausa al completar el tablero antes de pasar página
+    [SerializeField] private float rightPageFadeTime = 0.25f; // la página derecha se vacía antes de que la hoja empiece a girar
 
     class Card
     {
@@ -63,7 +63,7 @@ public class PairsLevel : MonoBehaviour
         public CanvasGroup canvasGroup;
         public int group;   // hay que seleccionar una carta de cada grupo
         public int cod;
-        public bool matched;
+        public bool matched;   // ya no se puede pulsar: pareja hecha o perdida por un fallo
     }
 
     // Carta que hay que colocar: kana, cómo se ve y a qué grupo pertenece
@@ -77,7 +77,7 @@ public class PairsLevel : MonoBehaviour
     private readonly List<Card> cards = new List<Card>();
     private readonly List<Card> selected = new List<Card>();
     private int groupCount = 2;  // cartas que forman una pareja (2) o un trío (3)
-    private bool busy;           // true mientras se muestra un fallo o se acaba el tablero: no se puede pulsar
+    private bool busy;           // true mientras se acaba el tablero: no se puede pulsar
     private float baseFontSize;  // tamaño normal del texto de los botones
 
     void Update()
@@ -352,7 +352,7 @@ public class PairsLevel : MonoBehaviour
         if (chosen.All(c => c.cod == chosen[0].cod))
             Match(chosen);
         else
-            StartCoroutine(Wrong(chosen));
+            Wrong(chosen);
     }
 
     void Select(Card card)
@@ -366,41 +366,46 @@ public class PairsLevel : MonoBehaviour
     void Match(List<Card> chosen)
     {
         foreach (Card c in chosen)
-        {
-            c.matched = true;
-            c.text.color = matchedColor;
-            c.text.fontStyle = FontStyles.Bold;
-            c.text.fontSize = baseFontSize;
-            c.button.interactable = false;
-            c.canvasGroup.alpha = matchedAlpha;
-        }
+            Resolve(c, matchedColor);
 
-        if (cards.All(c => c.matched))
-            StartCoroutine(FinishBoard());
+        CheckBoardComplete();
     }
 
-    IEnumerator Wrong(List<Card> chosen)
+    // Fallo: la primera carta seleccionada se queda en rojo junto con su pareja correcta (o su trío),
+    // y esa pareja queda fuera del tablero. Las demás seleccionadas vuelven a la normalidad.
+    void Wrong(List<Card> chosen)
     {
-        busy = true;
-
         GameManager.Instance.life--;
         HUDManager.Instance.UpdateLifeDisplay();
 
-        foreach (Card c in chosen)
-        {
-            c.text.color = wrongColor;
-            c.text.fontStyle = FontStyles.Bold;
-        }
+        Card first = chosen[0];
 
-        yield return new WaitForSeconds(wrongShowTime);
+        foreach (Card c in chosen)
+            if (c != first) ResetLook(c);
+
+        foreach (Card c in cards.Where(c => c.cod == first.cod))
+            Resolve(c, wrongColor);
 
         // Si se ha perdido toda la vida, Update se encarga del game over
-        if (GameManager.Instance.isGameOver)
-            yield break;
+        if (!GameManager.Instance.isGameOver)
+            CheckBoardComplete();
+    }
 
-        foreach (Card c in chosen)
-            ResetLook(c);
-        busy = false;
+    // Carta fuera de juego: se queda con su color, apagada y sin poder pulsarse
+    void Resolve(Card c, Color color)
+    {
+        c.matched = true;
+        c.text.color = color;
+        c.text.fontStyle = FontStyles.Bold;
+        c.text.fontSize = baseFontSize;
+        c.button.interactable = false;
+        c.canvasGroup.alpha = matchedAlpha;
+    }
+
+    void CheckBoardComplete()
+    {
+        if (cards.All(c => c.matched))
+            StartCoroutine(FinishBoard());
     }
 
     // Tablero completo. De momento no cuenta rondas: se vuelve al selector de nivel.
@@ -411,6 +416,10 @@ public class PairsLevel : MonoBehaviour
 
         if (GameManager.Instance.isGameOver)
             yield break;
+
+        // La hoja que gira sale de la página derecha: si las cartas siguen ahí, se ven por encima de la hoja.
+        // Se vacía antes de girar; la izquierda se borra cuando la hoja la tapa, como en el test de kana.
+        yield return FadeOut(rightContainer, rightPageFadeTime);
 
         HUDManager.Instance.ShowLevelSelectorAfterAct(ClearBoard);
     }
@@ -446,6 +455,21 @@ public class PairsLevel : MonoBehaviour
 
         if (leftContainer != null) leftContainer.gameObject.SetActive(false);
         if (rightContainer != null) rightContainer.gameObject.SetActive(false);
+    }
+
+    IEnumerator FadeOut(Transform container, float time)
+    {
+        CanvasGroup group = GetGroup(container.gameObject);
+        float start = group.alpha;
+
+        for (float t = 0f; t < time; t += Time.deltaTime)
+        {
+            group.alpha = Mathf.Lerp(start, 0f, t / time);
+            yield return null;
+        }
+
+        container.gameObject.SetActive(false);
+        group.alpha = 1f;
     }
 
     static CanvasGroup GetGroup(GameObject go)
