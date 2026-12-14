@@ -45,6 +45,9 @@ public class LevelSelection : MonoBehaviour
     {
         List<LevelType> allTypes = new List<LevelType>((LevelType[])System.Enum.GetValues(typeof(LevelType)));
 
+        // Writing aun no esta hecho: no se ofrece en el selector
+        allTypes.Remove(LevelType.Writing);
+
         // Barajar (Fisher-Yates)
         for (int i = allTypes.Count - 1; i > 0; i--)
         {
