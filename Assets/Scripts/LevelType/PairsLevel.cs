@@ -73,6 +73,8 @@ public class PairsLevel : MonoBehaviour
     }
 
     private readonly List<Card> cards = new List<Card>();
+    // Área de clic original de cada gráfico que se ha recortado, para dejarla como estaba al limpiar
+    private readonly Dictionary<Graphic, Vector4> originalPadding = new Dictionary<Graphic, Vector4>();
     private readonly List<Card> selected = new List<Card>();
     private int groupCount = 2;  // cartas que forman una pareja (2) o un trío (3)
     private bool busy;           // true mientras se muestra un fallo o se acaba el tablero: no se puede pulsar
@@ -261,6 +263,7 @@ public class PairsLevel : MonoBehaviour
                 if (btn == null) continue;
 
                 btn.gameObject.SetActive(true);
+                FitClickArea(btn, rows[r]);
                 AddCard(btn, specs[next++]);
             }
 
@@ -269,6 +272,40 @@ public class PairsLevel : MonoBehaviour
 
         if (remaining > 0)
             Debug.LogWarning("PairsLevel: no caben " + remaining + " cartas en " + container.name);
+    }
+
+    // El botón es mucho más grande que su hueco en la fila: su área de clic se sale de la fila e incluso de la página
+    // (el último de la izquierda tapaba al primero de la derecha). Se recorta con raycastPadding al hueco de la carta.
+    void FitClickArea(Button button, Transform row)
+    {
+        RectTransform rowRT = (RectTransform)row;
+        float slotWidth = rowRT.rect.width / Mathf.Max(1, row.childCount);
+        float slotHeight = rowRT.rect.height;
+
+        foreach (Graphic g in button.GetComponentsInChildren<Graphic>(true))
+        {
+            if (!g.raycastTarget) continue;
+            if (!originalPadding.ContainsKey(g)) originalPadding[g] = g.raycastPadding;
+
+            // Escala del gráfico respecto a la fila, para pasar de unidades de la fila a las del gráfico
+            Vector3 rel = new Vector3(
+                g.transform.lossyScale.x / rowRT.lossyScale.x,
+                g.transform.lossyScale.y / rowRT.lossyScale.y, 1f);
+            if (rel.x <= 0f || rel.y <= 0f) continue;
+
+            Rect r = g.rectTransform.rect;
+            float padX = Mathf.Max(0f, (r.width * rel.x - slotWidth) / 2f) / rel.x;
+            float padY = Mathf.Max(0f, (r.height * rel.y - slotHeight) / 2f) / rel.y;
+
+            g.raycastPadding = new Vector4(padX, padY, padX, padY); // izquierda, abajo, derecha, arriba
+        }
+    }
+
+    void RestoreClickAreas()
+    {
+        foreach (var entry in originalPadding)
+            if (entry.Key != null) entry.Key.raycastPadding = entry.Value;
+        originalPadding.Clear();
     }
 
     // Kana al azar sin repetir romaji (じ y ぢ son los dos "ji": nunca salen juntos, si no habría dos parejas iguales)
@@ -468,6 +505,7 @@ public class PairsLevel : MonoBehaviour
 
         cards.Clear();
         selected.Clear();
+        RestoreClickAreas();
         busy = false;
 
         if (leftContainer != null) leftContainer.gameObject.SetActive(false);
