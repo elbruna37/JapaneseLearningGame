@@ -5,29 +5,46 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Nivel de parejas: en la página izquierda salen kana de un tipo y en la derecha los mismos kana de otro tipo
-// (hiragana, katakana o romaji). Se pulsa una carta y luego otra: si son el mismo kana, pareja hecha.
-// Reutiliza los botones de AnswerRows (izquierda) y una copia de AnswerRows en la página derecha.
+// Nivel de parejas: se pulsan cartas hasta tener una de cada grupo y, si son el mismo kana, pareja (o trío) hecho.
+// Cada acto tiene su número de parejas y su modo (ver 'acts' en el inspector):
+//   - Con 2 grupos, cada página es un grupo (p. ej. romaji a la izquierda y kana a la derecha).
+//   - Con 3 grupos (hiragana, katakana y romaji), las cartas van mezcladas en las dos páginas.
+// Reutiliza los botones de AnswerRows (izquierda) y PairRows, una copia de AnswerRows (derecha).
 // Va en un hijo de Tutorial; HUDManager activa este objeto o RandomKana según el nivel elegido.
 public class PairsLevel : MonoBehaviour
 {
     public enum PairsMode
     {
-        Random,           // cada tablero elige dos tipos al azar
-        HiraganaKatakana,
-        HiraganaRomaji,
-        KatakanaRomaji
+        RomajiOneKana,     // romaji con hiragana o con katakana (uno de los dos, el mismo en todo el tablero)
+        RomajiMixedKana,   // romaji con kana; cada carta de kana es hiragana o katakana al azar
+        AllThree,          // tríos hiragana + katakana + romaji, todo mezclado: hay que seleccionar 3
+        HiraganaKatakana
+    }
+
+    [System.Serializable]
+    public class ActSettings
+    {
+        public int pairs = 10;
+        public PairsMode mode = PairsMode.RomajiOneKana;
     }
 
     [Header("Botones")]
     [SerializeField] private Transform leftContainer;   // AnswerRows de la página izquierda
     [SerializeField] private Transform rightContainer;  // copia de AnswerRows en la página derecha
-    // Filas de cada página que se usan (empiezan en 0) y botones de cada fila: 5 filas x 3 botones = 15 por lado
+    // Filas de cada página que se usan (empiezan en 0). Las cartas de cada página se reparten entre ellas
+    // a partes iguales, como mucho tantas por fila como botones tiene la fila (5).
     [SerializeField] private int[] rowsUsed = { 0, 2, 4, 6, 8 };
-    [SerializeField] private int buttonsPerRow = 3;
 
-    [Header("Parejas")]
-    [SerializeField] private PairsMode mode = PairsMode.Random;
+    [Header("Dificultad por acto (acto 1, 2, 3...)")]
+    [SerializeField] private ActSettings[] acts =
+    {
+        new ActSettings { pairs = 10, mode = PairsMode.RomajiOneKana },
+        new ActSettings { pairs = 10, mode = PairsMode.RomajiMixedKana },
+        new ActSettings { pairs = 15, mode = PairsMode.AllThree },
+    };
+
+    // Solo para probar: si es mayor que 0 se usa este acto en vez del de la partida
+    [SerializeField] private int testAct = 0;
 
     [Header("Aspecto")]
     [SerializeField] private Color normalColor = Color.black;
@@ -43,16 +60,25 @@ public class PairsLevel : MonoBehaviour
     {
         public Button button;
         public TextMeshProUGUI text;
-        public CanvasGroup group;
-        public bool isLeft;
+        public CanvasGroup canvasGroup;
+        public int group;   // hay que seleccionar una carta de cada grupo
         public int cod;
         public bool matched;
     }
 
+    // Carta que hay que colocar: kana, cómo se ve y a qué grupo pertenece
+    struct CardSpec
+    {
+        public int cod;
+        public KanaFace face;
+        public int group;
+    }
+
     private readonly List<Card> cards = new List<Card>();
-    private Card selected;
-    private bool busy;          // true mientras se muestra un fallo o se acaba el tablero: no se puede pulsar
-    private float baseFontSize; // tamaño normal del texto de los botones
+    private readonly List<Card> selected = new List<Card>();
+    private int groupCount = 2;  // cartas que forman una pareja (2) o un trío (3)
+    private bool busy;           // true mientras se muestra un fallo o se acaba el tablero: no se puede pulsar
+    private float baseFontSize;  // tamaño normal del texto de los botones
 
     void Update()
     {
@@ -75,6 +101,15 @@ public class PairsLevel : MonoBehaviour
     // TABLERO
     // =========================
 
+    ActSettings CurrentActSettings()
+    {
+        if (acts == null || acts.Length == 0)
+            return new ActSettings();
+
+        int act = testAct > 0 ? testAct : GameManager.Instance.run.act;
+        return acts[Mathf.Clamp(act - 1, 0, acts.Length - 1)];
+    }
+
     void BuildBoard()
     {
         if (leftContainer == null || rightContainer == null)
@@ -88,46 +123,115 @@ public class PairsLevel : MonoBehaviour
         leftContainer.gameObject.SetActive(true);
         rightContainer.gameObject.SetActive(true);
 
-        List<Button> leftButtons = ShowButtons(leftContainer);
-        List<Button> rightButtons = ShowButtons(rightContainer);
-        int pairCount = Mathf.Min(leftButtons.Count, rightButtons.Count);
+        ActSettings settings = CurrentActSettings();
+        groupCount = settings.mode == PairsMode.AllThree ? 3 : 2;
 
-        // Tipos de cada lado; también se sortea cuál va a la izquierda
-        KanaFace faceA, faceB;
-        GetFaces(out faceA, out faceB);
-        if (Random.value < 0.5f) (faceA, faceB) = (faceB, faceA);
+        // Como mucho caben tantas cartas como botones hay en las filas usadas de las dos páginas
+        int capacity = Capacity(leftContainer) + Capacity(rightContainer);
+        int pairs = Mathf.Min(settings.pairs, capacity / groupCount);
+        if (pairs < settings.pairs)
+            Debug.LogWarning("PairsLevel: se piden " + settings.pairs + " parejas pero solo caben " + pairs + ".");
 
-        List<int> kana = PickKana(pairCount);
-        pairCount = kana.Count;
+        List<int> kana = PickKana(pairs);
 
-        // Cada lado con su propio orden
-        List<int> leftOrder = kana.OrderBy(_ => Random.value).ToList();
-        List<int> rightOrder = kana.OrderBy(_ => Random.value).ToList();
+        List<CardSpec> left, right;
+        if (groupCount == 2)
+            BuildTwoSides(kana, settings.mode, out left, out right);
+        else
+            BuildMixed(kana, out left, out right);
 
-        for (int i = 0; i < pairCount; i++)
-        {
-            AddCard(leftButtons[i], true, leftOrder[i], faceA);
-            AddCard(rightButtons[i], false, rightOrder[i], faceB);
-        }
-
-        // Botones que sobran si hay menos kana que botones
-        for (int i = pairCount; i < leftButtons.Count; i++) leftButtons[i].gameObject.SetActive(false);
-        for (int i = pairCount; i < rightButtons.Count; i++) rightButtons[i].gameObject.SetActive(false);
+        PlaceCards(leftContainer, left);
+        PlaceCards(rightContainer, right);
 
         busy = false;
-        Debug.Log("Parejas: " + pairCount + " parejas, " + faceA + " - " + faceB);
+        Debug.Log("Parejas: acto " + (testAct > 0 ? testAct : GameManager.Instance.run.act) + ", " + kana.Count + " x " + groupCount + ", modo " + settings.mode);
     }
 
-    // Esconde todos los botones del contenedor y muestra solo los de las filas usadas.
-    // Devuelve los botones visibles, en orden.
-    List<Button> ShowButtons(Transform container)
+    // Una página por grupo: romaji en una y kana en la otra (se sortea cuál va a la izquierda)
+    void BuildTwoSides(List<int> kana, PairsMode mode, out List<CardSpec> left, out List<CardSpec> right)
     {
-        List<Button> visible = new List<Button>();
+        KanaFace boardKana = Random.value < 0.5f ? KanaFace.Hiragana : KanaFace.Katakana;
+        bool romajiLeft = Random.value < 0.5f;
 
+        left = new List<CardSpec>();
+        right = new List<CardSpec>();
+
+        foreach (int cod in kana)
+        {
+            KanaFace faceA, faceB;
+            switch (mode)
+            {
+                case PairsMode.RomajiMixedKana:
+                    faceA = KanaFace.Romaji;
+                    faceB = Random.value < 0.5f ? KanaFace.Hiragana : KanaFace.Katakana;
+                    break;
+                case PairsMode.HiraganaKatakana:
+                    faceA = KanaFace.Hiragana;
+                    faceB = KanaFace.Katakana;
+                    break;
+                default: // RomajiOneKana
+                    faceA = KanaFace.Romaji;
+                    faceB = boardKana;
+                    break;
+            }
+
+            CardSpec a = new CardSpec { cod = cod, face = faceA, group = 0 };
+            CardSpec b = new CardSpec { cod = cod, face = faceB, group = 1 };
+            (romajiLeft ? left : right).Add(a);
+            (romajiLeft ? right : left).Add(b);
+        }
+
+        Shuffle(left);
+        Shuffle(right);
+    }
+
+    // Tríos: hiragana, katakana y romaji de cada kana, todo barajado y repartido entre las dos páginas
+    void BuildMixed(List<int> kana, out List<CardSpec> left, out List<CardSpec> right)
+    {
+        List<CardSpec> all = new List<CardSpec>();
+        foreach (int cod in kana)
+        {
+            all.Add(new CardSpec { cod = cod, face = KanaFace.Hiragana, group = 0 });
+            all.Add(new CardSpec { cod = cod, face = KanaFace.Katakana, group = 1 });
+            all.Add(new CardSpec { cod = cod, face = KanaFace.Romaji, group = 2 });
+        }
+
+        Shuffle(all);
+
+        // Si la izquierda no cabe entera, lo que sobra pasa a la derecha
+        int leftCount = Mathf.Min((all.Count + 1) / 2, Capacity(leftContainer));
+        left = all.GetRange(0, leftCount);
+        right = all.GetRange(leftCount, all.Count - leftCount);
+    }
+
+    static void Shuffle<T>(List<T> list)
+    {
+        for (int i = list.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            (list[i], list[j]) = (list[j], list[i]);
+        }
+    }
+
+    // Filas usadas que existen en el contenedor
+    List<Transform> UsedRows(Transform container)
+    {
+        List<Transform> result = new List<Transform>();
+        foreach (int r in rowsUsed)
+            if (r >= 0 && r < container.childCount)
+                result.Add(container.GetChild(r));
+        return result;
+    }
+
+    int Capacity(Transform container) => UsedRows(container).Sum(row => row.childCount);
+
+    // Esconde todos los botones del contenedor y coloca las cartas en las filas usadas,
+    // repartidas a partes iguales (p. ej. 10 cartas en 5 filas = 2 por fila; 23 = 5, 5, 5, 4, 4)
+    void PlaceCards(Transform container, List<CardSpec> specs)
+    {
         for (int r = 0; r < container.childCount; r++)
         {
             Transform row = container.GetChild(r);
-            bool rowUsed = rowsUsed.Contains(r);
             row.gameObject.SetActive(true);
 
             // Por si el test de kana dejó la fila apagada
@@ -139,32 +243,34 @@ public class PairsLevel : MonoBehaviour
                 rowGroup.blocksRaycasts = true;
             }
 
-            for (int b = 0; b < row.childCount; b++)
-            {
-                Transform child = row.GetChild(b);
-                bool show = rowUsed && b < buttonsPerRow;
-                child.gameObject.SetActive(show);
-
-                Button btn = child.GetComponent<Button>();
-                if (show && btn != null) visible.Add(btn);
-            }
+            foreach (Transform child in row)
+                child.gameObject.SetActive(false);
         }
 
-        return visible;
-    }
+        List<Transform> rows = UsedRows(container);
+        if (rows.Count == 0) return;
 
-    void GetFaces(out KanaFace a, out KanaFace b)
-    {
-        PairsMode m = mode;
-        if (m == PairsMode.Random)
-            m = (PairsMode)Random.Range(1, 4);
-
-        switch (m)
+        int next = 0;
+        int remaining = specs.Count;
+        for (int r = 0; r < rows.Count && remaining > 0; r++)
         {
-            case PairsMode.HiraganaRomaji: a = KanaFace.Hiragana; b = KanaFace.Romaji; break;
-            case PairsMode.KatakanaRomaji: a = KanaFace.Katakana; b = KanaFace.Romaji; break;
-            default: a = KanaFace.Hiragana; b = KanaFace.Katakana; break;
+            int rowsLeft = rows.Count - r;
+            int inThisRow = Mathf.Min(rows[r].childCount, Mathf.CeilToInt(remaining / (float)rowsLeft));
+
+            for (int b = 0; b < inThisRow; b++)
+            {
+                Button btn = rows[r].GetChild(b).GetComponent<Button>();
+                if (btn == null) continue;
+
+                btn.gameObject.SetActive(true);
+                AddCard(btn, specs[next++]);
+            }
+
+            remaining -= inThisRow;
         }
+
+        if (remaining > 0)
+            Debug.LogWarning("PairsLevel: no caben " + remaining + " cartas en " + container.name);
     }
 
     // Kana al azar sin repetir romaji (じ y ぢ son los dos "ji": nunca salen juntos, si no habría dos parejas iguales)
@@ -183,21 +289,21 @@ public class PairsLevel : MonoBehaviour
         return result;
     }
 
-    void AddCard(Button button, bool isLeft, int cod, KanaFace face)
+    void AddCard(Button button, CardSpec spec)
     {
         Card card = new Card
         {
             button = button,
             text = button.GetComponentInChildren<TextMeshProUGUI>(true),
-            group = GetGroup(button.gameObject),
-            isLeft = isLeft,
-            cod = cod
+            canvasGroup = GetGroup(button.gameObject),
+            group = spec.group,
+            cod = spec.cod
         };
 
         if (baseFontSize <= 0f && card.text != null) baseFontSize = card.text.fontSize;
 
         ResetLook(card);
-        card.text.text = KanaDatabase.Get(cod, face);
+        card.text.text = KanaDatabase.Get(spec.cod, spec.face);
 
         Image img = button.GetComponent<Image>();
         if (img != null) img.color = Color.white;
@@ -218,79 +324,73 @@ public class PairsLevel : MonoBehaviour
         if (busy || card.matched)
             return;
 
-        // Sin nada seleccionado: seleccionar
-        if (selected == null)
+        // Volver a pulsar una seleccionada: deseleccionar
+        if (selected.Contains(card))
         {
-            Select(card);
+            ResetLook(card);
+            selected.Remove(card);
             return;
         }
 
-        // Volver a pulsar la seleccionada: deseleccionar
-        if (selected == card)
+        // Ya había una del mismo grupo: se cambia por esta (todavía no se ha completado la selección)
+        Card sameGroup = selected.FirstOrDefault(c => c.group == card.group);
+        if (sameGroup != null)
         {
-            Deselect();
-            return;
+            ResetLook(sameGroup);
+            selected.Remove(sameGroup);
         }
 
-        // Otra del mismo lado: se cambia la selección (todavía no se ha elegido pareja)
-        if (selected.isLeft == card.isLeft)
-        {
-            Deselect();
-            Select(card);
+        Select(card);
+
+        // Una de cada grupo: comprobar
+        if (selected.Count < groupCount)
             return;
-        }
 
-        // Una de cada lado: comprobar
-        Card first = selected;
-        selected = null;
+        List<Card> chosen = new List<Card>(selected);
+        selected.Clear();
 
-        if (first.cod == card.cod)
-            Match(first, card);
+        if (chosen.All(c => c.cod == chosen[0].cod))
+            Match(chosen);
         else
-            StartCoroutine(Wrong(first, card));
+            StartCoroutine(Wrong(chosen));
     }
 
     void Select(Card card)
     {
-        selected = card;
+        selected.Add(card);
         card.text.color = selectedColor;
         card.text.fontStyle = FontStyles.Bold;
         card.text.fontSize = baseFontSize * selectedScale;
     }
 
-    void Deselect()
+    void Match(List<Card> chosen)
     {
-        if (selected != null) ResetLook(selected);
-        selected = null;
-    }
-
-    void Match(Card a, Card b)
-    {
-        foreach (Card c in new[] { a, b })
+        foreach (Card c in chosen)
         {
             c.matched = true;
             c.text.color = matchedColor;
             c.text.fontStyle = FontStyles.Bold;
             c.text.fontSize = baseFontSize;
             c.button.interactable = false;
-            c.group.alpha = matchedAlpha;
+            c.canvasGroup.alpha = matchedAlpha;
         }
 
         if (cards.All(c => c.matched))
             StartCoroutine(FinishBoard());
     }
 
-    IEnumerator Wrong(Card a, Card b)
+    IEnumerator Wrong(List<Card> chosen)
     {
         busy = true;
 
         GameManager.Instance.life--;
         HUDManager.Instance.UpdateLifeDisplay();
 
-        a.text.color = wrongColor;
-        b.text.color = wrongColor;
-        a.text.fontStyle = FontStyles.Bold;
-        b.text.fontStyle = FontStyles.Bold;
+        foreach (Card c in chosen)
+        {
+            c.text.color = wrongColor;
+            c.text.fontStyle = FontStyles.Bold;
+        }
 
         yield return new WaitForSeconds(wrongShowTime);
 
@@ -298,8 +398,8 @@ public class PairsLevel : MonoBehaviour
         if (GameManager.Instance.isGameOver)
             yield break;
 
-        ResetLook(a);
-        ResetLook(b);
+        foreach (Card c in chosen)
+            ResetLook(c);
         busy = false;
     }
 
@@ -325,7 +425,7 @@ public class PairsLevel : MonoBehaviour
         card.text.fontStyle = FontStyles.Normal;
         if (baseFontSize > 0f) card.text.fontSize = baseFontSize;
         card.text.maxVisibleCharacters = 99999;
-        card.group.alpha = 1f;
+        card.canvasGroup.alpha = 1f;
     }
 
     // Deja los botones como los espera LevelGenerator: sin texto, sin colores, escondidos y sin listeners
@@ -341,7 +441,7 @@ public class PairsLevel : MonoBehaviour
         }
 
         cards.Clear();
-        selected = null;
+        selected.Clear();
         busy = false;
 
         if (leftContainer != null) leftContainer.gameObject.SetActive(false);
