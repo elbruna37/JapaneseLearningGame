@@ -340,17 +340,18 @@ public class PairsLevel : MonoBehaviour
 
         Select(card);
 
-        // Una de cada grupo: comprobar
-        if (selected.Count < groupCount)
+        // En cuanto una carta no es del mismo kana que la primera, fallo (no hace falta completar el trío)
+        bool mismatch = selected.Any(c => c.cod != selected[0].cod);
+        if (!mismatch && selected.Count < groupCount)
             return;
 
         List<Card> chosen = new List<Card>(selected);
         selected.Clear();
 
-        if (chosen.All(c => c.cod == chosen[0].cod))
-            Match(chosen);
-        else
+        if (mismatch)
             StartCoroutine(Wrong(chosen));
+        else
+            Match(chosen);
     }
 
     void Select(Card card)
@@ -371,11 +372,14 @@ public class PairsLevel : MonoBehaviour
 
     // Fallo: primero se ven en rojo las cartas pulsadas. Luego las demás vuelven a la normalidad y se pone en rojo
     // la pareja correcta de la primera (o su trío); esas cartas quedan apagadas y fuera del tablero.
+    // Se pierde una vida por cada carta de la pareja o trío que faltaba por acertar:
+    // en parejas siempre 1; en tríos 2 si falla la segunda y 1 si falla la tercera.
     IEnumerator Wrong(List<Card> chosen)
     {
         busy = true;
 
-        GameManager.Instance.life--;
+        int correct = chosen.Count(c => c.cod == chosen[0].cod);
+        GameManager.Instance.life -= groupCount - correct;
         HUDManager.Instance.UpdateLifeDisplay();
 
         foreach (Card c in chosen)
