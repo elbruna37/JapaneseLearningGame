@@ -72,6 +72,14 @@ public class GameManager : MonoBehaviour
         if (run.round <= RoundsInCurrentAct)
             return false;
 
+        CompleteAct();
+        return true;
+    }
+
+    // Pasa al acto siguiente (o repite el último, que todavía no hay final) y vuelve a la ronda 1.
+    // Lo usa CompleteRound al acabar la última ronda, y los niveles que se juegan de una vez, como parejas.
+    public void CompleteAct()
+    {
         if (run.act < ActCount)
         {
             run.act++;
@@ -84,7 +92,6 @@ public class GameManager : MonoBehaviour
         }
 
         run.round = 1;
-        return true;
     }
 
     public void LoadNextScene()

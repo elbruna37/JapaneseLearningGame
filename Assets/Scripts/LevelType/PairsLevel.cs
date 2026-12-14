@@ -43,9 +43,6 @@ public class PairsLevel : MonoBehaviour
         new ActSettings { pairs = 15, mode = PairsMode.AllThree },
     };
 
-    // Solo para probar: si es mayor que 0 se usa este acto en vez del de la partida
-    [SerializeField] private int testAct = 0;
-
     [Header("Aspecto")]
     [SerializeField] private Color normalColor = Color.black;
     [SerializeField] private Color selectedColor = new Color(0.15f, 0.35f, 0.85f);
@@ -53,6 +50,7 @@ public class PairsLevel : MonoBehaviour
     [SerializeField] private Color wrongColor = Color.red;
     [SerializeField] private float selectedScale = 1.15f;   // cuánto crece la carta seleccionada
     [SerializeField] private float matchedAlpha = 0.75f;    // opacidad de las parejas hechas
+    [SerializeField] private float wrongShowTime = 0.5f;    // tiempo que se ve en rojo la carta pulsada antes de mostrar la correcta
     [SerializeField] private float endDelay = 0.8f;         // pausa al completar el tablero antes de pasar página
     [SerializeField] private float rightPageFadeTime = 0.25f; // la página derecha se vacía antes de que la hoja empiece a girar
 
@@ -77,7 +75,7 @@ public class PairsLevel : MonoBehaviour
     private readonly List<Card> cards = new List<Card>();
     private readonly List<Card> selected = new List<Card>();
     private int groupCount = 2;  // cartas que forman una pareja (2) o un trío (3)
-    private bool busy;           // true mientras se acaba el tablero: no se puede pulsar
+    private bool busy;           // true mientras se muestra un fallo o se acaba el tablero: no se puede pulsar
     private float baseFontSize;  // tamaño normal del texto de los botones
 
     void Update()
@@ -106,7 +104,7 @@ public class PairsLevel : MonoBehaviour
         if (acts == null || acts.Length == 0)
             return new ActSettings();
 
-        int act = testAct > 0 ? testAct : GameManager.Instance.run.act;
+        int act = GameManager.Instance.run.act;
         return acts[Mathf.Clamp(act - 1, 0, acts.Length - 1)];
     }
 
@@ -144,7 +142,7 @@ public class PairsLevel : MonoBehaviour
         PlaceCards(rightContainer, right);
 
         busy = false;
-        Debug.Log("Parejas: acto " + (testAct > 0 ? testAct : GameManager.Instance.run.act) + ", " + kana.Count + " x " + groupCount + ", modo " + settings.mode);
+        Debug.Log("Parejas: acto " + GameManager.Instance.run.act + ", " + kana.Count + " x " + groupCount + ", modo " + settings.mode);
     }
 
     // Una página por grupo: romaji en una y kana en la otra (se sortea cuál va a la izquierda)
@@ -352,7 +350,7 @@ public class PairsLevel : MonoBehaviour
         if (chosen.All(c => c.cod == chosen[0].cod))
             Match(chosen);
         else
-            Wrong(chosen);
+            StartCoroutine(Wrong(chosen));
     }
 
     void Select(Card card)
@@ -371,12 +369,26 @@ public class PairsLevel : MonoBehaviour
         CheckBoardComplete();
     }
 
-    // Fallo: la primera carta seleccionada se queda en rojo junto con su pareja correcta (o su trío),
-    // y esa pareja queda fuera del tablero. Las demás seleccionadas vuelven a la normalidad.
-    void Wrong(List<Card> chosen)
+    // Fallo: primero se ven en rojo las cartas pulsadas. Luego las demás vuelven a la normalidad y se pone en rojo
+    // la pareja correcta de la primera (o su trío); esas cartas quedan apagadas y fuera del tablero.
+    IEnumerator Wrong(List<Card> chosen)
     {
+        busy = true;
+
         GameManager.Instance.life--;
         HUDManager.Instance.UpdateLifeDisplay();
+
+        foreach (Card c in chosen)
+        {
+            c.text.color = wrongColor;
+            c.text.fontStyle = FontStyles.Bold;
+        }
+
+        yield return new WaitForSeconds(wrongShowTime);
+
+        // Si se ha perdido toda la vida, Update se encarga del game over
+        if (GameManager.Instance.isGameOver)
+            yield break;
 
         Card first = chosen[0];
 
@@ -386,9 +398,8 @@ public class PairsLevel : MonoBehaviour
         foreach (Card c in cards.Where(c => c.cod == first.cod))
             Resolve(c, wrongColor);
 
-        // Si se ha perdido toda la vida, Update se encarga del game over
-        if (!GameManager.Instance.isGameOver)
-            CheckBoardComplete();
+        busy = false;
+        CheckBoardComplete();
     }
 
     // Carta fuera de juego: se queda con su color, apagada y sin poder pulsarse
@@ -408,7 +419,7 @@ public class PairsLevel : MonoBehaviour
             StartCoroutine(FinishBoard());
     }
 
-    // Tablero completo. De momento no cuenta rondas: se vuelve al selector de nivel.
+    // Tablero completo: el nivel de parejas cuenta como un acto entero. Se pasa al acto siguiente y se vuelve al selector.
     IEnumerator FinishBoard()
     {
         busy = true;
@@ -420,6 +431,8 @@ public class PairsLevel : MonoBehaviour
         // La hoja que gira sale de la página derecha: si las cartas siguen ahí, se ven por encima de la hoja.
         // Se vacía antes de girar; la izquierda se borra cuando la hoja la tapa, como en el test de kana.
         yield return FadeOut(rightContainer, rightPageFadeTime);
+
+        GameManager.Instance.CompleteAct();
 
         HUDManager.Instance.ShowLevelSelectorAfterAct(ClearBoard);
     }
