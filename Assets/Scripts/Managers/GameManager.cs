@@ -123,6 +123,7 @@ public class GameManager : MonoBehaviour
     public void CompleteBoss()
     {
         Debug.Log("Jefe " + run.boss + " superado. Se desbloquea " + CourseLevel.N5.DisplayName());
+        Economy.RewardBossDefeated(run, economy);
         PlayerProgress.Unlock(CourseLevel.N5);
         // Qué pasa después (pantalla de victoria, empezar el Nivel 1...) está por decidir
     }
