@@ -434,6 +434,7 @@ public class LevelGenerator : MonoBehaviour
 
         Debug.Log("Tiempo agotado. Correcta: " + correctAnswer);
         RegisterResult(false, null);
+        Economy.RegisterAnswer(GameManager.Instance.run, false, GameManager.Instance.economy);
 
         GameManager.Instance.life--;
         HUDManager.Instance.UpdateLifeDisplay();
@@ -976,8 +977,8 @@ public class LevelGenerator : MonoBehaviour
         return picked;
     }
 
-    // Todos los kana que pueden salir en un acto
-    static List<int> KanaForAct(int act)
+    // Todos los kana que pueden salir en un acto (también lo usan el repaso y el jefe)
+    public static List<int> KanaForAct(int act)
     {
         switch (act)
         {
@@ -1083,6 +1084,7 @@ public class LevelGenerator : MonoBehaviour
 
         bool isCorrect = currentOptions[index] == correctAnswer;
         RegisterResult(isCorrect, currentOptions[index]);
+        Economy.RegisterAnswer(GameManager.Instance.run, isCorrect, GameManager.Instance.economy);
 
         int optionCount = currentOptions.Count;
 

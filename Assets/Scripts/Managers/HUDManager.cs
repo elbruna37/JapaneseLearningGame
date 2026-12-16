@@ -20,6 +20,10 @@ public class HUDManager : MonoBehaviour
     // (p. ej. en Parejas no se dibuja ningún kana aleatorio)
     [SerializeField] private GameObject kanaTestMode;   // RandomKana (LevelGenerator)
     [SerializeField] private GameObject pairsMode;      // Pairs (PairsLevel)
+    // Todavía sin página en la escena: se pueden dejar vacíos mientras no se ofrezcan en el selector
+    [SerializeField] private GameObject shopMode;       // Shop (ShopLevel)
+    [SerializeField] private GameObject reviewMode;     // Review (ReviewLevel)
+    [SerializeField] private GameObject bossMode;       // Boss (BossLevel)
 
     public GameObject LifeHUD;
     [SerializeField] private TextMeshProUGUI lifeText;
@@ -212,11 +216,13 @@ public class HUDManager : MonoBehaviour
         // Ocultar el selector antes de girar, para que la hoja no pase por encima de los botones
         canvasLevelSelector.SetActive(false);
 
-        bool pairs = type == LevelType.Pairs;
-        showRound = !pairs;
-        if (kanaTestMode != null) kanaTestMode.SetActive(!pairs);
-        if (pairsMode != null) pairsMode.SetActive(pairs);
-        else if (pairs) Debug.LogError("HUDManager: asigna 'Pairs Mode' en el inspector.");
+        bool kanaTest = type == LevelType.HiraganaTest || type == LevelType.KatakanaTest || type == LevelType.Writing;
+        showRound = kanaTest;
+        if (kanaTestMode != null) kanaTestMode.SetActive(kanaTest);
+        SetMode(pairsMode, type == LevelType.Pairs, "Pairs Mode");
+        SetMode(shopMode, type == LevelType.Shop, "Shop Mode");
+        SetMode(reviewMode, type == LevelType.Review, "Review Mode");
+        SetMode(bossMode, type == LevelType.Boss, "Boss Mode");
 
         AnimatorController.Instance.NextRound(() =>
         {
@@ -226,6 +232,12 @@ public class HUDManager : MonoBehaviour
             // Empezar cuando la página ya está pasada
             GameManager.Instance.StartQuestions();
         });
+    }
+
+    static void SetMode(GameObject mode, bool active, string fieldName)
+    {
+        if (mode != null) mode.SetActive(active);
+        else if (active) Debug.LogError("HUDManager: asigna '" + fieldName + "' en el inspector.");
     }
 
     // Al acabar un acto sin perder toda la vida: pasar página hacia delante y volver al selector de nivel

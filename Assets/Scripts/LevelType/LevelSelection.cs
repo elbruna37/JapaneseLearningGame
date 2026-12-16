@@ -43,10 +43,20 @@ public class LevelSelection : MonoBehaviour
     // se muestran solo los que hay (antes salían repetidos: 3 botones con 2 tipos).
     List<LevelType> GetRandomOptions(int count)
     {
+        RunState run = GameManager.Instance.run;
+
+        // En el acto del jefe solo hay una opcion: el jefe
+        if (GameManager.Instance.IsBossAct)
+            return new List<LevelType> { LevelType.Boss };
+
         List<LevelType> allTypes = new List<LevelType>((LevelType[])System.Enum.GetValues(typeof(LevelType)));
 
-        // Writing aun no esta hecho: no se ofrece en el selector
-        allTypes.Remove(LevelType.Writing);
+        // Los tipos que aun no estan hechos (Writing, tienda, repaso, jefe) no se ofrecen
+        allTypes.RemoveAll(t => !t.IsOfferedInSelector());
+
+        // Nunca dos paginas extra seguidas (p. ej. tienda y despues repaso)
+        if (run.lastPageWasExtra)
+            allTypes.RemoveAll(t => t.IsExtraPage());
 
         // Barajar (Fisher-Yates)
         for (int i = allTypes.Count - 1; i > 0; i--)
