@@ -100,6 +100,13 @@ public class LevelGenerator : MonoBehaviour
     private int historyAct = -1;                         // acto al que pertenece este historial
     private KanaScript historyScript = KanaScript.Hiragana;
 
+    // Kana fallados en este acto -> preguntas que les quedan para volver a salir.
+    // Un kana fallado vuelve como mucho 3 preguntas después (antes si su peso lo hace salir).
+    // Si en la tercera las reglas de repetición no le dejan salir, sale en cuanto puede.
+    [Header("Kanas fallados")]
+    [SerializeField] private int failedReturnWithin = 3;
+    private readonly Dictionary<int, int> pendingFailed = new Dictionary<int, int>();
+
     public class StrokeData
     {
         public Image.FillMethod fillMethod;
@@ -426,6 +433,7 @@ public class LevelGenerator : MonoBehaviour
         timerRoutine = null;
 
         Debug.Log("Tiempo agotado. Correcta: " + correctAnswer);
+        RegisterResult(false, null);
 
         GameManager.Instance.life--;
         HUDManager.Instance.UpdateLifeDisplay();
@@ -759,6 +767,17 @@ public class LevelGenerator : MonoBehaviour
             candidates = candidates.OrderBy(i => similar.Contains(i) ? 0 : 1).ToList(); // OrderBy es estable: el azar se mantiene dentro de cada grupo
         }
 
+        // Si la última vez confundiste este kana con otro, ese otro sale como distractor el primero
+        // (solo si está en la lista de esta pregunta y no es el kana sacado por repetirse)
+        int confused = KanaStats.Confusion(currentScript, correctIndex);
+        bool usedConfusion = false;
+        if (confused >= 0 && candidates.Contains(confused) && LetterFinder(confused.ToString()) != correctAnswer)
+        {
+            candidates.Remove(confused);
+            candidates.Insert(0, confused);
+            usedConfusion = true;
+        }
+
         foreach (int index in candidates)
         {
             if (currentOptions.Count >= optionCount) break;
@@ -773,6 +792,9 @@ public class LevelGenerator : MonoBehaviour
             Debug.LogError("No hay suficientes romaji distintos en el acto " + GameManager.Instance.run.act);
             return;
         }
+
+        if (usedConfusion)
+            KanaStats.ClearConfusion(currentScript, correctIndex);
 
         // 3) Barajar para que la correcta no esté siempre en la misma posición
         currentOptions = currentOptions.OrderBy(_ => UnityEngine.Random.value).ToList();
@@ -853,6 +875,7 @@ public class LevelGenerator : MonoBehaviour
         secondLastKana = -1;
         lastGroup = -1;
         lastAnswer = null;
+        pendingFailed.Clear();
     }
 
     // ¿Puede ser 'index' la respuesta correcta de esta pregunta, según las reglas de repetición?
@@ -872,34 +895,141 @@ public class LevelGenerator : MonoBehaviour
         return true;
     }
 
-    // Elige el kana de la pregunta y devuelve en 'pool' la lista de la que salen también las opciones
+    // Elige el kana de la pregunta y devuelve en 'pool' la lista de la que salen también las opciones.
+    // Primero se aplican las reglas de repetición; entre los kana que quedan, se elige según su peso
+    // (los que más fallas salen más). Un kana fallado al que se le acaba el plazo sale sí o sí.
     int PickKana(int act, out List<int> pool)
     {
         // El kana sacado por haber salido 2 veces seguidas tampoco sale como opción incorrecta
         excludedKana = (lastKana >= 0 && lastKana == secondLastKana) ? lastKana : -1;
 
+        int due = DueFailedKana(act);
+
+        // Desde el acto 2, si un kana fallado tiene que salir en la pregunta siguiente,
+        // ahora se evita su grupo y su respuesta para que la regla de no repetir no le cierre el paso
+        HashSet<int> reservedGroups = new HashSet<int>();
+        HashSet<string> reservedAnswers = new HashSet<string>();
+        if (due < 0 && act >= 2)
+        {
+            foreach (KeyValuePair<int, int> p in pendingFailed)
+            {
+                if (p.Value > 2) continue;
+                reservedGroups.Add(GroupOf(p.Key));
+                reservedAnswers.Add(LetterFinder(p.Key.ToString()));
+            }
+        }
+        Func<int, bool> notReserved = i => !reservedGroups.Contains(GroupOf(i)) && !reservedAnswers.Contains(LetterFinder(i.ToString()));
+
         if (act == 2)
         {
-            // Acto 2: una fila de consonante al azar en cada pregunta (p. ej. ka, ke, ki, ko, ku),
+            // Acto 2: una fila de consonante en cada pregunta (p. ej. ka, ke, ki, ko, ku),
             // mezclada con sus versiones con tenten y maru si las tiene (ga, gi...).
             // La fila no puede ser la misma que en la pregunta anterior.
-            List<int> rowsOk = Enumerable.Range(0, ConsonantRows.Length)
-                .Where(r => ConsonantRows[r].Any(i => IsAllowedAnswer(i, act)))
-                .ToList();
-            if (rowsOk.Count == 0) rowsOk = Enumerable.Range(0, ConsonantRows.Length).ToList();
+            if (due >= 0)
+            {
+                pool = ConsonantRows[GroupOf(due)];
+            }
+            else
+            {
+                List<int> rowsOk = Enumerable.Range(0, ConsonantRows.Length)
+                    .Where(r => ConsonantRows[r].Any(i => IsAllowedAnswer(i, act)))
+                    .ToList();
+                if (rowsOk.Count == 0) rowsOk = Enumerable.Range(0, ConsonantRows.Length).ToList();
 
-            pool = ConsonantRows[rowsOk[UnityEngine.Random.Range(0, rowsOk.Count)]];
+                List<int> rowsFree = rowsOk.Where(r => ConsonantRows[r].Any(i => IsAllowedAnswer(i, act) && notReserved(i))).ToList();
+                if (rowsFree.Count > 0) rowsOk = rowsFree;
+
+                // Cada fila pesa la media de sus kana: con todos a 1 todas las filas salen igual que antes,
+                // y una fila con kana fallados sale más
+                int row = WeightedPick(rowsOk, r =>
+                {
+                    List<int> ok = ConsonantRows[r].Where(i => IsAllowedAnswer(i, act)).ToList();
+                    if (ok.Count == 0) ok = ConsonantRows[r];
+                    return (float)ok.Average(i => KanaStats.Weight(currentScript, i));
+                });
+                pool = ConsonantRows[row];
+            }
         }
         else
         {
             // Acto 1: solo vocales. Acto 3: los 71 kana, con tenten y maru
-            pool = act == 1 ? Range(66, 70) : Range(0, 70);
+            pool = KanaForAct(act);
         }
 
-        List<int> choices = pool.Where(i => IsAllowedAnswer(i, act)).ToList();
-        if (choices.Count == 0) choices = pool; // no debería pasar: siempre hay otros grupos
+        int picked = due;
+        if (picked < 0)
+        {
+            List<int> choices = pool.Where(i => IsAllowedAnswer(i, act)).ToList();
+            if (choices.Count == 0) choices = pool; // no debería pasar: siempre hay otros grupos
 
-        return choices[UnityEngine.Random.Range(0, choices.Count)];
+            List<int> free = choices.Where(notReserved).ToList();
+            if (free.Count > 0) choices = free;
+
+            picked = WeightedPick(choices, i => KanaStats.Weight(currentScript, i));
+        }
+
+        // El kana que sale deja de estar pendiente; a los demás fallados les queda una pregunta menos
+        pendingFailed.Remove(picked);
+        foreach (int k in pendingFailed.Keys.ToList())
+            pendingFailed[k]--;
+
+        return picked;
+    }
+
+    // Todos los kana que pueden salir en un acto
+    static List<int> KanaForAct(int act)
+    {
+        switch (act)
+        {
+            case 1: return Range(66, 70);
+            case 2: return ConsonantRows.SelectMany(r => r).ToList();
+            default: return Range(0, 70);
+        }
+    }
+
+    // Kana fallado al que se le ha acabado el plazo y que puede salir ya según las reglas (-1 si no hay)
+    int DueFailedKana(int act)
+    {
+        List<int> actKana = KanaForAct(act);
+        List<int> due = pendingFailed
+            .Where(p => p.Value <= 1 && actKana.Contains(p.Key) && IsAllowedAnswer(p.Key, act))
+            .OrderBy(p => p.Value).ThenBy(_ => UnityEngine.Random.value)
+            .Select(p => p.Key)
+            .ToList();
+        return due.Count > 0 ? due[0] : -1;
+    }
+
+    // Elige un elemento al azar con probabilidad proporcional a su peso
+    static int WeightedPick(List<int> items, Func<int, float> weight)
+    {
+        float total = items.Sum(i => Mathf.Max(0f, weight(i)));
+        if (total <= 0f) return items[UnityEngine.Random.Range(0, items.Count)];
+
+        float r = UnityEngine.Random.value * total;
+        foreach (int i in items)
+        {
+            r -= Mathf.Max(0f, weight(i));
+            if (r < 0f) return i;
+        }
+        return items[items.Count - 1];
+    }
+
+    // Guarda el resultado de la pregunta en la memoria de fallos.
+    // 'chosenLetter' es la respuesta que eligió el jugador (null si se acabó el tiempo).
+    void RegisterResult(bool isCorrect, string chosenLetter)
+    {
+        if (isCorrect)
+        {
+            KanaStats.RegisterHit(currentScript, correctIndex);
+            return;
+        }
+
+        // Kana que eligió el jugador: el de la lista con ese romaji (para usarlo de distractor la próxima vez)
+        int chosen = chosenLetter == null ? -1 :
+            currentPool.Where(i => i != correctIndex && LetterFinder(i.ToString()) == chosenLetter).DefaultIfEmpty(-1).First();
+
+        KanaStats.RegisterFail(currentScript, correctIndex, chosen);
+        pendingFailed[correctIndex] = failedReturnWithin;
     }
 
     // Opciones de respuesta según el acto: 3 en el acto 1 y 5 a partir del 2
@@ -952,6 +1082,7 @@ public class LevelGenerator : MonoBehaviour
         Debug.Log("Clic en: " + currentOptions[index]);
 
         bool isCorrect = currentOptions[index] == correctAnswer;
+        RegisterResult(isCorrect, currentOptions[index]);
 
         int optionCount = currentOptions.Count;
 
