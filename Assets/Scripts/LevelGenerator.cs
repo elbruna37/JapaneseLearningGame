@@ -93,6 +93,13 @@ public class LevelGenerator : MonoBehaviour
     private int secondLastKana = -1;
     private int excludedKana = -1; // kana sacado de la lista en esta pregunta: tampoco sale como opción incorrecta
 
+    // Desde el acto 2: el grupo de kana (fila) y la respuesta correcta de la pregunta anterior
+    // no pueden repetirse en la siguiente. Sí pueden volver a salir más tarde en el mismo acto.
+    private int lastGroup = -1;
+    private string lastAnswer = null;
+    private int historyAct = -1;                         // acto al que pertenece este historial
+    private KanaScript historyScript = KanaScript.Hiragana;
+
     public class StrokeData
     {
         public Image.FillMethod fillMethod;
@@ -251,26 +258,19 @@ public class LevelGenerator : MonoBehaviour
 
         // Opciones, grupo de kana y modificador de esta pregunta según el acto
         int act = GameManager.Instance.run.act;
+        ResetHistoryIfActChanged(act);
         optionCount = GetOptionCountForAct(act);
-        currentPool = BuildPoolForAct(act);
         currentModifier = GetModifierForAct(act);
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
-        // Si los dos últimos fueron el mismo kana, esta vez no puede salir (siempre que haya otros en la lista)
-        List<int> choices = currentPool;
-        excludedKana = -1;
-        if (lastKana >= 0 && lastKana == secondLastKana && currentPool.Count > 1)
-        {
-            excludedKana = lastKana;
-            choices = currentPool.Where(i => i != lastKana).ToList();
-        }
-
-        kanaRandom = choices[UnityEngine.Random.Range(0, choices.Count)];
+        kanaRandom = PickKana(act, out currentPool);
         correctIndex = kanaRandom;
 
         secondLastKana = lastKana;
         lastKana = kanaRandom;
+        lastGroup = GroupOf(kanaRandom);
+        lastAnswer = LetterFinder(kanaRandom.ToString());
 
         kanaRandomAux = kanaRandom;
 
@@ -824,25 +824,82 @@ public class LevelGenerator : MonoBehaviour
         Range(60, 65),                                          // y, w y n
     };
 
-    // Lista de kanas de la pregunta actual según el acto:
-    // de aquí salen tanto el kana dibujado como las opciones.
-    List<int> BuildPoolForAct(int act)
+    // Grupo de las vocales, después de las filas de consonantes
+    static readonly int VowelGroup = ConsonantRows.Length;
+
+    // Grupo de kana al que pertenece un índice: su fila de consonante (con tenten y maru) o las vocales
+    static int GroupOf(int index)
     {
-        switch (act)
+        for (int g = 0; g < ConsonantRows.Length; g++)
+            if (ConsonantRows[g].Contains(index))
+                return g;
+        return VowelGroup;
+    }
+
+    // Al cambiar de acto o de escritura el historial de repeticiones empieza de cero
+    void ResetHistoryIfActChanged(int act)
+    {
+        if (act == historyAct && currentScript == historyScript)
+            return;
+
+        historyAct = act;
+        historyScript = currentScript;
+        ClearHistory();
+    }
+
+    void ClearHistory()
+    {
+        lastKana = -1;
+        secondLastKana = -1;
+        lastGroup = -1;
+        lastAnswer = null;
+    }
+
+    // ¿Puede ser 'index' la respuesta correcta de esta pregunta, según las reglas de repetición?
+    // - Siempre: el mismo kana puede salir 2 veces seguidas, pero no 3.
+    // - Desde el acto 2: ni el mismo grupo de kana ni la misma respuesta (romaji) que en la pregunta anterior.
+    bool IsAllowedAnswer(int index, int act)
+    {
+        if (lastKana >= 0 && lastKana == secondLastKana && index == lastKana)
+            return false;
+
+        if (act >= 2)
         {
-            case 1:
-                // Acto 1: solo vocales
-                return Range(66, 70);
-
-            case 2:
-                // Acto 2: una fila de consonante al azar en cada pregunta (p. ej. ka, ke, ki, ko, ku),
-                // mezclada con sus versiones con tenten y maru si las tiene (ga, gi...)
-                return ConsonantRows[UnityEngine.Random.Range(0, ConsonantRows.Length)];
-
-            default:
-                // Acto 3: los 71 kana, con tenten y maru
-                return Range(0, 70);
+            if (GroupOf(index) == lastGroup) return false;
+            if (lastAnswer != null && LetterFinder(index.ToString()) == lastAnswer) return false;
         }
+
+        return true;
+    }
+
+    // Elige el kana de la pregunta y devuelve en 'pool' la lista de la que salen también las opciones
+    int PickKana(int act, out List<int> pool)
+    {
+        // El kana sacado por haber salido 2 veces seguidas tampoco sale como opción incorrecta
+        excludedKana = (lastKana >= 0 && lastKana == secondLastKana) ? lastKana : -1;
+
+        if (act == 2)
+        {
+            // Acto 2: una fila de consonante al azar en cada pregunta (p. ej. ka, ke, ki, ko, ku),
+            // mezclada con sus versiones con tenten y maru si las tiene (ga, gi...).
+            // La fila no puede ser la misma que en la pregunta anterior.
+            List<int> rowsOk = Enumerable.Range(0, ConsonantRows.Length)
+                .Where(r => ConsonantRows[r].Any(i => IsAllowedAnswer(i, act)))
+                .ToList();
+            if (rowsOk.Count == 0) rowsOk = Enumerable.Range(0, ConsonantRows.Length).ToList();
+
+            pool = ConsonantRows[rowsOk[UnityEngine.Random.Range(0, rowsOk.Count)]];
+        }
+        else
+        {
+            // Acto 1: solo vocales. Acto 3: los 71 kana, con tenten y maru
+            pool = act == 1 ? Range(66, 70) : Range(0, 70);
+        }
+
+        List<int> choices = pool.Where(i => IsAllowedAnswer(i, act)).ToList();
+        if (choices.Count == 0) choices = pool; // no debería pasar: siempre hay otros grupos
+
+        return choices[UnityEngine.Random.Range(0, choices.Count)];
     }
 
     // Opciones de respuesta según el acto: 3 en el acto 1 y 5 a partir del 2
@@ -991,6 +1048,10 @@ public class LevelGenerator : MonoBehaviour
         timerRoutine = null;
         HideTimer();
         StopTyping();
+
+        // La partida nueva empieza sin historial de repeticiones
+        historyAct = -1;
+        ClearHistory();
 
         ClearAllRows(); // ← Restablece visualmente
     }
