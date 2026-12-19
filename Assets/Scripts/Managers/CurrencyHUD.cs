@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 
 // Muestra la moneda de la partida (monedas de 5 yenes): un contador opcional y las monedas sobre el escritorio.
-// Cada yen ganado cae al lado derecho del libro y se va amontonando; al gastar, desaparecen las de arriba.
+// Cada yen ganado cae al lado izquierdo del libro y se va amontonando; al gastar, desaparecen las de arriba.
 // Escucha Economy.CurrencyChanged, así que basta con tenerlo en la escena (objeto "Coins").
 //
 // Si el prefab de la moneda tiene Rigidbody, las monedas caen con físicas y se amontonan solas.
@@ -20,14 +20,15 @@ public class CurrencyHUD : MonoBehaviour
     [Header("Monedas")]
     [Tooltip("Prefab de la moneda de 5 yenes")]
     [SerializeField] private GameObject coinPrefab;
-    [Tooltip("Opcional: punto donde caen las monedas. Si se deja vacío, se calcula junto al borde exterior de la página derecha")]
+    [Tooltip("Opcional: punto donde caen las monedas. Si se deja vacío, se calcula junto al borde exterior de la página izquierda")]
     [SerializeField] private Transform coinPile;
-    [Tooltip("Distancia desde el borde exterior de la página derecha, en anchos de página (0 = justo en el borde)")]
+    [Tooltip("Distancia desde el borde exterior de la página izquierda, en anchos de página (0 = justo en el borde)")]
     [SerializeField] private float offsetFromPage = 0.25f;
-    [Tooltip("Desplazamiento extra hacia el lomo (+) o hacia abajo de la página (-), en altos de página")]
+    [Tooltip("Desplazamiento extra hacia arriba (+) o hacia abajo (-) de la página, en altos de página")]
     [SerializeField] private float offsetAlongPage = 0f;
     [SerializeField] private int maxCoinsShown = 30;       // a partir de aquí solo sube el contador
-    [SerializeField] private float scatter = 0.02f;        // desorden horizontal al caer, en unidades del mundo
+    [Tooltip("Radio del círculo en el que caen las monedas, en unidades del mundo. Caen más en el centro que en el borde, así el montón sale en forma de pirámide")]
+    [SerializeField] private float spawnRadius = 0.08f;
     [SerializeField] private float dropHeight = 0.3f;      // altura desde la que caen
     [SerializeField] private float delayBetweenCoins = 0.15f;
     [SerializeField] private float disappearTime = 0.25f;  // al gastar, se encogen hasta desaparecer
@@ -145,7 +146,8 @@ public class CurrencyHUD : MonoBehaviour
     void SpawnCoin()
     {
         Vector3 basePos = DropPoint();
-        Vector3 pos = basePos + new Vector3(Random.Range(-scatter, scatter), dropHeight, Random.Range(-scatter, scatter));
+        Vector2 offset = PyramidOffset() * spawnRadius;
+        Vector3 pos = basePos + new Vector3(offset.x, dropHeight, offset.y);
         Quaternion rot = Quaternion.Euler(Random.Range(-25f, 25f), Random.Range(0f, 360f), Random.Range(-25f, 25f));
 
         GameObject go = Instantiate(coinPrefab, pos, rot, transform);
@@ -160,6 +162,15 @@ public class CurrencyHUD : MonoBehaviour
             go.transform.DOMove(rest, dropTime).SetEase(Ease.OutBounce).SetLink(go);
             coin.settled = true;
         }
+    }
+
+    // Punto al azar dentro de un círculo de radio 1, más probable cuanto más cerca del centro
+    // (la probabilidad baja en línea recta hacia el borde: un cono). Así el montón crece como una pirámide.
+    static Vector2 PyramidOffset()
+    {
+        float r = 1f - Mathf.Sqrt(Random.value);
+        float angle = Random.value * Mathf.PI * 2f;
+        return new Vector2(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r);
     }
 
     void Disappear(Coin coin)
@@ -185,33 +196,33 @@ public class CurrencyHUD : MonoBehaviour
     [ContextMenu("Probar: gastar 3 yenes")]
     void DebugSpendThree() => Economy.TrySpend(GameManager.Instance.run, 3);
 
-    // Dónde caen las monedas: el punto asignado o, si no hay, junto al borde exterior de la página derecha
+    // Dónde caen las monedas: el punto asignado o, si no hay, junto al borde exterior de la página izquierda
     Vector3 DropPoint()
     {
         if (coinPile != null) return coinPile.position;
 
-        RectTransform page = FindRightPage();
+        RectTransform page = FindLeftPage();
         if (page == null) return transform.position;
 
         Vector3[] c = new Vector3[4];      // 0 abajo-izq, 1 arriba-izq, 2 arriba-der, 3 abajo-der
         page.GetWorldCorners(c);
-        Vector3 across = c[3] - c[0];      // del lomo hacia fuera
+        Vector3 outward = c[0] - c[3];     // del lomo hacia fuera (la página izquierda tiene el lomo a su derecha)
         Vector3 along = c[1] - c[0];       // de abajo a arriba de la página
-        Vector3 outerEdge = (c[2] + c[3]) * 0.5f;
+        Vector3 outerEdge = (c[0] + c[1]) * 0.5f;
 
-        Vector3 point = outerEdge + across * offsetFromPage + along * offsetAlongPage;
+        Vector3 point = outerEdge + outward * offsetFromPage + along * offsetAlongPage;
         point.y = Mathf.Min(c[0].y, c[1].y, c[2].y, c[3].y);
         return point;
     }
 
     static RectTransform cachedPage;
 
-    static RectTransform FindRightPage()
+    static RectTransform FindLeftPage()
     {
         if (cachedPage != null) return cachedPage;
         if (HUDManager.Instance == null || HUDManager.Instance.canvasTutorial == null) return null;
 
-        Transform t = HUDManager.Instance.canvasTutorial.transform.Find("RightPageCanvas");
+        Transform t = HUDManager.Instance.canvasTutorial.transform.Find("LeftPageCanvas");
         cachedPage = t as RectTransform;
         return cachedPage;
     }

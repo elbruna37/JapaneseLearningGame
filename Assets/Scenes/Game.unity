@@ -30053,7 +30053,7 @@ MonoBehaviour:
   offsetFromPage: 0.25
   offsetAlongPage: 0
   maxCoinsShown: 30
-  scatter: 0.02
+  spawnRadius: 0.08
   dropHeight: 0.3
   delayBetweenCoins: 0.15
   disappearTime: 0.25
