@@ -8951,6 +8951,9 @@ MonoBehaviour:
   canvasLevelSelector: {fileID: 210646343}
   kanaTestMode: {fileID: 227884416}
   pairsMode: {fileID: 1180482959}
+  shopMode: {fileID: 0}
+  reviewMode: {fileID: 0}
+  bossMode: {fileID: 0}
   LifeHUD: {fileID: 1723057381}
   lifeText: {fileID: 1795088897}
   lifeFadeTime: 0.25
@@ -12638,6 +12641,65 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!1 &917500001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 917500002}
+  - component: {fileID: 917500003}
+  m_Layer: 0
+  m_Name: Coins
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &917500002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 917500001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &917500003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 917500001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93525956aa744cb1bc0a60bd3e70d466, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  amountText: {fileID: 0}
+  format: '{0}'
+  punchScale: 0.25
+  coinPrefab: {fileID: 1290623975217942353, guid: 41c783a87d9ba2b45a50f8b8c89f2eb1, type: 3}
+  coinPile: {fileID: 0}
+  offsetFromPage: 0.25
+  offsetAlongPage: 0
+  maxCoinsShown: 30
+  spawnRadius: 0.25
+  dropHeight: 0.3
+  delayBetweenCoins: 0.15
+  disappearTime: 0.25
+  maxSettleTime: 6
+  coinThickness: 0.002
+  dropTime: 0.35
 --- !u!1 &919750038
 GameObject:
   m_ObjectHideFlags: 0
@@ -30001,65 +30063,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7d3575eeee96bd14380514a7f662740f, type: 3}
---- !u!1 &917500001
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 917500002}
-  - component: {fileID: 917500003}
-  m_Layer: 0
-  m_Name: Coins
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &917500002
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 917500001}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &917500003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 917500001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 93525956aa744cb1bc0a60bd3e70d466, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  amountText: {fileID: 0}
-  format: '{0}'
-  punchScale: 0.25
-  coinPrefab: {fileID: 1290623975217942353, guid: 41c783a87d9ba2b45a50f8b8c89f2eb1, type: 3}
-  coinPile: {fileID: 0}
-  offsetFromPage: 0.25
-  offsetAlongPage: 0
-  maxCoinsShown: 30
-  spawnRadius: 0.08
-  dropHeight: 0.3
-  delayBetweenCoins: 0.15
-  disappearTime: 0.25
-  maxSettleTime: 3
-  coinThickness: 0.002
-  dropTime: 0.35
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
