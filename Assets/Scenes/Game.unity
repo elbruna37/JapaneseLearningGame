@@ -3410,6 +3410,7 @@ MonoBehaviour:
   answeredRowAlpha: 0.75
   highlightScale: 1.15
   rowFadeTime: 0.25
+  failedReturnWithin: 3
 --- !u!224 &229464283 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 7564922416076888805, guid: 508dfe0bcc696364bafec246e45ca595, type: 3}
@@ -8950,6 +8951,9 @@ MonoBehaviour:
   canvasLevelSelector: {fileID: 210646343}
   kanaTestMode: {fileID: 227884416}
   pairsMode: {fileID: 1180482959}
+  shopMode: {fileID: 0}
+  reviewMode: {fileID: 0}
+  bossMode: {fileID: 0}
   LifeHUD: {fileID: 1723057381}
   lifeText: {fileID: 1795088897}
   lifeFadeTime: 0.25
@@ -12637,6 +12641,66 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!1 &917500001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 917500002}
+  - component: {fileID: 917500003}
+  m_Layer: 0
+  m_Name: Coins
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &917500002
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 917500001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &917500003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 917500001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 93525956aa744cb1bc0a60bd3e70d466, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  amountText: {fileID: 0}
+  format: '{0}'
+  punchScale: 0.25
+  coinPrefab: {fileID: 1290623975217942353, guid: 41c783a87d9ba2b45a50f8b8c89f2eb1, type: 3}
+  coinPile: {fileID: 0}
+  offsetFromPage: 0.25
+  offsetAlongPage: 0
+  maxCoinsShown: 30
+  spawnRadius: 0.25
+  dropHeight: 0.3
+  delayBetweenCoins: 0.15
+  disappearTime: 1
+  delayBetweenDisappear: 0.2
+  maxSettleTime: 6
+  coinThickness: 0.002
+  dropTime: 0.35
 --- !u!1 &919750038
 GameObject:
   m_ObjectHideFlags: 0
@@ -12697,7 +12761,7 @@ MonoBehaviour:
   m_text: 10/
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: -3183503075488105024, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -12760,7 +12824,7 @@ MonoBehaviour:
   m_margin: {x: 96.153076, y: 23.64848, z: 103.21394, w: 26.014557}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 1
+  m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &919750041
@@ -25030,7 +25094,7 @@ MonoBehaviour:
   m_text: 10
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: -3183503075488105024, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -25093,7 +25157,7 @@ MonoBehaviour:
   m_margin: {x: 96.153076, y: 23.64848, z: 103.21394, w: 26.014557}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
-  m_hasFontAssetChanged: 1
+  m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
 --- !u!222 &1795088898
@@ -30017,3 +30081,4 @@ SceneRoots:
   - {fileID: 210646344}
   - {fileID: 388487765}
   - {fileID: 1752947270}
+  - {fileID: 917500002}

@@ -805,6 +805,24 @@ MonoBehaviour:
   run:
     act: 1
     round: 1
+    currency: 0
+    bookmarks: 0
+    streak: 0
+    lifeAtActStart: 10
+    lastExtraPage: 0
+    lastPageWasExtra: 0
+    boss: 0
+  bossActEnabled: 0
+  economy:
+    currencyName: yen
+    streakForReward: 5
+    actRewardPerfect: 3
+    actRewardGood: 2
+    fewLivesLost: 2
+    actRewardBase: 1
+    bossReward: 1
+    bookmarkPrice: 5
+    bookmarkLife: 3
   menuIsReady: 0
   delayBeforeOpenBook: 1.5
   delayBeforeFirstQuestion: 0.5
@@ -2286,6 +2304,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1077387205}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1001 &1225664403
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2.4833813
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 2.9625993
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -5.7063046
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
+      propertyPath: m_Name
+      value: Moneda5Yen
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 32cf13a41387f7743a4a219baf9ac4d0, type: 3}
 --- !u!1 &1277693806
 GameObject:
   m_ObjectHideFlags: 0
@@ -4017,3 +4092,4 @@ SceneRoots:
   - {fileID: 164389350}
   - {fileID: 231528807}
   - {fileID: 391017576}
+  - {fileID: 1225664403}

@@ -22,7 +22,21 @@ public class GameManager : MonoBehaviour
 
     public RunState run = new RunState();
 
+    [Header("Jefe final")]
+    // Tras el último acto normal viene el acto del jefe (con 3 actos, el acto 4), cuyo único nivel es un jefe
+    // elegido al azar. Superarlo desbloquea el Nivel 1 (N5). Desactivado hasta que los jefes tengan página.
+    [SerializeField] private bool bossActEnabled = false;
+
+    [Header("Economía (tienda y marcapáginas)")]
+    public EconomySettings economy = new EconomySettings();
+
+    public const int MaxLife = 10;
+
+    // Actos normales (sin contar el del jefe)
     public int ActCount => roundsPerAct.Length;
+    // Número del acto del jefe: el siguiente al último acto normal
+    public int BossAct => ActCount + 1;
+    public bool IsBossAct => bossActEnabled && run.act == BossAct;
     public int RoundsInCurrentAct => roundsPerAct.Length == 0 ? 1 : roundsPerAct[Mathf.Clamp(run.act - 1, 0, roundsPerAct.Length - 1)];
 
     // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
@@ -80,10 +94,20 @@ public class GameManager : MonoBehaviour
     // Lo usa CompleteRound al acabar la última ronda, y los niveles que se juegan de una vez, como parejas.
     public void CompleteAct()
     {
+        // Recompensa de moneda según la vida que se ha perdido en el acto
+        Economy.RewardActCompleted(run, life, economy);
+
         if (run.act < ActCount)
         {
             run.act++;
             Debug.Log("Acto " + (run.act - 1) + " completado. Empieza el acto " + run.act);
+        }
+        else if (bossActEnabled && run.act == ActCount)
+        {
+            // Tras el último acto normal llega el jefe, elegido al azar entre los que hay
+            run.act = BossAct;
+            run.boss = BossCatalog.PickRandom();
+            Debug.Log("Último acto completado. Empieza el acto del jefe: " + run.boss);
         }
         else
         {
@@ -92,6 +116,28 @@ public class GameManager : MonoBehaviour
         }
 
         run.round = 1;
+        run.lifeAtActStart = life;
+    }
+
+    // Jefe superado: se desbloquea el Nivel 1 (N5). Lo llama BossLevel al ganar.
+    public void CompleteBoss()
+    {
+        Debug.Log("Jefe " + run.boss + " superado. Se desbloquea " + CourseLevel.N5.DisplayName());
+        Economy.RewardBossDefeated(run, economy);
+        PlayerProgress.Unlock(CourseLevel.N5);
+        // Qué pasa después (pantalla de victoria, empezar el Nivel 1...) está por decidir
+    }
+
+    // Usa un marcapáginas: recupera vida sin pasar del máximo. Devuelve false si no hay o la vida está llena.
+    public bool UseBookmark()
+    {
+        if (run.bookmarks <= 0 || life >= MaxLife)
+            return false;
+
+        run.bookmarks--;
+        life = Mathf.Min(MaxLife, life + economy.bookmarkLife);
+        if (HUDManager.Instance != null) HUDManager.Instance.UpdateLifeDisplay();
+        return true;
     }
 
     public void LoadNextScene()
