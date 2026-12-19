@@ -12696,8 +12696,8 @@ MonoBehaviour:
   spawnRadius: 0.25
   dropHeight: 0.3
   delayBetweenCoins: 0.15
-  disappearTime: 1
-  delayBetweenDisappear: 0.2
+  disappearTime: 0.4
+  delayBetweenDisappear: 0.3
   maxSettleTime: 6
   coinThickness: 0.002
   dropTime: 0.35
