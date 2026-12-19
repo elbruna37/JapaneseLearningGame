@@ -434,7 +434,6 @@ public class LevelGenerator : MonoBehaviour
 
         Debug.Log("Tiempo agotado. Correcta: " + correctAnswer);
         RegisterResult(false, null);
-        Economy.RegisterAnswer(GameManager.Instance.run, false, GameManager.Instance.economy);
 
         GameManager.Instance.life--;
         HUDManager.Instance.UpdateLifeDisplay();
@@ -1084,7 +1083,6 @@ public class LevelGenerator : MonoBehaviour
 
         bool isCorrect = currentOptions[index] == correctAnswer;
         RegisterResult(isCorrect, currentOptions[index]);
-        Economy.RegisterAnswer(GameManager.Instance.run, isCorrect, GameManager.Instance.economy);
 
         int optionCount = currentOptions.Count;
 

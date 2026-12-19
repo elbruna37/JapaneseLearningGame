@@ -11,8 +11,6 @@ public class RunState
     // Marcapáginas (comodines): recuperan vida. Se compran en la tienda.
     public int bookmarks = 0;
 
-    // Aciertos seguidos en los tests, para las recompensas por racha
-    public int streak = 0;
     // Vida al empezar el acto actual, para la recompensa de fin de acto
     public int lifeAtActStart = 10;
 
@@ -29,7 +27,6 @@ public class RunState
         round = 1;
         currency = 0;
         bookmarks = 0;
-        streak = 0;
         lifeAtActStart = 10;
         lastPageWasExtra = false;
         boss = BossType.None;

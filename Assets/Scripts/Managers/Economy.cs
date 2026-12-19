@@ -8,15 +8,8 @@ public class EconomySettings
     public string currencyName = "yen";
 
     [Header("Cómo se gana")]
-    [Tooltip("Aciertos seguidos en los tests para ganar 1 yen")]
-    public int streakForReward = 5;
-    [Tooltip("Yenes al acabar un acto sin perder vida")]
-    public int actRewardPerfect = 3;
-    [Tooltip("Yenes al acabar un acto perdiendo como mucho 'fewLivesLost' vidas")]
-    public int actRewardGood = 2;
-    public int fewLivesLost = 2;
-    [Tooltip("Yenes al acabar un acto en cualquier otro caso")]
-    public int actRewardBase = 1;
+    [Tooltip("Yenes al acabar un acto sin fallar (sin perder vida). Si se pierde vida no se gana nada")]
+    public int actRewardPerfect = 1;
     [Tooltip("Yenes extra al vencer a un jefe")]
     public int bossReward = 1;
 
@@ -32,28 +25,12 @@ public static class Economy
     // Se lanza cada vez que cambia la moneda: (total, cambio). CurrencyHUD lo usa para el contador y las monedas.
     public static event System.Action<int, int> CurrencyChanged;
 
-    // Se llama después de cada pregunta de los tests. Cada 'streakForReward' aciertos seguidos se gana 1.
-    public static void RegisterAnswer(RunState run, bool correct, EconomySettings settings)
-    {
-        if (!correct)
-        {
-            run.streak = 0;
-            return;
-        }
-
-        run.streak++;
-        if (settings.streakForReward > 0 && run.streak % settings.streakForReward == 0)
-            Earn(run, 1, "racha de " + run.streak + " aciertos");
-    }
-
-    // Se llama al acabar un acto: más moneda cuanta menos vida se haya perdido en él
+    // Se llama al acabar un acto: solo se gana moneda si no se ha perdido vida en él
     public static void RewardActCompleted(RunState run, int lifeNow, EconomySettings settings)
     {
         int lost = Mathf.Max(0, run.lifeAtActStart - lifeNow);
-        int reward = lost == 0 ? settings.actRewardPerfect
-                   : lost <= settings.fewLivesLost ? settings.actRewardGood
-                   : settings.actRewardBase;
-        Earn(run, reward, "acto " + run.act + " con " + lost + " vidas perdidas");
+        if (lost == 0)
+            Earn(run, settings.actRewardPerfect, "acto " + run.act + " sin fallar");
     }
 
     // Se llama al vencer a un jefe

@@ -807,7 +807,6 @@ MonoBehaviour:
     round: 1
     currency: 0
     bookmarks: 0
-    streak: 0
     lifeAtActStart: 10
     lastExtraPage: 0
     lastPageWasExtra: 0
@@ -815,11 +814,7 @@ MonoBehaviour:
   bossActEnabled: 0
   economy:
     currencyName: yen
-    streakForReward: 5
-    actRewardPerfect: 3
-    actRewardGood: 2
-    fewLivesLost: 2
-    actRewardBase: 1
+    actRewardPerfect: 1
     bossReward: 1
     bookmarkPrice: 5
     bookmarkLife: 3
