@@ -3,9 +3,13 @@ using DG.Tweening;
 using TMPro;
 using UnityEngine;
 
-// Muestra la moneda de la partida (monedas de 5 yenes): un contador opcional y, si se asigna el modelo,
-// las monedas apiladas sobre el escritorio. Cada moneda ganada cae sobre el montón; al gastar, desaparecen.
-// Escucha Economy.CurrencyChanged, así que basta con ponerlo en la escena.
+// Muestra la moneda de la partida (monedas de 5 yenes): un contador opcional y las monedas sobre el escritorio.
+// Cada yen ganado cae al lado derecho del libro y se va amontonando; al gastar, desaparecen las de arriba.
+// Escucha Economy.CurrencyChanged, así que basta con tenerlo en la escena (objeto "Coins").
+//
+// Si el prefab de la moneda tiene Rigidbody, las monedas caen con físicas y se amontonan solas.
+// Cuando una se queda quieta pasa a kinemática, para que un montón grande no cueste rendimiento.
+// Sin Rigidbody, se apilan con una animación (sin físicas).
 public class CurrencyHUD : MonoBehaviour
 {
     [Header("Contador (opcional)")]
@@ -13,19 +17,40 @@ public class CurrencyHUD : MonoBehaviour
     [SerializeField] private string format = "{0}";
     [SerializeField] private float punchScale = 0.25f;
 
-    [Header("Monedas en el escritorio (opcional)")]
-    [Tooltip("Modelo de la moneda de 5 yenes")]
+    [Header("Monedas")]
+    [Tooltip("Prefab de la moneda de 5 yenes")]
     [SerializeField] private GameObject coinPrefab;
-    [Tooltip("Punto del escritorio donde se apilan las monedas")]
+    [Tooltip("Opcional: punto donde caen las monedas. Si se deja vacío, se calcula junto al borde exterior de la página derecha")]
     [SerializeField] private Transform coinPile;
-    [SerializeField] private int maxCoinsShown = 20;       // a partir de aquí solo sube el contador
-    [SerializeField] private float coinThickness = 0.002f; // altura de cada moneda en el montón
-    [SerializeField] private float scatter = 0.01f;        // desorden horizontal del montón
-    [SerializeField] private float dropHeight = 0.15f;     // desde dónde cae cada moneda
-    [SerializeField] private float dropTime = 0.35f;
-    [SerializeField] private float delayBetweenCoins = 0.12f;
+    [Tooltip("Distancia desde el borde exterior de la página derecha, en anchos de página (0 = justo en el borde)")]
+    [SerializeField] private float offsetFromPage = 0.25f;
+    [Tooltip("Desplazamiento extra hacia el lomo (+) o hacia abajo de la página (-), en altos de página")]
+    [SerializeField] private float offsetAlongPage = 0f;
+    [SerializeField] private int maxCoinsShown = 30;       // a partir de aquí solo sube el contador
+    [SerializeField] private float scatter = 0.02f;        // desorden horizontal al caer, en unidades del mundo
+    [SerializeField] private float dropHeight = 0.3f;      // altura desde la que caen
+    [SerializeField] private float delayBetweenCoins = 0.15f;
+    [SerializeField] private float disappearTime = 0.25f;  // al gastar, se encogen hasta desaparecer
 
-    private readonly List<GameObject> coins = new List<GameObject>();
+    [Header("Físicas")]
+    [Tooltip("Segundos máximos que una moneda tiene físicas activas antes de quedarse quieta")]
+    [SerializeField] private float maxSettleTime = 3f;
+
+    [Header("Sin físicas (si el prefab no tiene Rigidbody)")]
+    [SerializeField] private float coinThickness = 0.002f;
+    [SerializeField] private float dropTime = 0.35f;
+
+    class Coin
+    {
+        public GameObject go;
+        public Rigidbody body;
+        public float spawnTime;
+        public bool settled;
+    }
+
+    private readonly List<Coin> coins = new List<Coin>();
+    private int pendingDrops = 0;   // monedas que todavía van a caer (salen una detrás de otra)
+    private float nextDropTime = 0f;
 
     void OnEnable()
     {
@@ -41,13 +66,35 @@ public class CurrencyHUD : MonoBehaviour
     {
         int total = GameManager.Instance != null ? GameManager.Instance.run.currency : 0;
         UpdateText(total, false);
-        SyncCoins(total, false);
+        SyncCoins(total);
+    }
+
+    void Update()
+    {
+        // Monedas pendientes: caen una detrás de otra
+        if (pendingDrops > 0 && Time.time >= nextDropTime)
+        {
+            pendingDrops--;
+            SpawnCoin();
+            nextDropTime = Time.time + delayBetweenCoins;
+        }
+
+        // Las monedas que ya se han parado dejan de simular físicas
+        foreach (Coin c in coins)
+        {
+            if (c.settled || c.body == null) continue;
+            if (c.body.IsSleeping() || Time.time - c.spawnTime > maxSettleTime)
+            {
+                c.body.isKinematic = true;
+                c.settled = true;
+            }
+        }
     }
 
     void OnCurrencyChanged(int total, int delta)
     {
         UpdateText(total, delta != 0);
-        SyncCoins(total, delta > 0);
+        SyncCoins(total);
     }
 
     void UpdateText(int total, bool animate)
@@ -63,46 +110,109 @@ public class CurrencyHUD : MonoBehaviour
     }
 
     // Deja en el escritorio tantas monedas como yenes haya (hasta maxCoinsShown)
-    void SyncCoins(int total, bool animate)
+    void SyncCoins(int total)
     {
-        if (coinPrefab == null || coinPile == null) return;
+        if (coinPrefab == null) return;
 
         int target = Mathf.Clamp(total, 0, maxCoinsShown);
+        int shown = coins.Count + pendingDrops;
 
-        // Gastar: se quitan las de arriba del montón
-        while (coins.Count > target)
+        if (shown < target)
         {
-            GameObject top = coins[coins.Count - 1];
-            coins.RemoveAt(coins.Count - 1);
-            if (top != null)
-            {
-                top.transform.DOKill();
-                Destroy(top);
-            }
+            if (pendingDrops == 0) nextDropTime = Time.time;
+            pendingDrops += target - shown;
+            return;
         }
 
-        // Ganar: caen una detrás de otra
-        int added = 0;
-        while (coins.Count < target)
-        {
-            GameObject coin = Instantiate(coinPrefab, coinPile);
-            Vector3 rest = new Vector3(Random.Range(-scatter, scatter), coins.Count * coinThickness, Random.Range(-scatter, scatter));
-            coin.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-            coins.Add(coin);
+        // Gastar: primero se cancelan las que aún no han caído y después se quitan las de más arriba
+        int toRemove = shown - target;
+        int cancel = Mathf.Min(toRemove, pendingDrops);
+        pendingDrops -= cancel;
+        toRemove -= cancel;
 
-            if (animate)
-            {
-                coin.transform.localPosition = rest + Vector3.up * dropHeight;
-                coin.transform.DOLocalMove(rest, dropTime)
-                    .SetDelay(added * delayBetweenCoins)
-                    .SetEase(Ease.OutBounce)
-                    .SetLink(coin);
-            }
-            else
-            {
-                coin.transform.localPosition = rest;
-            }
-            added++;
+        for (int i = 0; i < toRemove && coins.Count > 0; i++)
+        {
+            Coin top = coins[0];
+            foreach (Coin c in coins)
+                if (c.go != null && (top.go == null || c.go.transform.position.y > top.go.transform.position.y))
+                    top = c;
+
+            coins.Remove(top);
+            Disappear(top);
         }
+    }
+
+    void SpawnCoin()
+    {
+        Vector3 basePos = DropPoint();
+        Vector3 pos = basePos + new Vector3(Random.Range(-scatter, scatter), dropHeight, Random.Range(-scatter, scatter));
+        Quaternion rot = Quaternion.Euler(Random.Range(-25f, 25f), Random.Range(0f, 360f), Random.Range(-25f, 25f));
+
+        GameObject go = Instantiate(coinPrefab, pos, rot, transform);
+        Coin coin = new Coin { go = go, body = go.GetComponent<Rigidbody>(), spawnTime = Time.time };
+        coins.Add(coin);
+
+        if (coin.body == null)
+        {
+            // Sin físicas: se apila con una animación
+            Vector3 rest = basePos + Vector3.up * ((coins.Count - 1) * coinThickness);
+            go.transform.rotation = Quaternion.Euler(0f, rot.eulerAngles.y, 0f);
+            go.transform.DOMove(rest, dropTime).SetEase(Ease.OutBounce).SetLink(go);
+            coin.settled = true;
+        }
+    }
+
+    void Disappear(Coin coin)
+    {
+        if (coin.go == null) return;
+        if (coin.body != null) coin.body.isKinematic = true;
+
+        GameObject go = coin.go;
+        go.transform.DOKill();
+        go.transform.DOScale(Vector3.zero, disappearTime)
+            .SetEase(Ease.InBack)
+            .SetLink(go)
+            .OnComplete(() => Destroy(go));
+    }
+
+    // Para probar en el editor: clic derecho en el componente (con el juego en marcha)
+    [ContextMenu("Probar: ganar 1 yen")]
+    void DebugEarnOne() => Economy.Earn(GameManager.Instance.run, 1, "prueba");
+
+    [ContextMenu("Probar: ganar 5 yenes")]
+    void DebugEarnFive() => Economy.Earn(GameManager.Instance.run, 5, "prueba");
+
+    [ContextMenu("Probar: gastar 3 yenes")]
+    void DebugSpendThree() => Economy.TrySpend(GameManager.Instance.run, 3);
+
+    // Dónde caen las monedas: el punto asignado o, si no hay, junto al borde exterior de la página derecha
+    Vector3 DropPoint()
+    {
+        if (coinPile != null) return coinPile.position;
+
+        RectTransform page = FindRightPage();
+        if (page == null) return transform.position;
+
+        Vector3[] c = new Vector3[4];      // 0 abajo-izq, 1 arriba-izq, 2 arriba-der, 3 abajo-der
+        page.GetWorldCorners(c);
+        Vector3 across = c[3] - c[0];      // del lomo hacia fuera
+        Vector3 along = c[1] - c[0];       // de abajo a arriba de la página
+        Vector3 outerEdge = (c[2] + c[3]) * 0.5f;
+
+        Vector3 point = outerEdge + across * offsetFromPage + along * offsetAlongPage;
+        point.y = Mathf.Min(c[0].y, c[1].y, c[2].y, c[3].y);
+        return point;
+    }
+
+    static RectTransform cachedPage;
+
+    static RectTransform FindRightPage()
+    {
+        if (cachedPage != null) return cachedPage;
+        if (HUDManager.Instance == null || HUDManager.Instance.canvasTutorial == null) return null;
+
+        Transform t = HUDManager.Instance.canvasTutorial.transform.Find("RightPageCanvas");
+        cachedPage = t as RectTransform;
+        return cachedPage;
     }
 }
