@@ -31,7 +31,10 @@ public class CurrencyHUD : MonoBehaviour
     [SerializeField] private float spawnRadius = 0.08f;
     [SerializeField] private float dropHeight = 0.3f;      // altura desde la que caen
     [SerializeField] private float delayBetweenCoins = 0.15f;
-    [SerializeField] private float disappearTime = 0.25f;  // al gastar, se encogen hasta desaparecer
+    [Tooltip("Segundos que tarda cada moneda en encogerse hasta desaparecer al gastar")]
+    [SerializeField] private float disappearTime = 1f;
+    [Tooltip("Segundos entre que empieza a desaparecer una moneda y la siguiente (de la más alta a la más baja)")]
+    [SerializeField] private float delayBetweenDisappear = 0.2f;
 
     [Header("Físicas")]
     [Tooltip("Segundos máximos que una moneda tiene físicas activas antes de quedarse quieta")]
@@ -52,6 +55,7 @@ public class CurrencyHUD : MonoBehaviour
     private readonly List<Coin> coins = new List<Coin>();
     private int pendingDrops = 0;   // monedas que todavía van a caer (salen una detrás de otra)
     private float nextDropTime = 0f;
+    private float nextDisappearTime = 0f; // cuándo puede empezar a desaparecer la siguiente moneda
 
     void OnEnable()
     {
@@ -131,15 +135,19 @@ public class CurrencyHUD : MonoBehaviour
         pendingDrops -= cancel;
         toRemove -= cancel;
 
-        for (int i = 0; i < toRemove && coins.Count > 0; i++)
-        {
-            Coin top = coins[0];
-            foreach (Coin c in coins)
-                if (c.go != null && (top.go == null || c.go.transform.position.y > top.go.transform.position.y))
-                    top = c;
+        // De la más alta a la más baja, una detrás de otra
+        coins.RemoveAll(c => c.go == null);
+        coins.Sort((a, b) => b.go.transform.position.y.CompareTo(a.go.transform.position.y));
+        int count = Mathf.Min(toRemove, coins.Count);
+        List<Coin> removed = coins.GetRange(0, count);
+        coins.RemoveRange(0, count);
 
-            coins.Remove(top);
-            Disappear(top);
+        foreach (Coin c in removed)
+        {
+            // Si aún están desapareciendo las de un gasto anterior, estas esperan su turno
+            float delay = Mathf.Max(0f, nextDisappearTime - Time.time);
+            Disappear(c, delay);
+            nextDisappearTime = Time.time + delay + delayBetweenDisappear;
         }
     }
 
@@ -148,7 +156,7 @@ public class CurrencyHUD : MonoBehaviour
         Vector3 basePos = DropPoint();
         Vector2 offset = PyramidOffset() * spawnRadius;
         Vector3 pos = basePos + new Vector3(offset.x, dropHeight, offset.y);
-        Quaternion rot = Quaternion.Euler(Random.Range(-25f, 25f), Random.Range(0f, 360f), Random.Range(-25f, 25f));
+        Quaternion rot = Random.rotation; // rotación totalmente aleatoria: la moneda cae de cualquier forma
 
         GameObject go = Instantiate(coinPrefab, pos, rot, transform);
         Coin coin = new Coin { go = go, body = go.GetComponent<Rigidbody>(), spawnTime = Time.time };
@@ -173,15 +181,20 @@ public class CurrencyHUD : MonoBehaviour
         return new Vector2(Mathf.Cos(angle) * r, Mathf.Sin(angle) * r);
     }
 
-    void Disappear(Coin coin)
+    // Encoge la moneda hasta 0 en disappearTime segundos (tras 'delay') y después la destruye
+    void Disappear(Coin coin, float delay)
     {
         if (coin.go == null) return;
+
+        // Quieta mientras se encoge, para que no ruede ni empuje a las demás
         if (coin.body != null) coin.body.isKinematic = true;
+        coin.settled = true;
 
         GameObject go = coin.go;
         go.transform.DOKill();
         go.transform.DOScale(Vector3.zero, disappearTime)
-            .SetEase(Ease.InBack)
+            .SetDelay(delay)
+            .SetEase(Ease.InQuad)
             .SetLink(go)
             .OnComplete(() => Destroy(go));
     }
