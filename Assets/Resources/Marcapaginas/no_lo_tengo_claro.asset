@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d94822bc7845fe8117bdce177b0c4e, type: 3}
+  m_Name: no_lo_tengo_claro
+  m_EditorClassIdentifier: 
+  id: no_lo_tengo_claro
+  displayName: "No lo tengo claro"
+  rarity: 0
+  advantage: "Quita la mitad de las opciones."
+  disadvantage: "Desde que lo usas, cada fallo del nivel resta el doble de vida."
+  needsUnlock: 0
+  priceOverride: -1
+  icon: {fileID: 0}
+  borde: {fileID: 0}
+  interiorAnverso: {fileID: 0}
+  interiorReverso: {fileID: 0}
+  borla: {fileID: 0}
+  anilla: {fileID: 0}
