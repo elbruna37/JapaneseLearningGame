@@ -2,47 +2,74 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Va en una instancia del modelo Marcapaginas.fbx (tienda o libro) y le pone los materiales de un marcapáginas.
-// La anilla no cambia: siempre es la de plata del modelo.
-// Los huecos del modelo que el marcapáginas deja vacíos se quedan con su material original.
+// Los huecos que el marcapáginas deja vacíos se quedan con el material del modelo. La anilla no cambia nunca.
+// También funciona en el editor: al elegir un marcapáginas en el inspector se ve sin darle a Play.
+[ExecuteAlways]
 public class BookmarkView : MonoBehaviour
 {
     [SerializeField] BookmarkDefinition bookmark;
 
-    Renderer[] renderers;
-    readonly Dictionary<Renderer, Material[]> originals = new Dictionary<Renderer, Material[]>();
+    // Materiales originales del modelo, guardados la primera vez para poder volver a ellos aunque se cambien
+    [System.Serializable]
+    class RendererMaterials
+    {
+        public Renderer renderer;
+        public Material[] materials;
+    }
+    [SerializeField, HideInInspector] List<RendererMaterials> modelMaterials = new List<RendererMaterials>();
 
     public BookmarkDefinition Bookmark => bookmark;
 
-    void Awake()
+    void OnEnable()
     {
-        renderers = GetComponentsInChildren<Renderer>(true);
-        foreach (Renderer r in renderers) originals[r] = r.sharedMaterials;
+        CaptureModelMaterials();
+        Apply();
     }
 
-    void Start()
+#if UNITY_EDITOR
+    void OnValidate()
     {
-        if (bookmark != null) Show(bookmark);
+        // Cambiar materiales dentro de OnValidate da avisos: se hace justo después
+        UnityEditor.EditorApplication.delayCall += () =>
+        {
+            if (this == null) return;
+            CaptureModelMaterials();
+            Apply();
+        };
     }
+#endif
 
     // Cambia el aspecto al de 'definition'. Con null vuelve a los materiales del modelo.
     public void Show(BookmarkDefinition definition)
     {
         bookmark = definition;
-        if (renderers == null) Awake();
+        Apply();
+    }
 
-        foreach (Renderer r in renderers)
+    void Apply()
+    {
+        foreach (RendererMaterials rm in modelMaterials)
         {
-            Material[] baseMats = originals[r];
-            var mats = new Material[baseMats.Length];
-            for (int i = 0; i < baseMats.Length; i++)
+            if (rm.renderer == null) continue;
+            var mats = new Material[rm.materials.Length];
+            for (int i = 0; i < mats.Length; i++)
             {
-                Material replacement = definition != null && baseMats[i] != null ? definition.MaterialForSlot(SlotName(baseMats[i])) : null;
-                mats[i] = replacement != null ? replacement : baseMats[i];
+                Material original = rm.materials[i];
+                Material replacement = bookmark != null && original != null ? bookmark.MaterialForSlot(original.name) : null;
+                mats[i] = replacement != null ? replacement : original;
             }
-            r.sharedMaterials = mats;
+            rm.renderer.sharedMaterials = mats;
         }
     }
 
-    // Los materiales importados del FBX se llaman como el hueco (MAT_Borde...); quita " (Instance)" por si acaso
-    static string SlotName(Material m) => m.name.Replace(" (Instance)", "");
+    // Guarda los materiales del modelo (MAT_Borde, MAT_Borla...) de los renderers que aún no estén guardados
+    void CaptureModelMaterials()
+    {
+        modelMaterials.RemoveAll(rm => rm.renderer == null);
+        foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+        {
+            if (modelMaterials.Exists(rm => rm.renderer == r)) continue;
+            modelMaterials.Add(new RendererMaterials { renderer = r, materials = r.sharedMaterials });
+        }
+    }
 }
