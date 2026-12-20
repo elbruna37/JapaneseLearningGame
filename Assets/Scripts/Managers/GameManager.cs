@@ -117,6 +117,13 @@ public class GameManager : MonoBehaviour
 
         run.round = 1;
         run.lifeAtActStart = life;
+        run.mistakesThisAct = 0;
+    }
+
+    // Lo llaman los niveles cada vez que el jugador falla (pierda o no vida)
+    public void RegisterMistake()
+    {
+        run.mistakesThisAct++;
     }
 
     // Jefe superado: se desbloquea el Nivel 1 (N5). Lo llama BossLevel al ganar.

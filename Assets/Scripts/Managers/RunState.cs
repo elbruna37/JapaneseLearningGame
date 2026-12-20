@@ -17,6 +17,8 @@ public class RunState
 
     // Vida al empezar el acto actual, para la recompensa de fin de acto
     public int lifeAtActStart = 10;
+    // Fallos en el acto actual, para la recompensa de acto sin fallos (no cuenta la vida recuperada)
+    public int mistakesThisAct = 0;
 
     // Última página que no es un acto (repaso): no se ofrecen dos seguidas
     public LevelType lastExtraPage = LevelType.HiraganaTest;
@@ -34,6 +36,7 @@ public class RunState
         shopOffersAct = -1;
         shopOffers.Clear();
         lifeAtActStart = 10;
+        mistakesThisAct = 0;
         lastPageWasExtra = false;
         boss = BossType.None;
     }

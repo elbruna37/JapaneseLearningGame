@@ -417,6 +417,7 @@ public class PairsLevel : MonoBehaviour
         busy = true;
 
         int correct = chosen.Count(c => c.cod == chosen[0].cod);
+        GameManager.Instance.RegisterMistake();
         GameManager.Instance.life -= groupCount - correct;
         HUDManager.Instance.UpdateLifeDisplay();
 

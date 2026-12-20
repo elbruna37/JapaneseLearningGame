@@ -111,6 +111,7 @@ public class BossLevel : MonoBehaviour
 
     void LoseLives(int amount)
     {
+        GameManager.Instance.RegisterMistake();
         GameManager.Instance.life -= amount;
         HUDManager.Instance.UpdateLifeDisplay();
     }

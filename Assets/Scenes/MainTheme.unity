@@ -817,6 +817,7 @@ MonoBehaviour:
     actRewardBase: 1
     actRewardGood: 2
     lifeLostLimitForGood: 3
+    perfectActBonus: 1
     bossReward: 1
     offersPerVisit: 3
     maxBookmarks: 3
