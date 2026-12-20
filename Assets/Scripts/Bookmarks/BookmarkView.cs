@@ -1,13 +1,35 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 
-// Va en una instancia del modelo Marcapaginas.fbx (tienda o libro) y le pone los materiales de un marcapáginas.
-// Los huecos que el marcapáginas deja vacíos se quedan con el material del modelo. La anilla no cambia nunca.
+// Va en la raíz del prefab Assets/Prefabs/Marcapaginas.prefab (modelo Marcapaginas.fbx) y lo viste con un marcapáginas:
+// - Materiales: los huecos que el marcapáginas deja vacíos se quedan con el del modelo. La anilla no cambia nunca.
+// - Contenido: el objeto "Contenido" lleva el sprite y los textos (nombre, ventaja y desventaja). Se coloca solo
+//   encima del interior del anverso; dentro, la cara mide 1 de ancho y va de y = -2 (abajo) a y = 2 (anilla).
+//   Mueve, escala o cambia la fuente de los hijos de Contenido como quieras desde el prefab.
 // También funciona en el editor: al elegir un marcapáginas en el inspector se ve sin darle a Play.
 [ExecuteAlways]
 public class BookmarkView : MonoBehaviour
 {
     [SerializeField] BookmarkDefinition bookmark;
+
+    [Header("Contenido en el anverso")]
+    [Tooltip("Objeto que agrupa el sprite y los textos")]
+    [SerializeField] Transform content;
+    [SerializeField] SpriteRenderer icon;
+    [Tooltip("El sprite se escala para caber entero en este tamaño (en unidades de Contenido)")]
+    [SerializeField] Vector2 iconSize = new Vector2(0.8f, 1.1f);
+    [SerializeField] TMP_Text nameText;
+    [SerializeField] TMP_Text descriptionText;
+    [SerializeField] string descriptionFormat = "<b>Ventaja</b>\n{0}\n\n<b>Desventaja</b>\n{1}";
+    [Tooltip("Coloca Contenido sobre el interior del anverso. Desmárcalo para moverlo tú a mano")]
+    [SerializeField] bool alignToFace = true;
+    [Tooltip("Separación de Contenido por delante de la cara, en proporción a su ancho")]
+    [SerializeField] float faceOffset = 0.01f;
+
+    const string FaceSlot = "MAT_Interior_Anverso";
+    const string BackSlot = "MAT_Interior_Reverso";
+    const string RingSlot = "MAT_Anilla";
 
     // Materiales originales del modelo, guardados la primera vez para poder volver a ellos aunque se cambien
     [System.Serializable]
@@ -32,14 +54,14 @@ public class BookmarkView : MonoBehaviour
         // Cambiar materiales dentro de OnValidate da avisos: se hace justo después
         UnityEditor.EditorApplication.delayCall += () =>
         {
-            if (this == null) return;
+            if (this == null || !isActiveAndEnabled) return;
             CaptureModelMaterials();
             Apply();
         };
     }
 #endif
 
-    // Cambia el aspecto al de 'definition'. Con null vuelve a los materiales del modelo.
+    // Cambia el aspecto al de 'definition'. Con null vuelven los materiales del modelo.
     public void Show(BookmarkDefinition definition)
     {
         bookmark = definition;
@@ -47,6 +69,12 @@ public class BookmarkView : MonoBehaviour
     }
 
     void Apply()
+    {
+        ApplyMaterials();
+        ApplyContent();
+    }
+
+    void ApplyMaterials()
     {
         foreach (RendererMaterials rm in modelMaterials)
         {
@@ -62,14 +90,100 @@ public class BookmarkView : MonoBehaviour
         }
     }
 
-    // Guarda los materiales del modelo (MAT_Borde, MAT_Borla...) de los renderers que aún no estén guardados
+    // Guarda los materiales del modelo (MAT_Borde, MAT_Borla...) de los renderers que aún no estén guardados.
+    // Los de Contenido (sprite y textos) no cuentan.
     void CaptureModelMaterials()
     {
         modelMaterials.RemoveAll(rm => rm.renderer == null);
         foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
         {
+            if (content != null && r.transform.IsChildOf(content)) continue;
             if (modelMaterials.Exists(rm => rm.renderer == r)) continue;
             modelMaterials.Add(new RendererMaterials { renderer = r, materials = r.sharedMaterials });
         }
+    }
+
+    // ---------- Contenido (sprite y textos) ----------
+
+    void ApplyContent()
+    {
+        if (content == null) return;
+        if (alignToFace) AlignContentToFace();
+        if (bookmark == null) return;   // sin marcapáginas se queda el texto de ejemplo del prefab
+
+        if (nameText != null) nameText.text = bookmark.displayName;
+        if (descriptionText != null) descriptionText.text = string.Format(descriptionFormat, bookmark.advantage, bookmark.disadvantage);
+        if (icon != null)
+        {
+            icon.sprite = bookmark.icon;
+            icon.enabled = bookmark.icon != null;
+            float scale = 1f;
+            if (bookmark.icon != null)
+            {
+                Vector2 s = bookmark.icon.bounds.size;
+                if (s.x > 0f && s.y > 0f) scale = Mathf.Min(iconSize.x / s.x, iconSize.y / s.y);
+            }
+            icon.transform.localScale = new Vector3(scale, scale, 1f);
+        }
+    }
+
+    // Pone Contenido sobre el interior del anverso, mirando hacia fuera, con la cara de 1 de ancho
+    void AlignContentToFace()
+    {
+        foreach (RendererMaterials rm in modelMaterials)
+        {
+            Mesh mesh = MeshOf(rm.renderer);
+            if (mesh == null) continue;
+            int face = SlotIndex(rm, FaceSlot), back = SlotIndex(rm, BackSlot), ring = SlotIndex(rm, RingSlot);
+            if (face < 0 || face >= mesh.subMeshCount) continue;
+
+            Bounds fb = mesh.GetSubMesh(face).bounds;
+            Vector3 size = fb.size;
+
+            // La normal es el eje más fino de la cara, del reverso hacia el anverso
+            int thin = size.x <= size.y && size.x <= size.z ? 0 : (size.y <= size.z ? 1 : 2);
+            float normalSign = 1f;
+            if (back >= 0 && back < mesh.subMeshCount)
+            {
+                float d = fb.center[thin] - mesh.GetSubMesh(back).bounds.center[thin];
+                if (d != 0f) normalSign = Mathf.Sign(d);
+            }
+            Vector3 normal = Axis(thin) * normalSign;
+
+            // Arriba es el eje largo de la cara, hacia la anilla
+            int a = (thin + 1) % 3, b = (thin + 2) % 3;
+            int tall = size[a] >= size[b] ? a : b, wide = tall == a ? b : a;
+            float upSign = 1f;
+            if (ring >= 0 && ring < mesh.subMeshCount)
+            {
+                float d = mesh.GetSubMesh(ring).bounds.center[tall] - fb.center[tall];
+                if (d != 0f) upSign = Mathf.Sign(d);
+            }
+            Vector3 up = Axis(tall) * upSign;
+
+            Transform mt = rm.renderer.transform;
+            float width = mt.TransformVector(Axis(wide) * size[wide]).magnitude;
+            content.position = mt.TransformPoint(fb.center + normal * (size[wide] * faceOffset));
+            content.rotation = Quaternion.LookRotation(mt.TransformDirection(-normal), mt.TransformDirection(up));
+            float parentScale = content.parent != null ? content.parent.lossyScale.x : 1f;
+            if (parentScale != 0f) content.localScale = Vector3.one * (width / Mathf.Abs(parentScale));
+            return;
+        }
+    }
+
+    static Vector3 Axis(int i) => i == 0 ? Vector3.right : (i == 1 ? Vector3.up : Vector3.forward);
+
+    static Mesh MeshOf(Renderer r)
+    {
+        if (r is SkinnedMeshRenderer smr) return smr.sharedMesh;
+        MeshFilter mf = r != null ? r.GetComponent<MeshFilter>() : null;
+        return mf != null ? mf.sharedMesh : null;
+    }
+
+    static int SlotIndex(RendererMaterials rm, string slot)
+    {
+        for (int i = 0; i < rm.materials.Length; i++)
+            if (rm.materials[i] != null && rm.materials[i].name == slot) return i;
+        return -1;
     }
 }
