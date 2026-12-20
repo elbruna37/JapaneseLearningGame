@@ -8,15 +8,29 @@ public class EconomySettings
     public string currencyName = "yen";
 
     [Header("Cómo se gana")]
-    [Tooltip("Yenes al acabar un acto sin fallar (sin perder vida). Si se pierde vida no se gana nada")]
-    public int actRewardPerfect = 1;
+    [Tooltip("Yenes al acabar un acto, se pierda la vida que se pierda")]
+    public int actRewardBase = 1;
+    [Tooltip("Yenes al acabar un acto perdiendo menos vida que 'lifeLostLimitForGood'")]
+    public int actRewardGood = 2;
+    [Tooltip("Si en el acto se pierde menos vida que esto, se gana actRewardGood en vez de actRewardBase")]
+    public int lifeLostLimitForGood = 3;
+    [Tooltip("Yenes extra al acabar un acto sin ningún fallo. Se suman a los de arriba (aunque se recupere vida, un fallo lo quita)")]
+    public int perfectActBonus = 1;
     [Tooltip("Yenes extra al vencer a un jefe")]
     public int bossReward = 1;
 
     [Header("Tienda")]
-    public int bookmarkPrice = 5;
-    [Tooltip("Vida que recupera un marcapáginas (por decidir)")]
-    public int bookmarkLife = 3;
+    [Tooltip("Marcapáginas que ofrece la tienda en cada visita (se renuevan antes de cada acto)")]
+    public int offersPerVisit = 3;
+    [Tooltip("Marcapáginas que puede llevar el jugador a la vez")]
+    public int maxBookmarks = 3;
+    [Tooltip("Precio en yenes por rareza: común, poco común, raro y legendario")]
+    public int[] pricesByRarity = { 1, 2, 3, 4 };
+    [Tooltip("Peso de cada rareza al sortear las ofertas: común, poco común, raro y legendario")]
+    public float[] rarityWeights = { 60f, 28f, 10f, 2f };
+
+    public int Price(BookmarkRarity r) => pricesByRarity != null && (int)r < pricesByRarity.Length ? pricesByRarity[(int)r] : 1;
+    public float RarityWeight(BookmarkRarity r) => rarityWeights != null && (int)r < rarityWeights.Length ? Mathf.Max(0f, rarityWeights[(int)r]) : 0f;
 }
 
 // Reglas de la moneda de la partida. La moneda vive en RunState: se pierde al reiniciar la partida.
@@ -25,12 +39,20 @@ public static class Economy
     // Se lanza cada vez que cambia la moneda: (total, cambio). CurrencyHUD lo usa para el contador y las monedas.
     public static event System.Action<int, int> CurrencyChanged;
 
-    // Se llama al acabar un acto: solo se gana moneda si no se ha perdido vida en él
+    // Se llama al acabar un acto. Son dos recompensas aparte que se suman:
+    // - por la vida perdida (al acabar, contando la recuperada): actRewardGood si es poca, si no actRewardBase
+    // - perfectActBonus si no ha habido ningún fallo en el acto
     public static void RewardActCompleted(RunState run, int lifeNow, EconomySettings settings)
     {
         int lost = Mathf.Max(0, run.lifeAtActStart - lifeNow);
-        if (lost == 0)
-            Earn(run, settings.actRewardPerfect, "acto " + run.act + " sin fallar");
+        int reward = lost < settings.lifeLostLimitForGood ? settings.actRewardGood : settings.actRewardBase;
+        string reason = "acto " + run.act + " con " + lost + " de vida perdida";
+        if (run.mistakesThisAct == 0)
+        {
+            reward += settings.perfectActBonus;
+            reason += " y sin fallos";
+        }
+        Earn(run, reward, reason);
     }
 
     // Se llama al vencer a un jefe

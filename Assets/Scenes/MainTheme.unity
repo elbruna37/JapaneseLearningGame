@@ -806,7 +806,7 @@ MonoBehaviour:
     act: 1
     round: 1
     currency: 0
-    bookmarks: 0
+    bookmarks: []
     lifeAtActStart: 10
     lastExtraPage: 0
     lastPageWasExtra: 0
@@ -814,10 +814,19 @@ MonoBehaviour:
   bossActEnabled: 0
   economy:
     currencyName: yen
-    actRewardPerfect: 1
+    actRewardBase: 1
+    actRewardGood: 2
+    lifeLostLimitForGood: 3
+    perfectActBonus: 1
     bossReward: 1
-    bookmarkPrice: 5
-    bookmarkLife: 3
+    offersPerVisit: 3
+    maxBookmarks: 3
+    pricesByRarity: 01000000020000000300000004000000
+    rarityWeights:
+    - 60
+    - 28
+    - 10
+    - 2
   menuIsReady: 0
   delayBeforeOpenBook: 1.5
   delayBeforeFirstQuestion: 0.5

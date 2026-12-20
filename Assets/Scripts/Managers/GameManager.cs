@@ -117,6 +117,13 @@ public class GameManager : MonoBehaviour
 
         run.round = 1;
         run.lifeAtActStart = life;
+        run.mistakesThisAct = 0;
+    }
+
+    // Lo llaman los niveles cada vez que el jugador falla (pierda o no vida)
+    public void RegisterMistake()
+    {
+        run.mistakesThisAct++;
     }
 
     // Jefe superado: se desbloquea el Nivel 1 (N5). Lo llama BossLevel al ganar.
@@ -128,17 +135,7 @@ public class GameManager : MonoBehaviour
         // Qué pasa después (pantalla de victoria, empezar el Nivel 1...) está por decidir
     }
 
-    // Usa un marcapáginas: recupera vida sin pasar del máximo. Devuelve false si no hay o la vida está llena.
-    public bool UseBookmark()
-    {
-        if (run.bookmarks <= 0 || life >= MaxLife)
-            return false;
 
-        run.bookmarks--;
-        life = Mathf.Min(MaxLife, life + economy.bookmarkLife);
-        if (HUDManager.Instance != null) HUDManager.Instance.UpdateLifeDisplay();
-        return true;
-    }
 
     public void LoadNextScene()
     {

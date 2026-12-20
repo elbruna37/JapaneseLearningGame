@@ -435,6 +435,7 @@ public class LevelGenerator : MonoBehaviour
         Debug.Log("Tiempo agotado. Correcta: " + correctAnswer);
         RegisterResult(false, null);
 
+        GameManager.Instance.RegisterMistake();
         GameManager.Instance.life--;
         HUDManager.Instance.UpdateLifeDisplay();
 
@@ -1104,6 +1105,7 @@ public class LevelGenerator : MonoBehaviour
                 {
                     tmp.color = Color.red; // Incorrecto
 
+                    GameManager.Instance.RegisterMistake();
                     GameManager.Instance.life--;
                     HUDManager.Instance.UpdateLifeDisplay();
                     
