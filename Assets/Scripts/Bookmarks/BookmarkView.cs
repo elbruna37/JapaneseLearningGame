@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Va en una instancia del modelo Marcapaginas.fbx (tienda o libro) y le pone los materiales de un marcapáginas.
+// La anilla no cambia: siempre es la de plata del modelo.
 // Los huecos del modelo que el marcapáginas deja vacíos se quedan con su material original.
 public class BookmarkView : MonoBehaviour
 {

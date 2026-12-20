@@ -30,7 +30,6 @@ public class BookmarkDefinition : ScriptableObject
     public Material interiorAnverso;
     public Material interiorReverso;
     public Material borla;
-    public Material anilla;
 
     // Sin ventaja o sin desventaja no está terminado y no sale en la tienda
     public bool IsFinished => !string.IsNullOrWhiteSpace(advantage) && !string.IsNullOrWhiteSpace(disadvantage);
@@ -48,7 +47,6 @@ public class BookmarkDefinition : ScriptableObject
             case "MAT_Interior_Anverso": return interiorAnverso;
             case "MAT_Interior_Reverso": return interiorReverso;
             case "MAT_Borla": return borla;
-            case "MAT_Anilla": return anilla;
             default: return null;
         }
     }
