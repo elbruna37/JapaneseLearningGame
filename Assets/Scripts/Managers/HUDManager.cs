@@ -26,6 +26,8 @@ public class HUDManager : MonoBehaviour
 
     public GameObject LifeHUD;
     [SerializeField] private TextMeshProUGUI lifeText;
+    // {0} es la vida y {1} la vida máxima: se lee como la nota de un examen
+    [SerializeField] private string lifeFormat = "{0}/{1}";
     private int lastLifeShown = -1; // para no reescribir el texto en cada frame
     [SerializeField] private float lifeFadeTime = 0.25f; // fundido de la vida al pasar página
     private CanvasGroup lifeGroup;
@@ -41,14 +43,16 @@ public class HUDManager : MonoBehaviour
     private bool showingGameOver = false;
 
     [Header("Progreso")]
-    // Arrastra aquí los TextMeshPro donde quieras ver el acto y la ronda (pueden quedar vacíos).
+    // El acto va dentro de LifeHUD: se ve, se esconde y se desvanece junto con la vida.
+    // La ronda va en la página de preguntas. Pueden quedar vacíos.
     // {0} es el número; en la ronda, {1} es el total de rondas del acto.
     [SerializeField] private TextMeshProUGUI actText;
     [SerializeField] private TextMeshProUGUI roundText;
-    [SerializeField] private string actFormat = "Acto {0}";
+    [SerializeField] private string actFormat = "Acto: {0}";
     [SerializeField] private string roundFormat = "Ronda {0}/{1}";
     private int lastActShown = -1;
     private int lastRoundShown = -1;
+    private int lastRoundActShown = -1; // el total de rondas depende del acto
     // true solo mientras se responden preguntas: desde que se abre la página de preguntas hasta que acaba la ronda
     private bool inQuestions = false;
     // La ronda solo se muestra en los tests; en parejas todavía no se cuentan rondas
@@ -71,10 +75,6 @@ public class HUDManager : MonoBehaviour
         if (lifeGroup == null) lifeGroup = LifeHUD.AddComponent<CanvasGroup>();
 
         GameManager.Instance.GameOver += OnGameOver;
-
-        // La tienda vive en el selector de nivel: botón y yenes en su página izquierda
-        if (canvasLevelSelector != null && canvasLevelSelector.GetComponent<ShopPage>() == null)
-            canvasLevelSelector.AddComponent<ShopPage>();
     }
 
     private void OnDestroy()
@@ -104,19 +104,24 @@ public class HUDManager : MonoBehaviour
         if (showLife && GameManager.Instance.life != lastLifeShown)
             UpdateLifeDisplay();
 
-        // El acto y la ronda solo se ven durante las preguntas (página de preguntas abierta y partida en curso):
-        // no salen en el menú, en el selector de nivel ni en el game over
-        bool showProgress = showLife && inQuestions;
-        SetActiveIfAssigned(actText, showProgress);
-        SetActiveIfAssigned(roundText, showProgress && showRound);
+        // La ronda solo se ve durante las preguntas (página de preguntas abierta y partida en curso):
+        // no sale en el menú, en el selector de nivel ni en el game over
+        SetActiveIfAssigned(roundText, showLife && inQuestions && showRound);
 
         RunState run = GameManager.Instance.run;
-        if (run.act != lastActShown || run.round != lastRoundShown)
-            UpdateProgressDisplay();
+        if (run.round != lastRoundShown || run.act != lastRoundActShown)
+            UpdateRoundDisplay();
 
         // Mientras gira una hoja la vida se desvanece, y vuelve a aparecer al terminar
         // En NextRound se esconde cuando la hoja tapa la página izquierda; en los demás giros, desde el principio
         AnimatorController ac = AnimatorController.Instance;
+
+        // run.act cambia al responder la última pregunta, con la página todavía a la vista:
+        // el número se cambia cuando la hoja ya lo tapa (o cuando no hay ninguna hoja girando)
+        bool turningPage = ac != null && ac.IsTurningPages;
+        if (run.act != lastActShown && (!showLife || lifeGroup.alpha <= 0.01f || (!inQuestions && !turningPage)))
+            UpdateActDisplay();
+
         bool turning = ac != null && (ac.IsLeftPageCovered || ac.IsTurningOtherPages);
         float targetAlpha = turning ? 0f : 1f;
 
@@ -134,15 +139,20 @@ public class HUDManager : MonoBehaviour
             text.gameObject.SetActive(active);
     }
 
-    // Escribe el acto y la ronda en sus TextMeshPro (si están asignados en el inspector)
-    public void UpdateProgressDisplay()
+    // Escriben el acto y la ronda en sus TextMeshPro (si están asignados en el inspector)
+    void UpdateActDisplay()
     {
-        RunState run = GameManager.Instance.run;
-        lastActShown = run.act;
-        lastRoundShown = run.round;
+        lastActShown = GameManager.Instance.run.act;
 
         if (actText != null)
-            actText.text = string.Format(actFormat, run.act);
+            actText.text = string.Format(actFormat, lastActShown);
+    }
+
+    void UpdateRoundDisplay()
+    {
+        RunState run = GameManager.Instance.run;
+        lastRoundShown = run.round;
+        lastRoundActShown = run.act;
 
         if (roundText != null)
             roundText.text = string.Format(roundFormat, run.round, GameManager.Instance.RoundsInCurrentAct);
@@ -153,7 +163,7 @@ public class HUDManager : MonoBehaviour
         if (lifeText != null)
         {
             lastLifeShown = GameManager.Instance.life;
-            lifeText.text = lastLifeShown.ToString();
+            lifeText.text = string.Format(lifeFormat, lastLifeShown, GameManager.MaxLife);
         }
     }
 
@@ -247,8 +257,8 @@ public class HUDManager : MonoBehaviour
     // AnimatorController), igual que las filas al pasar página a mitad de acto. 'onPageCovered' se llama en ese momento.
     public void ShowLevelSelectorAfterAct(System.Action onPageCovered)
     {
-        // El acto y la ronda están en la página derecha, que es la que gira:
-        // se esconden antes de empezar, si no se ven por encima de la hoja
+        // La ronda está en la página derecha, que es la que gira:
+        // se esconde antes de empezar, si no se ve por encima de la hoja
         inQuestions = false;
 
         AnimatorController.Instance.NextRound(() =>
