@@ -21,7 +21,6 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private GameObject kanaTestMode;   // RandomKana (LevelGenerator)
     [SerializeField] private GameObject pairsMode;      // Pairs (PairsLevel)
     // Todavía sin página en la escena: se pueden dejar vacíos mientras no se ofrezcan en el selector
-    [SerializeField] private GameObject shopMode;       // Shop (ShopLevel)
     [SerializeField] private GameObject reviewMode;     // Review (ReviewLevel)
     [SerializeField] private GameObject bossMode;       // Boss (BossLevel)
 
@@ -72,6 +71,10 @@ public class HUDManager : MonoBehaviour
         if (lifeGroup == null) lifeGroup = LifeHUD.AddComponent<CanvasGroup>();
 
         GameManager.Instance.GameOver += OnGameOver;
+
+        // La tienda vive en el selector de nivel: botón y yenes en su página izquierda
+        if (canvasLevelSelector != null && canvasLevelSelector.GetComponent<ShopPage>() == null)
+            canvasLevelSelector.AddComponent<ShopPage>();
     }
 
     private void OnDestroy()
@@ -220,7 +223,6 @@ public class HUDManager : MonoBehaviour
         showRound = kanaTest;
         if (kanaTestMode != null) kanaTestMode.SetActive(kanaTest);
         SetMode(pairsMode, type == LevelType.Pairs, "Pairs Mode");
-        SetMode(shopMode, type == LevelType.Shop, "Shop Mode");
         SetMode(reviewMode, type == LevelType.Review, "Review Mode");
         SetMode(bossMode, type == LevelType.Boss, "Boss Mode");
 

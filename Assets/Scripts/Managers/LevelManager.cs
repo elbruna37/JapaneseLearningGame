@@ -11,7 +11,7 @@ public enum LevelType
     Writing = 1,
     KatakanaTest = 2,
     Pairs = 3,
-    Shop = 4,     // tienda: se compran marcapáginas con la moneda de la partida. Todavía sin página
+    // 4 estaba reservado para la tienda, que ahora es un botón fijo en la página izquierda del selector (ShopPage)
     Review = 5,   // repaso: memorizar sin perder vida. Todavía sin página
     Boss = 6      // jefe final: único tipo del acto del jefe. Todavía sin página
 }
@@ -34,7 +34,6 @@ public static class LevelTypeExtensions
             case LevelType.KatakanaTest: return "Katakana Test";
             case LevelType.Writing: return "Writing";
             case LevelType.Pairs: return "Parejas";
-            case LevelType.Shop: return "Tienda";
             case LevelType.Review: return "Repaso";
             case LevelType.Boss: return "Jefe";
             default: return type.ToString();
@@ -48,7 +47,6 @@ public static class LevelTypeExtensions
         switch (type)
         {
             case LevelType.Writing:
-            case LevelType.Shop:
             case LevelType.Review:
             case LevelType.Boss:   // el jefe no se elige: es el único tipo del acto del jefe
                 return false;
@@ -57,8 +55,8 @@ public static class LevelTypeExtensions
         }
     }
 
-    // Tienda y repaso son páginas entre actos: no cuentan como acto ni lo hacen avanzar
-    public static bool IsExtraPage(this LevelType type) => type == LevelType.Shop || type == LevelType.Review;
+    // El repaso es una página entre actos: no cuenta como acto ni lo hace avanzar
+    public static bool IsExtraPage(this LevelType type) => type == LevelType.Review;
 }
 
 [System.Serializable]
@@ -150,7 +148,6 @@ public class LevelManager : MonoBehaviour
                 HUDManager.Instance.ShowLevel(LevelType.Pairs);
                 break;
 
-            case LevelType.Shop:
             case LevelType.Review:
                 GameManager.Instance.run.lastPageWasExtra = true;
                 GameManager.Instance.run.lastExtraPage = currentLevelType;

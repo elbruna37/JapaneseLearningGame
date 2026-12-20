@@ -8,13 +8,17 @@ public class RunState
 
     // Moneda de la partida (ver Economy). Se gana respondiendo y se gasta en la tienda.
     public int currency = 0;
-    // Marcapáginas (comodines): recuperan vida. Se compran en la tienda.
-    public int bookmarks = 0;
+    // Marcapáginas (comodines) que lleva el jugador, por id de BookmarkCatalog. Se compran en la tienda.
+    public System.Collections.Generic.List<string> bookmarks = new System.Collections.Generic.List<string>();
+
+    // Ofertas de la tienda de este acto (se sortean una vez por acto) y las que ya se han comprado
+    public int shopOffersAct = -1;
+    public System.Collections.Generic.List<string> shopOffers = new System.Collections.Generic.List<string>();
 
     // Vida al empezar el acto actual, para la recompensa de fin de acto
     public int lifeAtActStart = 10;
 
-    // Última página que no es un acto (tienda o repaso): no se ofrecen dos seguidas
+    // Última página que no es un acto (repaso): no se ofrecen dos seguidas
     public LevelType lastExtraPage = LevelType.HiraganaTest;
     public bool lastPageWasExtra = false;
 
@@ -26,7 +30,9 @@ public class RunState
         act = 1;
         round = 1;
         currency = 0;
-        bookmarks = 0;
+        bookmarks.Clear();
+        shopOffersAct = -1;
+        shopOffers.Clear();
         lifeAtActStart = 10;
         lastPageWasExtra = false;
         boss = BossType.None;

@@ -42,11 +42,25 @@ public static class PlayerProgress
         PlayerPrefs.Save();
     }
 
+    // Marcapáginas que solo salen en la tienda después de desbloquearlos (BookmarkData.needsUnlock)
+    static string BookmarkKey(string id) => "bookmark_" + id;
+
+    public static bool IsBookmarkUnlocked(string id) => PlayerPrefs.GetInt(BookmarkKey(id), 0) == 1;
+
+    public static void UnlockBookmark(string id)
+    {
+        if (IsBookmarkUnlocked(id)) return;
+        PlayerPrefs.SetInt(BookmarkKey(id), 1);
+        PlayerPrefs.Save();
+    }
+
     // Para pruebas: vuelve a bloquear todos los niveles
     public static void ResetAll()
     {
         foreach (CourseLevel level in System.Enum.GetValues(typeof(CourseLevel)))
             PlayerPrefs.DeleteKey(Key(level));
+        foreach (BookmarkData b in BookmarkCatalog.All)
+            PlayerPrefs.DeleteKey(BookmarkKey(b.id));
         PlayerPrefs.Save();
     }
 }

@@ -8951,7 +8951,6 @@ MonoBehaviour:
   canvasLevelSelector: {fileID: 210646343}
   kanaTestMode: {fileID: 227884416}
   pairsMode: {fileID: 1180482959}
-  shopMode: {fileID: 0}
   reviewMode: {fileID: 0}
   bossMode: {fileID: 0}
   LifeHUD: {fileID: 1723057381}
