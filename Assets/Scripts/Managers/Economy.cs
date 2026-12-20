@@ -8,8 +8,12 @@ public class EconomySettings
     public string currencyName = "yen";
 
     [Header("Cómo se gana")]
-    [Tooltip("Yenes al acabar un acto sin fallar (sin perder vida). Si se pierde vida no se gana nada")]
-    public int actRewardPerfect = 1;
+    [Tooltip("Yenes al acabar un acto, se pierda la vida que se pierda")]
+    public int actRewardBase = 1;
+    [Tooltip("Yenes al acabar un acto perdiendo menos vida que 'lifeLostLimitForGood'")]
+    public int actRewardGood = 2;
+    [Tooltip("Si en el acto se pierde menos vida que esto, se gana actRewardGood en vez de actRewardBase")]
+    public int lifeLostLimitForGood = 3;
     [Tooltip("Yenes extra al vencer a un jefe")]
     public int bossReward = 1;
 
@@ -33,12 +37,12 @@ public static class Economy
     // Se lanza cada vez que cambia la moneda: (total, cambio). CurrencyHUD lo usa para el contador y las monedas.
     public static event System.Action<int, int> CurrencyChanged;
 
-    // Se llama al acabar un acto: solo se gana moneda si no se ha perdido vida en él
+    // Se llama al acabar un acto: siempre da actRewardBase, y actRewardGood si se ha perdido poca vida
     public static void RewardActCompleted(RunState run, int lifeNow, EconomySettings settings)
     {
         int lost = Mathf.Max(0, run.lifeAtActStart - lifeNow);
-        if (lost == 0)
-            Earn(run, settings.actRewardPerfect, "acto " + run.act + " sin fallar");
+        int reward = lost < settings.lifeLostLimitForGood ? settings.actRewardGood : settings.actRewardBase;
+        Earn(run, reward, "acto " + run.act + " con " + lost + " de vida perdida");
     }
 
     // Se llama al vencer a un jefe

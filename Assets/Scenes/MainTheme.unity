@@ -814,7 +814,9 @@ MonoBehaviour:
   bossActEnabled: 0
   economy:
     currencyName: yen
-    actRewardPerfect: 1
+    actRewardBase: 1
+    actRewardGood: 2
+    lifeLostLimitForGood: 3
     bossReward: 1
     offersPerVisit: 3
     maxBookmarks: 3
