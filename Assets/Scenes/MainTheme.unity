@@ -807,7 +807,10 @@ MonoBehaviour:
     round: 1
     currency: 0
     bookmarks: []
+    shopOffersAct: -1
+    shopOffers: []
     lifeAtActStart: 10
+    mistakesThisAct: 0
     lastExtraPage: 0
     lastPageWasExtra: 0
     boss: 0
