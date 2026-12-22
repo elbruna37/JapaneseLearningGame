@@ -7,8 +7,10 @@ using UnityEngine.UI;
 // de la tienda (ShopHUD), uno en cada página. El botón de volver hace lo contrario.
 // Todo está hecho en la escena y se asigna en el inspector. La vida y el acto los pone HUDManager.
 //
-// Ofertas: cada hueco (ShopOffer) es un modelo de marcapáginas con su nombre y su botón de compra.
+// Ofertas: cada hueco (ShopOffer) es un modelo de marcapáginas (prefab Marcapaginas) con su botón de compra.
 // Se sortean una vez por acto (RunState.shopOffers) con BookmarkCatalog.RollOffers; lo comprado deja el hueco vacío.
+// Interacción: al pasar el ratón por encima un marcapáginas crece para leerlo; con un click se queda grande y
+// aparece su botón de compra. Un click en otro marcapáginas lo cambia y un click en cualquier otro sitio lo suelta.
 // "Opciones" y "Salir" no hacen nada todavía.
 public class ShopPage : MonoBehaviour
 {
@@ -17,12 +19,15 @@ public class ShopPage : MonoBehaviour
     {
         [Tooltip("Modelo del marcapáginas (Marcapaginas1, 2, 3)")]
         public BookmarkView view;
-        public TMP_Text nameText;
         [Tooltip("Texto del botón de compra: muestra el precio")]
         public TMP_Text priceText;
+        [Tooltip("Solo se ve con el marcapáginas seleccionado")]
         public Button buyButton;
-        [Tooltip("Opcional: rareza, ventaja y desventaja")]
-        public TMP_Text descriptionText;
+
+        [System.NonSerialized] public Vector3 baseScale, basePosition;
+        [System.NonSerialized] public bool hasBase;
+        [System.NonSerialized] public BoxCollider collider;
+        [System.NonSerialized] public float worldSize;   // diagonal del marcapáginas a tamaño normal
     }
 
     [Header("Selector (se esconde con la tienda abierta)")]
@@ -44,6 +49,16 @@ public class ShopPage : MonoBehaviour
     [SerializeField] private string priceFormat = "Comprar: {0} yenes";
     [SerializeField] private string cantAffordFormat = "{0} yenes";
     [SerializeField] private string fullText = "Sin hueco";
+
+    [Header("Interacción con los marcapáginas")]
+    [Tooltip("Cuánto crece un marcapáginas con el ratón encima o seleccionado")]
+    [SerializeField] private float enlargedScale = 1.4f;
+    [Tooltip("Cuánto se acerca a la cámara al crecer, en proporción a su altura, para quedar por encima de los otros")]
+    [SerializeField] private float enlargedLift = 0.15f;
+    [Tooltip("Velocidad de la animación al crecer y al volver")]
+    [SerializeField] private float animationSpeed = 12f;
+
+    int hovered = -1, selected = -1;
 
     void Awake()
     {
@@ -70,12 +85,17 @@ public class ShopPage : MonoBehaviour
 
     public void OpenShop()
     {
+        ResetSelection();
         SetOpen(true);
         RollOffersIfNewAct();
         RefreshOffers();
     }
 
-    public void CloseShop() => SetOpen(false);
+    public void CloseShop()
+    {
+        ResetSelection();
+        SetOpen(false);
+    }
 
     void SetOpen(bool open)
     {
@@ -122,13 +142,9 @@ public class ShopPage : MonoBehaviour
                 slot.view.gameObject.SetActive(b != null);
                 if (b != null) slot.view.Show(b);
             }
-            if (slot.nameText != null) slot.nameText.text = b != null ? b.displayName : "";
-            if (slot.descriptionText != null)
-                slot.descriptionText.text = b != null ? b.RarityName + "\n+ " + b.advantage + "\n- " + b.disadvantage : "";
-
             if (slot.buyButton != null)
             {
-                slot.buyButton.gameObject.SetActive(b != null);
+                slot.buyButton.gameObject.SetActive(b != null && i == selected);
                 if (b == null) continue;
                 int price = b.GetPrice(settings);
                 bool canAfford = Economy.CanAfford(run, price);
@@ -155,7 +171,124 @@ public class ShopPage : MonoBehaviour
         }
         run.bookmarks.Add(b.id);
         Debug.Log("Comprado el marcapáginas " + b.displayName + ". Llevas: " + string.Join(", ", run.bookmarks));
+        if (selected == slot) selected = -1;
         RefreshOffers();
+    }
+
+    // ---------- Interacción: crecer con el ratón, seleccionar con click ----------
+
+    void Update()
+    {
+        if (!rightPanel.activeInHierarchy) return;
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        for (int i = 0; i < offers.Length; i++) PrepareOffer(i);
+
+        Vector3 mouse = Input.mousePosition;
+        hovered = BookmarkUnderMouse(cam, mouse);
+
+        if (Input.GetMouseButtonDown(0) && !IsOverSelectedBuyButton(cam, mouse))
+        {
+            int previous = selected;
+            selected = hovered;   // otro marcapáginas lo cambia; fuera de ellos (-1) lo suelta
+            if (selected != previous) RefreshOffers();
+        }
+
+        float t = 1f - Mathf.Exp(-animationSpeed * Time.deltaTime);
+        for (int i = 0; i < offers.Length; i++)
+        {
+            ShopOffer o = offers[i];
+            if (!o.hasBase || o.view == null) continue;
+            Transform tr = o.view.transform;
+            bool big = i == selected || i == hovered;
+            Vector3 targetScale = big ? o.baseScale * enlargedScale : o.baseScale;
+            Vector3 targetPos = o.basePosition;
+            if (big && o.collider != null && tr.parent != null)
+            {
+                // Hacia la cámara, para que el grande quede por delante de los otros
+                Vector3 worldBase = tr.parent.TransformPoint(o.basePosition);
+                Vector3 towardsCamera = (cam.transform.position - worldBase).normalized * o.worldSize * enlargedLift;
+                targetPos = tr.parent.InverseTransformPoint(worldBase + towardsCamera);
+            }
+            tr.localScale = Vector3.Lerp(tr.localScale, targetScale, t);
+            tr.localPosition = Vector3.Lerp(tr.localPosition, targetPos, t);
+        }
+    }
+
+    // Guarda la posición y el tamaño de cada marcapáginas y le pone un collider para detectar el ratón
+    void PrepareOffer(int i)
+    {
+        ShopOffer o = offers[i];
+        if (o.view == null) return;
+        Transform tr = o.view.transform;
+        if (!o.hasBase)
+        {
+            o.baseScale = tr.localScale;
+            o.basePosition = tr.localPosition;
+            o.hasBase = true;
+        }
+        if (o.collider != null || !o.view.gameObject.activeInHierarchy) return;
+
+        Renderer[] renderers = o.view.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0) return;
+        Bounds world = renderers[0].bounds;
+        foreach (Renderer r in renderers) world.Encapsulate(r.bounds);
+        if (world.size == Vector3.zero) return;
+
+        // El collider se mide con el tamaño normal, aunque ahora esté más grande
+        Vector3 scaleNow = tr.localScale, posNow = tr.localPosition;
+        tr.localScale = o.baseScale;
+        tr.localPosition = o.basePosition;
+        world = renderers[0].bounds;
+        foreach (Renderer r in renderers) world.Encapsulate(r.bounds);
+
+        o.worldSize = world.size.magnitude;
+        o.collider = o.view.gameObject.AddComponent<BoxCollider>();
+        o.collider.center = tr.InverseTransformPoint(world.center);
+        Vector3 size = tr.InverseTransformVector(world.size);
+        o.collider.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+
+        tr.localScale = scaleNow;
+        tr.localPosition = posNow;
+    }
+
+    int BookmarkUnderMouse(Camera cam, Vector3 mouse)
+    {
+        Ray ray = cam.ScreenPointToRay(mouse);
+        int best = -1;
+        float bestDistance = float.MaxValue;
+        for (int i = 0; i < offers.Length; i++)
+        {
+            BoxCollider c = offers[i].collider;
+            if (c == null || !c.gameObject.activeInHierarchy) continue;
+            if (c.Raycast(ray, out RaycastHit hit, 1000f) && hit.distance < bestDistance)
+            {
+                best = i;
+                bestDistance = hit.distance;
+            }
+        }
+        return best;
+    }
+
+    bool IsOverSelectedBuyButton(Camera cam, Vector3 mouse)
+    {
+        if (selected < 0 || selected >= offers.Length) return false;
+        Button b = offers[selected].buyButton;
+        if (b == null || !b.gameObject.activeInHierarchy) return false;
+        return RectTransformUtility.RectangleContainsScreenPoint((RectTransform)b.transform, mouse, cam);
+    }
+
+    // Todos los marcapáginas vuelven a su sitio al momento
+    void ResetSelection()
+    {
+        hovered = selected = -1;
+        foreach (ShopOffer o in offers)
+        {
+            if (!o.hasBase || o.view == null) continue;
+            o.view.transform.localScale = o.baseScale;
+            o.view.transform.localPosition = o.basePosition;
+        }
     }
 
     void ShowCurrency(int total)
