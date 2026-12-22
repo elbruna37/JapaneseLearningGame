@@ -1,3 +1,4 @@
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -25,7 +26,7 @@ public class ShopPage : MonoBehaviour
         public Button buyButton;
 
         [System.NonSerialized] public Vector3 baseScale, basePosition;
-        [System.NonSerialized] public bool hasBase;
+        [System.NonSerialized] public bool hasBase, big;
         [System.NonSerialized] public BoxCollider collider;
         [System.NonSerialized] public float worldSize;   // diagonal del marcapáginas a tamaño normal
     }
@@ -55,8 +56,10 @@ public class ShopPage : MonoBehaviour
     [SerializeField] private float enlargedScale = 1.4f;
     [Tooltip("Cuánto se acerca a la cámara al crecer, en proporción a su altura, para quedar por encima de los otros")]
     [SerializeField] private float enlargedLift = 0.15f;
-    [Tooltip("Velocidad de la animación al crecer y al volver")]
-    [SerializeField] private float animationSpeed = 12f;
+    [Tooltip("Duración de la animación (DOTween) al crecer y al volver, en segundos")]
+    [SerializeField] private float animationDuration = 0.2f;
+    [SerializeField] private Ease growEase = Ease.OutBack;
+    [SerializeField] private Ease shrinkEase = Ease.OutQuad;
 
     int hovered = -1, selected = -1;
 
@@ -195,25 +198,32 @@ public class ShopPage : MonoBehaviour
             if (selected != previous) RefreshOffers();
         }
 
-        float t = 1f - Mathf.Exp(-animationSpeed * Time.deltaTime);
         for (int i = 0; i < offers.Length; i++)
+            SetBig(i, i == selected || i == hovered, cam);
+    }
+
+    // Anima con DOTween un marcapáginas a grande o a su tamaño normal, solo cuando cambia
+    void SetBig(int i, bool big, Camera cam)
+    {
+        ShopOffer o = offers[i];
+        if (!o.hasBase || o.view == null || o.big == big) return;
+        o.big = big;
+
+        Transform tr = o.view.transform;
+        Vector3 targetScale = big ? o.baseScale * enlargedScale : o.baseScale;
+        Vector3 targetPos = o.basePosition;
+        if (big && tr.parent != null)
         {
-            ShopOffer o = offers[i];
-            if (!o.hasBase || o.view == null) continue;
-            Transform tr = o.view.transform;
-            bool big = i == selected || i == hovered;
-            Vector3 targetScale = big ? o.baseScale * enlargedScale : o.baseScale;
-            Vector3 targetPos = o.basePosition;
-            if (big && o.collider != null && tr.parent != null)
-            {
-                // Hacia la cámara, para que el grande quede por delante de los otros
-                Vector3 worldBase = tr.parent.TransformPoint(o.basePosition);
-                Vector3 towardsCamera = (cam.transform.position - worldBase).normalized * o.worldSize * enlargedLift;
-                targetPos = tr.parent.InverseTransformPoint(worldBase + towardsCamera);
-            }
-            tr.localScale = Vector3.Lerp(tr.localScale, targetScale, t);
-            tr.localPosition = Vector3.Lerp(tr.localPosition, targetPos, t);
+            // Hacia la cámara, para que el grande quede por delante de los otros
+            Vector3 worldBase = tr.parent.TransformPoint(o.basePosition);
+            Vector3 towardsCamera = (cam.transform.position - worldBase).normalized * o.worldSize * enlargedLift;
+            targetPos = tr.parent.InverseTransformPoint(worldBase + towardsCamera);
         }
+
+        Ease ease = big ? growEase : shrinkEase;
+        tr.DOKill();
+        tr.DOScale(targetScale, animationDuration).SetEase(ease);
+        tr.DOLocalMove(targetPos, animationDuration).SetEase(ease);
     }
 
     // Guarda la posición y el tamaño de cada marcapáginas y le pone un collider para detectar el ratón
@@ -237,6 +247,8 @@ public class ShopPage : MonoBehaviour
         if (world.size == Vector3.zero) return;
 
         // El collider se mide con el tamaño normal, aunque ahora esté más grande
+        o.view.transform.DOKill();
+        o.big = false;
         Vector3 scaleNow = tr.localScale, posNow = tr.localPosition;
         tr.localScale = o.baseScale;
         tr.localPosition = o.basePosition;
@@ -286,6 +298,8 @@ public class ShopPage : MonoBehaviour
         foreach (ShopOffer o in offers)
         {
             if (!o.hasBase || o.view == null) continue;
+            o.big = false;
+            o.view.transform.DOKill();
             o.view.transform.localScale = o.baseScale;
             o.view.transform.localPosition = o.basePosition;
         }
