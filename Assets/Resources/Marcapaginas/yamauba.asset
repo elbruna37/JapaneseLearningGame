@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: yamauba
   m_EditorClassIdentifier: 
   id: yamauba
-  displayName: "Yamauba"
+  displayName: Yamauba
   rarity: 2
-  advantage: "Otorga una ventaja aleatoria."
-  disadvantage: "Un 60 % de las veces la desventaja es de un legendario."
+  advantage: Otorga una ventaja aleatoria.
+  disadvantage: Un 60 % de las veces la desventaja es de un legendario.
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: a2f7e6b3297a48ca838dfe873052ba80, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 7791058a540a4134f979cb9064af4bec, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: 7791058a540a4134f979cb9064af4bec, type: 2}

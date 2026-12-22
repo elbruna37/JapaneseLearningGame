@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: koban
   m_EditorClassIdentifier: 
   id: koban
-  displayName: "Kōban"
+  displayName: "K\u014Dban"
   rarity: 1
-  advantage: "Se vende por 3 yenes, y 1 más por cada acto superado con él."
-  disadvantage: "Ocupa un hueco sin hacer nada."
+  advantage: "Se vende por 3 yenes, y 1 m\xE1s por cada acto superado con \xE9l."
+  disadvantage: Ocupa un hueco sin hacer nada.
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: ac03ad74b3eb4ae4a56d6b9a32ddaa34, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}

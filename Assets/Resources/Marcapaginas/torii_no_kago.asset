@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: torii_no_kago
   m_EditorClassIdentifier: 
   id: torii_no_kago
-  displayName: "Torii no Kago"
+  displayName: Torii no Kago
   rarity: 3
-  advantage: "Te salva de un fallo, sin perder vida."
-  disadvantage: "No se pueden usar más marcapáginas."
+  advantage: Te salva de un fallo, sin perder vida.
+  disadvantage: "No se pueden usar m\xE1s marcap\xE1ginas."
   needsUnlock: 1
   priceOverride: -1
   icon: {fileID: 21300000, guid: a9c7372a5dc1460da21a604d75585346, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}

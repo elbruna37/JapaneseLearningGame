@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: chochin
   m_EditorClassIdentifier: 
   id: chochin
-  displayName: "Chōchin"
+  displayName: "Ch\u014Dchin"
   rarity: 0
-  advantage: "Ilumina una de las opciones correctas."
-  disadvantage: "La luz también se refleja en una incorrecta."
+  advantage: Ilumina una de las opciones correctas.
+  disadvantage: "La luz tambi\xE9n se refleja en una incorrecta."
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: 44e44c3e56da4ed48c596e0555dd7a3f, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
   borla: {fileID: 0}

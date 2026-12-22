@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: no_lo_tengo_claro
   m_EditorClassIdentifier: 
   id: no_lo_tengo_claro
-  displayName: "No lo tengo claro"
+  displayName: No lo tengo claro
   rarity: 0
-  advantage: "Quita la mitad de las opciones."
-  disadvantage: "Desde que lo usas, cada fallo del nivel resta el doble de vida."
+  advantage: Quita la mitad de las opciones.
+  disadvantage: Desde que lo usas, cada fallo del nivel resta el doble de vida.
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: c2d3b0041fe540cebb8b5c6f85a94330, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}

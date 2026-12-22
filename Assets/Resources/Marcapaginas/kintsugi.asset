@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: kintsugi
   m_EditorClassIdentifier: 
   id: kintsugi
-  displayName: "Kintsugi"
+  displayName: Kintsugi
   rarity: 2
-  advantage: "Al acabar el acto, 1 de vida por cada 3 aciertos."
-  disadvantage: "Ese acto no da yenes."
+  advantage: Al acabar el acto, 1 de vida por cada 3 aciertos.
+  disadvantage: Ese acto no da yenes.
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: 2c91922c7feb4e51b2b2783a3857b7e0, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 7791058a540a4134f979cb9064af4bec, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: 7791058a540a4134f979cb9064af4bec, type: 2}

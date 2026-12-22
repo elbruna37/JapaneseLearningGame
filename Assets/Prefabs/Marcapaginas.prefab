@@ -136,8 +136,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: '<b><size=+0.5><allcaps><color=black>DESVENTAJA</color></allcaps></size></b>
 
-    <lowercase>Texto
-    de la desventaja'
+    <lowercase>'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ae48d1fb313574f4c849f7f70433c4f6, type: 2}
   m_sharedMaterial: {fileID: -2537844516734888933, guid: ae48d1fb313574f4c849f7f70433c4f6, type: 2}
@@ -308,7 +307,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: bakeneko
+  m_text: Bakeneko
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a0fd3a733aa89df4586a0b04b7c614ce, type: 2}
   m_sharedMaterial: {fileID: -8441736281496649557, guid: a0fd3a733aa89df4586a0b04b7c614ce, type: 2}
@@ -481,8 +480,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: '<b><size=+0.5><allcaps><color=black>VENTAJA</color></allcaps></size></b>
 
-    <lowercase>Texto
-    de la ventaja'
+    <lowercase>Copia
+    un legendario que hayas usado en la partida.'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ae48d1fb313574f4c849f7f70433c4f6, type: 2}
   m_sharedMaterial: {fileID: -2537844516734888933, guid: ae48d1fb313574f4c849f7f70433c4f6, type: 2}
@@ -581,7 +580,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.03, y: 1.3, z: 0.000000028412407}
-  m_LocalScale: {x: 0.18683, y: 0.18683, z: 0.18683}
+  m_LocalScale: {x: 0.15625, y: 0.15625, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 7630465428502632960}
@@ -627,7 +626,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: d5c6bf6f48fc22a45b0e7690768f02af, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 849fe581f24344439b0e09a7c2539556, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -646,6 +645,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 485312697250447280, guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value: 
+      objectReference: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
     - target: {fileID: 919132149155446097, guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc, type: 3}
       propertyPath: m_Name
       value: Marcapaginas
@@ -688,15 +691,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b9b2fac5883a4ba0adbc761761902653, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  bookmark: {fileID: 0}
+  bookmark: {fileID: 11400000, guid: d52edf7d051d4a92b41e9d30e34d5ef4, type: 2}
   content: {fileID: 7630465428502632960}
   icon: {fileID: 3480126748415834468}
   iconSize: {x: 0.8, y: 1.1}
   nameText: {fileID: 3469761449683805710}
   advantageText: {fileID: 693987286421804635}
   disadvantageText: {fileID: 3681099642785881838}
-  advantageFormat: "<b><size=+0.5><allcaps><color=black>VENTAJA</color></allcaps></size></b>\n<lowercase>{0}"
-  disadvantageFormat: "<b><size=+0.5><allcaps><color=black>DESVENTAJA</color></allcaps></size></b>\n<lowercase>{0}"
+  advantageFormat: '<b><size=+0.5><allcaps><color=black>VENTAJA</color></allcaps></size></b>
+
+    <lowercase>{0}'
+  disadvantageFormat: '<b><size=+0.5><allcaps><color=black>DESVENTAJA</color></allcaps></size></b>
+
+    <lowercase>{0}'
   alignToFace: 1
   faceOffset: 0.01
   modelMaterials:

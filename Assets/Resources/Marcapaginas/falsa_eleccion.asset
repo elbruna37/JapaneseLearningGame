@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: falsa_eleccion
   m_EditorClassIdentifier: 
   id: falsa_eleccion
-  displayName: "Falsa Elección"
+  displayName: "Falsa Elecci\xF3n"
   rarity: 0
-  advantage: "Elige entre dos preguntas distintas."
-  disadvantage: "La descartada saldrá más adelante, sin poder usar marcapáginas."
+  advantage: Elige entre dos preguntas distintas.
+  disadvantage: "La descartada saldr\xE1 m\xE1s adelante, sin poder usar marcap\xE1ginas."
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: cc0987ab5816475c90a4e392e43de849, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
   borla: {fileID: 0}

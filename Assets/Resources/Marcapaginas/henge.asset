@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: henge
   m_EditorClassIdentifier: 
   id: henge
-  displayName: "Henge"
+  displayName: Henge
   rarity: 3
-  advantage: "Transforma el kana en romaji y el kanji en hiragana."
+  advantage: Transforma el kana en romaji y el kanji en hiragana.
   disadvantage: 
   needsUnlock: 1
   priceOverride: -1
   icon: {fileID: 21300000, guid: d38464683378473f8f4d1676e2bd7cef, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}

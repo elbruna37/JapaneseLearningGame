@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: favor_del_profe
   m_EditorClassIdentifier: 
   id: favor_del_profe
-  displayName: "Favor del Profe"
+  displayName: Favor del Profe
   rarity: 1
-  advantage: "Fallar resta menos vida."
-  disadvantage: "Aparecen el doble de opciones."
+  advantage: Fallar resta menos vida.
+  disadvantage: Aparecen el doble de opciones.
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: e4fa320ca70d49a8aac794c57f192699, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}

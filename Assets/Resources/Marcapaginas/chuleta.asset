@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: chuleta
   m_EditorClassIdentifier: 
   id: chuleta
-  displayName: "Chuleta"
+  displayName: Chuleta
   rarity: 0
-  advantage: "Mira una chuleta para encontrar la solución."
-  disadvantage: "Debes encontrar la chuleta correcta."
+  advantage: "Mira una chuleta para encontrar la soluci\xF3n."
+  disadvantage: Debes encontrar la chuleta correcta.
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: 3d81f0cb953947e7ae9e1fc5a134e4ab, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
   borla: {fileID: 0}

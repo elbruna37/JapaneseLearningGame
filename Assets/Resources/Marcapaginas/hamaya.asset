@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: hamaya
   m_EditorClassIdentifier: 
   id: hamaya
-  displayName: "Hamaya"
+  displayName: Hamaya
   rarity: 1
-  advantage: "El primer fallo de cada acto no quita vida."
-  disadvantage: "El segundo fallo del acto quita el doble."
+  advantage: El primer fallo de cada acto no quita vida.
+  disadvantage: El segundo fallo del acto quita el doble.
   needsUnlock: 0
   priceOverride: -1
   icon: {fileID: 21300000, guid: df8627f492574633946918a62aeb57de, type: 3}
-  borde: {fileID: 0}
+  borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
