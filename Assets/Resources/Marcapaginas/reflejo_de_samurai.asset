@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Si fallas una sola, pierdes toda la vida."
   needsUnlock: 1
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 06a833cbacaf4f06990e830fa87c1b53, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

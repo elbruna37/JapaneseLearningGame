@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Añade un temporizador de 20 segundos."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f9a499a4a7864a499bcc7b6e057d2b05, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

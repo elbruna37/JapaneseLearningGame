@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "La descartada saldrá más adelante, sin poder usar marcapáginas."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: cc0987ab5816475c90a4e392e43de849, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

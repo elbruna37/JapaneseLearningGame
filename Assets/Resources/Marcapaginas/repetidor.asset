@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Si la vuelves a fallar, pierdes la mitad de la vida."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: a4e00079887349e89cae8ebdebac4650, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

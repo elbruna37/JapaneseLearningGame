@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Ese acto no da yenes."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 2c91922c7feb4e51b2b2783a3857b7e0, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

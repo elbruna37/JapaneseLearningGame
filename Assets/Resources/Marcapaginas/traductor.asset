@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Un 20 % de las veces da la solución errónea."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 2c994660976e468185b8144f658ac2c2, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

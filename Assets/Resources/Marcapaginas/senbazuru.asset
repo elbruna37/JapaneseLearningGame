@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Ocupa un hueco sin hacer nada hasta entonces."
   needsUnlock: 1
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: d458d313b7c54f4cab7aced2324296bd, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

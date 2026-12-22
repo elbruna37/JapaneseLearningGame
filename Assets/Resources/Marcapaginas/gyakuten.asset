@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Las preguntas del acto tienen una opción más."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 93ba7fab3f9748849e712d8db7b4d6db, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

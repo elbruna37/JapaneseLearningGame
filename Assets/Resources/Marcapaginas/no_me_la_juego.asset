@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Usa la desventaja de uno de tus marcapáginas al azar."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 3f439f793404445b9ea8fd268ab6351b, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

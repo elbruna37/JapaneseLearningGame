@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Si las dos son incorrectas, pierdes el triple de vida."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f7b6e2e2b4034759b9eeb70d0c5bbf66, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

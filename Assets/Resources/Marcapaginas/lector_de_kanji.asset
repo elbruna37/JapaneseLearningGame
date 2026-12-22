@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: 
   needsUnlock: 1
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: f980792f6d444918985d56b8dbb525ef, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

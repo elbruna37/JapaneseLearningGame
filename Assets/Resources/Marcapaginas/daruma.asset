@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Pierdes todos tus yenes."
   needsUnlock: 1
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 4f5ff749b1d740eb93be7e3da218d318, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

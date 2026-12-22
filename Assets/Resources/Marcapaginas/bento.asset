@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "La ronda siguiente lleva temporizador."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: d486822e0c104ab2a5d68dc2a7ccd1fc, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

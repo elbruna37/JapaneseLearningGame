@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "La luz también se refleja en una incorrecta."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 44e44c3e56da4ed48c596e0555dd7a3f, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

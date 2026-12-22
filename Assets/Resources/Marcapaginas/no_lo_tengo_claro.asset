@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Desde que lo usas, cada fallo del nivel resta el doble de vida."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: c2d3b0041fe540cebb8b5c6f85a94330, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}

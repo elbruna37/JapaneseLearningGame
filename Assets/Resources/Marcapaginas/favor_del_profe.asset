@@ -19,7 +19,7 @@ MonoBehaviour:
   disadvantage: "Aparecen el doble de opciones."
   needsUnlock: 0
   priceOverride: -1
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: e4fa320ca70d49a8aac794c57f192699, type: 3}
   borde: {fileID: 0}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
