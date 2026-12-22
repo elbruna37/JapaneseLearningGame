@@ -137,7 +137,7 @@ MonoBehaviour:
   m_text: '<b><size=+0.5><allcaps><color=black>DESVENTAJA</color></allcaps></size></b>
 
     <lowercase>Texto
-    de la ventaja'
+    de la desventaja'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: ae48d1fb313574f4c849f7f70433c4f6, type: 2}
   m_sharedMaterial: {fileID: -2537844516734888933, guid: ae48d1fb313574f4c849f7f70433c4f6, type: 2}
@@ -693,15 +693,10 @@ MonoBehaviour:
   icon: {fileID: 3480126748415834468}
   iconSize: {x: 0.8, y: 1.1}
   nameText: {fileID: 3469761449683805710}
-  descriptionText: {fileID: 693987286421804635}
-  descriptionFormat: '<b>Ventaja</b>
-
-    {0}
-
-
-    <b>Desventaja</b>
-
-    {1}'
+  advantageText: {fileID: 693987286421804635}
+  disadvantageText: {fileID: 3681099642785881838}
+  advantageFormat: "<b><size=+0.5><allcaps><color=black>VENTAJA</color></allcaps></size></b>\n<lowercase>{0}"
+  disadvantageFormat: "<b><size=+0.5><allcaps><color=black>DESVENTAJA</color></allcaps></size></b>\n<lowercase>{0}"
   alignToFace: 1
   faceOffset: 0.01
   modelMaterials:

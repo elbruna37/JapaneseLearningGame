@@ -4,7 +4,7 @@ using UnityEngine;
 
 // Va en la raíz del prefab Assets/Prefabs/Marcapaginas.prefab (modelo Marcapaginas.fbx) y lo viste con un marcapáginas:
 // - Materiales: los huecos que el marcapáginas deja vacíos se quedan con el del modelo. La anilla no cambia nunca.
-// - Contenido: el objeto "Contenido" lleva el sprite y los textos (nombre, ventaja y desventaja). Se coloca solo
+// - Contenido: el objeto "Contenido" lleva el sprite y los textos (nombre, ventaja y desventaja, cada uno en su objeto). Se coloca solo
 //   encima del interior del anverso; dentro, la cara mide 1 de ancho y va de y = -2 (abajo) a y = 2 (anilla).
 //   Mueve, escala o cambia la fuente de los hijos de Contenido como quieras desde el prefab.
 // También funciona en el editor: al elegir un marcapáginas en el inspector se ve sin darle a Play.
@@ -20,8 +20,12 @@ public class BookmarkView : MonoBehaviour
     [Tooltip("El sprite se escala para caber entero en este tamaño (en unidades de Contenido)")]
     [SerializeField] Vector2 iconSize = new Vector2(0.8f, 1.1f);
     [SerializeField] TMP_Text nameText;
-    [SerializeField] TMP_Text descriptionText;
-    [SerializeField] string descriptionFormat = "<b>Ventaja</b>\n{0}\n\n<b>Desventaja</b>\n{1}";
+    [SerializeField] TMP_Text advantageText;
+    [SerializeField] TMP_Text disadvantageText;
+    [Tooltip("{0} es el texto de la ventaja")]
+    [SerializeField, TextArea(2, 4)] string advantageFormat = "<b><size=+0.5><allcaps><color=black>VENTAJA</color></allcaps></size></b>\n<lowercase>{0}";
+    [Tooltip("{0} es el texto de la desventaja")]
+    [SerializeField, TextArea(2, 4)] string disadvantageFormat = "<b><size=+0.5><allcaps><color=black>DESVENTAJA</color></allcaps></size></b>\n<lowercase>{0}";
     [Tooltip("Coloca Contenido sobre el interior del anverso. Desmárcalo para moverlo tú a mano")]
     [SerializeField] bool alignToFace = true;
     [Tooltip("Separación de Contenido por delante de la cara, en proporción a su ancho")]
@@ -112,7 +116,8 @@ public class BookmarkView : MonoBehaviour
         if (bookmark == null) return;   // sin marcapáginas se queda el texto de ejemplo del prefab
 
         if (nameText != null) nameText.text = bookmark.displayName;
-        if (descriptionText != null) descriptionText.text = string.Format(descriptionFormat, bookmark.advantage, bookmark.disadvantage);
+        if (advantageText != null) advantageText.text = string.Format(advantageFormat, bookmark.advantage);
+        if (disadvantageText != null) disadvantageText.text = string.Format(disadvantageFormat, bookmark.disadvantage);
         if (icon != null)
         {
             icon.sprite = bookmark.icon;
