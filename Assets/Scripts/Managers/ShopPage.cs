@@ -29,6 +29,7 @@ public class ShopPage : MonoBehaviour
         [System.NonSerialized] public bool hasBase, big;
         [System.NonSerialized] public BoxCollider collider;
         [System.NonSerialized] public float worldSize;   // diagonal del marcapáginas a tamaño normal
+        [System.NonSerialized] public float centerY, bottomY;   // centro y borde de abajo, en espacio local del marcapáginas
     }
 
     [Header("Selector (se esconde con la tienda abierta)")]
@@ -51,9 +52,17 @@ public class ShopPage : MonoBehaviour
     [SerializeField] private string cantAffordFormat = "{0} yenes";
     [SerializeField] private string fullText = "Sin hueco";
 
+    [Header("Tamaño de los marcapáginas")]
+    [Tooltip("Multiplica el tamaño que tienen en la escena")]
+    [SerializeField] private float shopScale = 1.35f;
+    [Tooltip("Los baja (negativo) o sube respecto a su sitio en la escena, en unidades del ShopHUD")]
+    [SerializeField] private float shopOffsetY = -0.15f;
+
     [Header("Interacción con los marcapáginas")]
-    [Tooltip("Cuánto crece un marcapáginas con el ratón encima o seleccionado")]
-    [SerializeField] private float enlargedScale = 1.4f;
+    [Tooltip("Cuánto crece un marcapáginas con el ratón encima o seleccionado (crece desde su centro)")]
+    [SerializeField] private float enlargedScale = 1.5f;
+    [Tooltip("Hueco entre el borde de abajo del marcapáginas seleccionado y su botón de compra, en unidades del ShopHUD")]
+    [SerializeField] private float buyButtonGap = 0.02f;
     [Tooltip("Cuánto se acerca a la cámara al crecer, en proporción a su altura, para quedar por encima de los otros")]
     [SerializeField] private float enlargedLift = 0.15f;
     [Tooltip("Duración de la animación (DOTween) al crecer y al volver, en segundos")]
@@ -92,6 +101,7 @@ public class ShopPage : MonoBehaviour
         SetOpen(true);
         RollOffersIfNewAct();
         RefreshOffers();
+        for (int i = 0; i < offers.Length; i++) PrepareOffer(i);   // tamaño de tienda desde el primer frame
     }
 
     public void CloseShop()
@@ -212,18 +222,34 @@ public class ShopPage : MonoBehaviour
         Transform tr = o.view.transform;
         Vector3 targetScale = big ? o.baseScale * enlargedScale : o.baseScale;
         Vector3 targetPos = o.basePosition;
+        // Crece desde su centro: baja lo que sube de más por tener el origen abajo
+        targetPos.y -= o.centerY * (targetScale.y - o.baseScale.y);
         if (big && tr.parent != null)
         {
             // Hacia la cámara, para que el grande quede por delante de los otros
             Vector3 worldBase = tr.parent.TransformPoint(o.basePosition);
             Vector3 towardsCamera = (cam.transform.position - worldBase).normalized * o.worldSize * enlargedLift;
-            targetPos = tr.parent.InverseTransformPoint(worldBase + towardsCamera);
+            Vector3 grown = tr.parent.TransformPoint(targetPos);
+            targetPos = tr.parent.InverseTransformPoint(grown + towardsCamera);
         }
+        if (big) PlaceBuyButton(o, targetPos, targetScale);
 
         Ease ease = big ? growEase : shrinkEase;
         tr.DOKill();
         tr.DOScale(targetScale, animationDuration).SetEase(ease);
         tr.DOLocalMove(targetPos, animationDuration).SetEase(ease);
+    }
+
+    // Pone el botón de compra justo debajo del marcapáginas ya crecido (el botón está en el mismo ShopHUD)
+    void PlaceBuyButton(ShopOffer o, Vector3 bookmarkPos, Vector3 bookmarkScale)
+    {
+        if (o.buyButton == null) return;
+        var rt = (RectTransform)o.buyButton.transform;
+        if (rt.parent != o.view.transform.parent) return;
+        float bottom = bookmarkPos.y + o.bottomY * bookmarkScale.y;
+        float y = bottom - buyButtonGap - rt.rect.height * (1f - rt.pivot.y) * rt.localScale.y;
+        rt.DOKill();
+        rt.DOLocalMoveY(y, animationDuration).SetEase(growEase);
     }
 
     // Guarda la posición y el tamaño de cada marcapáginas y le pone un collider para detectar el ratón
@@ -234,8 +260,10 @@ public class ShopPage : MonoBehaviour
         Transform tr = o.view.transform;
         if (!o.hasBase)
         {
-            o.baseScale = tr.localScale;
-            o.basePosition = tr.localPosition;
+            o.baseScale = tr.localScale * shopScale;
+            o.basePosition = tr.localPosition + Vector3.up * shopOffsetY;
+            tr.localScale = o.baseScale;
+            tr.localPosition = o.basePosition;
             o.hasBase = true;
         }
         if (o.collider != null || !o.view.gameObject.activeInHierarchy) return;
@@ -260,6 +288,8 @@ public class ShopPage : MonoBehaviour
         o.collider.center = tr.InverseTransformPoint(world.center);
         Vector3 size = tr.InverseTransformVector(world.size);
         o.collider.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+        o.centerY = o.collider.center.y;
+        o.bottomY = o.collider.center.y - o.collider.size.y * 0.5f;
 
         tr.localScale = scaleNow;
         tr.localPosition = posNow;
