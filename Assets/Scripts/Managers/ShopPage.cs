@@ -48,8 +48,8 @@ public class ShopPage : MonoBehaviour
 
     [Header("Ofertas")]
     [SerializeField] private ShopOffer[] offers;
-    [SerializeField] private string priceFormat = "Comprar: {0} yenes";
-    [SerializeField] private string cantAffordFormat = "{0} yenes";
+    [SerializeField] private string priceFormat = "{0} yen";
+    [SerializeField] private string cantAffordFormat = "{0} yen";
     [SerializeField] private string fullText = "Sin hueco";
 
     [Header("Tamaño de los marcapáginas")]
