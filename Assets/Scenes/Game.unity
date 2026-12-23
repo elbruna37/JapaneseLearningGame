@@ -3251,7 +3251,7 @@ MonoBehaviour:
   cantAffordFormat: '{0} yenes'
   fullText: Sin hueco
   shopScale: 1.15
-  shopOffsetY: -0.1
+  shopOffsetY: -0.05
   enlargedScale: 1.7
   buyButtonGap: 0.02
   enlargedLift: 0.15
