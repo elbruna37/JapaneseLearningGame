@@ -3239,23 +3239,25 @@ MonoBehaviour:
   backButton: {fileID: 573577903}
   offers:
   - view: {fileID: 1297723255}
-    nameText: {fileID: 0}
     priceText: {fileID: 1498160588}
     buyButton: {fileID: 1538478039}
-    descriptionText: {fileID: 0}
   - view: {fileID: 1601819140}
-    nameText: {fileID: 0}
     priceText: {fileID: 1347946715}
     buyButton: {fileID: 1094661949}
-    descriptionText: {fileID: 0}
   - view: {fileID: 1330055412}
-    nameText: {fileID: 0}
     priceText: {fileID: 1600939710}
     buyButton: {fileID: 1502365243}
-    descriptionText: {fileID: 0}
   priceFormat: 'Comprar: {0} yenes'
   cantAffordFormat: '{0} yenes'
   fullText: Sin hueco
+  shopScale: 1.15
+  shopOffsetY: -0.1
+  enlargedScale: 1.7
+  buyButtonGap: 0.02
+  enlargedLift: 0.15
+  animationDuration: 0.2
+  growEase: 27
+  shrinkEase: 6
 --- !u!1001 &219042906
 PrefabInstance:
   m_ObjectHideFlags: 0
