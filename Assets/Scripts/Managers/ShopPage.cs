@@ -254,13 +254,14 @@ public class ShopPage : MonoBehaviour
         Transform parent = rt.parent;
         if (parent == null) return;
 
-        // Borde de abajo del marcapáginas, pasado al espacio del ShopHUD (vale aunque el libro esté girado)
+        // Centro del borde de abajo del marcapáginas, pasado al espacio del ShopHUD (vale aunque el libro esté girado)
         BoxCollider c = o.collider;
         Vector3 bottomLocal = c.center - new Vector3(0f, c.size.y * 0.5f, 0f);
         Vector3 bottom = parent.InverseTransformPoint(o.view.transform.TransformPoint(bottomLocal));
 
         float halfHeight = rt.rect.height * (1f - rt.pivot.y);
         Vector3 pos = rt.localPosition;
+        pos.x = bottom.x + rt.rect.width * (rt.pivot.x - 0.5f);   // centrado bajo su marcapáginas
         pos.y = bottom.y - buyButtonGap - halfHeight;
         rt.localPosition = pos;
     }
@@ -287,8 +288,15 @@ public class ShopPage : MonoBehaviour
         Bounds local = new Bounds();
         foreach (Renderer r in o.view.GetComponentsInChildren<Renderer>())
         {
-            Mesh mesh = r is SkinnedMeshRenderer smr ? smr.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
-            if (mesh == null || r.GetComponent<TMP_Text>() != null) continue;
+            if (r.GetComponent<TMP_Text>() != null) continue;
+            Mesh mesh = null;
+            if (r is SkinnedMeshRenderer smr) mesh = smr.sharedMesh;
+            else
+            {
+                MeshFilter mf = r.GetComponent<MeshFilter>();   // el sprite no tiene: en Unity ?. no sirve aquí
+                if (mf != null) mesh = mf.sharedMesh;
+            }
+            if (mesh == null) continue;
             Bounds mb = mesh.bounds;
             for (int k = 0; k < 8; k++)
             {
