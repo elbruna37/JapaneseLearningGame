@@ -54,13 +54,13 @@ public class ShopPage : MonoBehaviour
 
     [Header("Tamaño de los marcapáginas")]
     [Tooltip("Multiplica el tamaño que tienen en la escena")]
-    [SerializeField] private float shopScale = 1.35f;
+    [SerializeField] private float shopScale = 1f;
     [Tooltip("Los baja (negativo) o sube respecto a su sitio en la escena, en unidades del ShopHUD")]
-    [SerializeField] private float shopOffsetY = -0.15f;
+    [SerializeField] private float shopOffsetY = 0f;
 
     [Header("Interacción con los marcapáginas")]
     [Tooltip("Cuánto crece un marcapáginas con el ratón encima o seleccionado (crece desde su centro)")]
-    [SerializeField] private float enlargedScale = 1.5f;
+    [SerializeField] private float enlargedScale = 1.6f;
     [Tooltip("Hueco entre el borde de abajo del marcapáginas seleccionado y su botón de compra, en unidades del ShopHUD")]
     [SerializeField] private float buyButtonGap = 0.02f;
     [Tooltip("Cuánto se acerca a la cámara al crecer, en proporción a su altura, para quedar por encima de los otros")]
