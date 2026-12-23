@@ -254,9 +254,10 @@ public class ShopPage : MonoBehaviour
         Transform parent = rt.parent;
         if (parent == null) return;
 
-        // Centro del borde de abajo del marcapáginas, pasado al espacio del ShopHUD (vale aunque el libro esté girado)
+        // Borde de abajo del marcapáginas, bajo el centro del cuerpo, pasado al espacio del ShopHUD (vale aunque el libro esté girado)
         BoxCollider c = o.collider;
-        Vector3 bottomLocal = c.center - new Vector3(0f, c.size.y * 0.5f, 0f);
+        // x = 0 es el centro del cuerpo en el modelo (la caja entera se va a un lado por la borla)
+        Vector3 bottomLocal = new Vector3(0f, c.center.y - c.size.y * 0.5f, c.center.z);
         Vector3 bottom = parent.InverseTransformPoint(o.view.transform.TransformPoint(bottomLocal));
 
         float halfHeight = rt.rect.height * (1f - rt.pivot.y);
