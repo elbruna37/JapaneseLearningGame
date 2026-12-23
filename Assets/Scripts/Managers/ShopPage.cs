@@ -212,6 +212,12 @@ public class ShopPage : MonoBehaviour
             SetBig(i, i == selected || i == hovered, cam);
     }
 
+    void LateUpdate()
+    {
+        if (selected >= 0 && selected < offers.Length && rightPanel.activeInHierarchy)
+            FollowWithBuyButton(offers[selected]);
+    }
+
     // Anima con DOTween un marcapáginas a grande o a su tamaño normal, solo cuando cambia
     void SetBig(int i, bool big, Camera cam)
     {
@@ -232,7 +238,6 @@ public class ShopPage : MonoBehaviour
             Vector3 grown = tr.parent.TransformPoint(targetPos);
             targetPos = tr.parent.InverseTransformPoint(grown + towardsCamera);
         }
-        if (big) PlaceBuyButton(o, targetPos, targetScale);
 
         Ease ease = big ? growEase : shrinkEase;
         tr.DOKill();
@@ -240,16 +245,24 @@ public class ShopPage : MonoBehaviour
         tr.DOLocalMove(targetPos, animationDuration).SetEase(ease);
     }
 
-    // Pone el botón de compra justo debajo del marcapáginas ya crecido (el botón está en el mismo ShopHUD)
-    void PlaceBuyButton(ShopOffer o, Vector3 bookmarkPos, Vector3 bookmarkScale)
+    // El botón de compra del seleccionado va pegado al borde de abajo del marcapáginas, también mientras crece
+    // o vuelve (sigue a la animación de DOTween). El botón tiene que estar en el mismo ShopHUD que el marcapáginas.
+    void FollowWithBuyButton(ShopOffer o)
     {
-        if (o.buyButton == null) return;
+        if (o.buyButton == null || o.collider == null || !o.buyButton.gameObject.activeSelf) return;
         var rt = (RectTransform)o.buyButton.transform;
-        if (rt.parent != o.view.transform.parent) return;
-        float bottom = bookmarkPos.y + o.bottomY * bookmarkScale.y;
-        float y = bottom - buyButtonGap - rt.rect.height * (1f - rt.pivot.y) * rt.localScale.y;
-        rt.DOKill();
-        rt.DOLocalMoveY(y, animationDuration).SetEase(growEase);
+        Transform parent = rt.parent;
+        if (parent == null) return;
+
+        // Borde de abajo del marcapáginas, pasado al espacio del ShopHUD (vale aunque el libro esté girado)
+        BoxCollider c = o.collider;
+        Vector3 bottomLocal = c.center - new Vector3(0f, c.size.y * 0.5f, 0f);
+        Vector3 bottom = parent.InverseTransformPoint(o.view.transform.TransformPoint(bottomLocal));
+
+        float halfHeight = rt.rect.height * (1f - rt.pivot.y);
+        Vector3 pos = rt.localPosition;
+        pos.y = bottom.y - buyButtonGap - halfHeight;
+        rt.localPosition = pos;
     }
 
     // Guarda la posición y el tamaño de cada marcapáginas y le pone un collider para detectar el ratón
@@ -268,28 +281,37 @@ public class ShopPage : MonoBehaviour
         }
         if (o.collider != null || !o.view.gameObject.activeInHierarchy) return;
 
-        Renderer[] renderers = o.view.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return;
-        Bounds world = renderers[0].bounds;
-        foreach (Renderer r in renderers) world.Encapsulate(r.bounds);
-        if (world.size == Vector3.zero) return;
+        // Caja del modelo en el espacio local del marcapáginas, a partir de sus mallas
+        // (no de los bounds del mundo, que se agrandan si el libro está inclinado)
+        bool any = false;
+        Bounds local = new Bounds();
+        foreach (Renderer r in o.view.GetComponentsInChildren<Renderer>())
+        {
+            Mesh mesh = r is SkinnedMeshRenderer smr ? smr.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
+            if (mesh == null || r.GetComponent<TMP_Text>() != null) continue;
+            Bounds mb = mesh.bounds;
+            for (int k = 0; k < 8; k++)
+            {
+                Vector3 corner = mb.center + Vector3.Scale(mb.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1));
+                Vector3 p = tr.InverseTransformPoint(r.transform.TransformPoint(corner));
+                if (!any) { local = new Bounds(p, Vector3.zero); any = true; }
+                else local.Encapsulate(p);
+            }
+        }
+        if (!any || local.size == Vector3.zero) return;
 
-        // El collider se mide con el tamaño normal, aunque ahora esté más grande
         o.view.transform.DOKill();
         o.big = false;
         Vector3 scaleNow = tr.localScale, posNow = tr.localPosition;
         tr.localScale = o.baseScale;
         tr.localPosition = o.basePosition;
-        world = renderers[0].bounds;
-        foreach (Renderer r in renderers) world.Encapsulate(r.bounds);
 
-        o.worldSize = world.size.magnitude;
         o.collider = o.view.gameObject.AddComponent<BoxCollider>();
-        o.collider.center = tr.InverseTransformPoint(world.center);
-        Vector3 size = tr.InverseTransformVector(world.size);
-        o.collider.size = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
-        o.centerY = o.collider.center.y;
-        o.bottomY = o.collider.center.y - o.collider.size.y * 0.5f;
+        o.collider.center = local.center;
+        o.collider.size = local.size;
+        o.worldSize = tr.TransformVector(local.size).magnitude;
+        o.centerY = local.center.y;
+        o.bottomY = local.min.y;
 
         tr.localScale = scaleNow;
         tr.localPosition = posNow;
