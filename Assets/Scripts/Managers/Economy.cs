@@ -52,7 +52,7 @@ public static class Economy
             reward += settings.perfectActBonus;
             reason += " y sin fallos";
         }
-        Earn(run, reward, reason);
+        Earn(run, BookmarkPlay.ActReward(reward), reason);
     }
 
     // Se llama al vencer a un jefe
@@ -64,6 +64,7 @@ public static class Economy
     public static void Earn(RunState run, int amount, string reason)
     {
         if (amount <= 0) return;
+        if (run.bookmarks.Contains("kappa")) amount *= 2;   // Kappa: todo lo que da yenes da el doble
         run.currency += amount;
         Debug.Log("+" + amount + " yen (" + reason + "). Total: " + run.currency);
         CurrencyChanged?.Invoke(run.currency, amount);
@@ -73,6 +74,14 @@ public static class Economy
     public static void NotifyReset(RunState run)
     {
         CurrencyChanged?.Invoke(run.currency, 0);
+    }
+
+    public static void LoseAll(RunState run)
+    {
+        int lost = run.currency;
+        if (lost <= 0) return;
+        run.currency = 0;
+        CurrencyChanged?.Invoke(0, -lost);
     }
 
     public static bool CanAfford(RunState run, int price) => run.currency >= price;

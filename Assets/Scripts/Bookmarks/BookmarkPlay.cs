@@ -1,0 +1,254 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+// Reglas de los marcapáginas durante la partida. Los niveles avisan aquí de cada ronda, acierto y fallo, y GameManager
+// del final del acto; lo que hace cada marcapáginas está en BookmarkEffects.
+//
+// - Activos: se usan con el botón "Usar" al sacarlos del libro, una sola vez, y se gastan.
+// - Pasivos: actúan solos mientras se llevan. Daruma, Torii no Kago y Senbazuru se gastan al hacer su efecto.
+public static class BookmarkPlay
+{
+    // Nivel que se está jugando (null en el selector y en la tienda)
+    public static IBookmarkLevel Level { get; private set; }
+
+    static RunState Run => GameManager.Instance.run;
+    public static BookmarkState State => Run.bookmarkState;
+    public static BookmarkState.RoundRules Round => State.round;
+
+    // Hay una elección en pantalla: el nivel espera
+    public static bool Busy => BookmarkUI.Instance != null && BookmarkUI.Instance.IsPopupOpen;
+
+    public static bool Owns(string id) => Run.bookmarks.Contains(id);
+
+    public static void EnterLevel(IBookmarkLevel level) => Level = level;
+    public static void LeaveLevel(IBookmarkLevel level) { if (Level == level) Level = null; }
+
+    public static void Say(string text)
+    {
+        Debug.Log("Marcapáginas: " + text);
+        if (BookmarkUI.Instance != null) BookmarkUI.Instance.ShowMessage(text);
+    }
+
+    // ---------- Usar ----------
+
+    public static bool CanUse(string id, out string why)
+    {
+        BookmarkEffect effect = BookmarkEffects.Get(id);
+        why = "";
+        if (effect == null || !effect.IsActive) { why = "Actúa solo"; return false; }
+        if (!Owns(id)) return false;
+        if (Busy || GameManager.Instance.isGameOver) { why = "Ahora no"; return false; }
+        if (!effect.WorksOutsideLevel && Level == null) { why = "Solo en un nivel"; return false; }
+        if (Level != null && !Level.Ready) { why = "Espera a la pregunta"; return false; }
+        if (Level != null && (State.blocked || Round.blocked || Level.QuestionBlocked) && !effect.IgnoresBlock) { why = "Marcapáginas bloqueados"; return false; }
+        return effect.CanUse(Level, out why);
+    }
+
+    public static bool Use(string id)
+    {
+        if (!CanUse(id, out string why))
+        {
+            if (why != "") Say(why);
+            return false;
+        }
+
+        BookmarkEffect effect = BookmarkEffects.Get(id);
+        if (effect.NeedsQuestion) Level.PrepareQuestion();
+        Consume(id);
+        effect.Activate(Level, 1);
+        if (effect.CanBeRepeated) State.lastUsed = id;
+        return true;
+    }
+
+    public static void Consume(string id)
+    {
+        if (BookmarkInventory.Instance == null || !BookmarkInventory.Instance.Remove(id))
+            Run.bookmarks.Remove(id);
+    }
+
+    public static void Give(BookmarkDefinition b)
+    {
+        if (b == null || Owns(b.id)) return;
+        Run.bookmarks.Add(b.id);
+        if (BookmarkInventory.Instance != null) BookmarkInventory.Instance.AddFromScreen(b);
+    }
+
+    // Legendario terminado al azar que no se lleve ya. Senbazuru no cuenta: daría otro legendario con solo esperar
+    public static BookmarkDefinition RandomLegendary()
+    {
+        List<BookmarkDefinition> pool = BookmarkCatalog.All
+            .Where(b => b.rarity == BookmarkRarity.Legendary && b.IsFinished && b.id != "senbazuru" && !Owns(b.id)).ToList();
+        return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : null;
+    }
+
+    // ---------- Rondas ----------
+
+    // Empieza una ronda: junta las reglas del acto con las que esperaban a la ronda siguiente
+    public static void BeginRound()
+    {
+        BookmarkState s = State;
+        var r = new BookmarkState.RoundRules
+        {
+            extraOptions = s.extraOptionsAct + s.nextExtraOptions,
+            optionMultiplier = (Owns("favor_del_profe") ? 2 : 1) << s.nextDoubleOptions,
+            shortTimer = s.shortTimerRounds > 0,
+            longTimer = s.longTimerRounds > 0 ? BookmarkEffects.RushSeconds : 0f,
+            blocked = s.nextBlocked,
+            blockIfMissed = s.nextBlockIfMissed
+        };
+        s.nextExtraOptions = s.nextDoubleOptions = 0;
+        s.nextBlocked = s.nextBlockIfMissed = false;
+        s.shortTimerRounds = Mathf.Max(0, s.shortTimerRounds - 1);
+        s.longTimerRounds = Mathf.Max(0, s.longTimerRounds - 1);
+        if (s.rushRounds > 0) s.rushStarted = true;
+        s.round = r;
+    }
+
+    // Segundos de temporizador de esta ronda (0 = sin temporizador). 'normal' es el del nivel
+    public static float TimerSeconds(float normal, bool levelWantsTimer)
+    {
+        float seconds = levelWantsTimer || Round.shortTimer ? normal : 0f;
+        if (Round.longTimer > 0f) seconds = seconds > 0f ? Mathf.Min(seconds, Round.longTimer) : Round.longTimer;
+        return seconds;
+    }
+
+    public static void Hit()
+    {
+        BookmarkState s = State;
+        s.hits++;
+        s.streak++;
+
+        if (Owns("hachimaki") && s.streak % 5 == 0 && Heal(1) > 0)
+            Say("Hachimaki: 5 seguidas, +1 de vida");
+
+        if (s.rushRounds > 0 && s.rushStarted && --s.rushRounds == 0)
+        {
+            s.rushStarted = false;
+            s.doubleYen++;
+            Say("Instinto Rápido: doble de yenes al acabar el nivel");
+        }
+
+        if (Owns("senbazuru") && ++s.craneHits % 10 == 0)
+        {
+            int cranes = s.craneHits / 10;
+            BookmarkDefinition gift = cranes >= 3 ? RandomLegendary() : null;
+            if (gift != null)
+            {
+                s.craneHits = 0;
+                Consume("senbazuru");
+                Give(gift);
+                Say("Senbazuru: 3 grullas. Consigues " + gift.displayName);
+            }
+            else if (cranes <= 3) Say("Senbazuru: grulla " + cranes + " de 3");
+        }
+    }
+
+    // Un fallo. 'damage' es la vida que quita el nivel. Devuelve false si un marcapáginas lo ha perdonado del todo
+    public static bool Miss(int damage, bool bothWrong = false)
+    {
+        GameManager gm = GameManager.Instance;
+        BookmarkState s = State;
+        BookmarkState.RoundRules r = s.round;
+        int before = gm.life;
+
+        // 1) Lo que se perdería
+        int multiplier = (1 << s.doubleDamageAct) << s.missDouble;
+        for (int i = 0; i < s.missTriple + (bothWrong ? r.tripleIfBothWrong : 0); i++) multiplier *= 3;
+        bool hamaya = Owns("hamaya");
+        bool forgiven = hamaya && Run.mistakesThisAct == 0;
+        if (hamaya && Run.mistakesThisAct == 1) multiplier *= 2;
+
+        int loss = (damage + s.extraDamageAct + (Owns("hachimaki") ? 1 : 0)) * multiplier;
+        float half = s.halfLife;
+        if (Owns("favor_del_profe") && !forgiven)
+        {
+            half += loss * 0.5f;
+            loss = Mathf.FloorToInt(half);
+            half -= loss;
+        }
+        int halves = r.halveIfMissed + s.missHalve + (Owns("kappa") ? 1 : 0);
+        loss = Mathf.Max(loss, before - (before >> halves));
+        if (s.samuraiCurse) loss = before;
+        if (forgiven) loss = 0;
+
+        // 2) Torii: solo se gasta si se iba a perder vida
+        if (loss > 0 && Owns("torii_no_kago"))
+        {
+            Consume("torii_no_kago");
+            s.blocked = true;
+            Say("Torii no Kago te salva del fallo. Sin marcapáginas hasta acabar el nivel");
+            return false;
+        }
+
+        // 3) El fallo cuenta
+        gm.RegisterMistake();
+        s.streak = 0;
+        s.missDouble = s.missTriple = s.missHalve = 0;
+        s.halfLife = half;
+        s.samurai = s.samuraiCurse = false;
+        if (s.rushRounds > 0 && s.rushStarted)
+        {
+            s.rushRounds = 0;
+            s.rushStarted = false;
+            Say("Instinto Rápido: has fallado, sin doble de yenes");
+        }
+        if (r.blockIfMissed)
+        {
+            s.blocked = true;
+            Say("Ryū no Iki: sin marcapáginas hasta acabar el nivel");
+        }
+        if (forgiven) Say("Hamaya: el primer fallo no quita vida");
+
+        gm.life = Mathf.Max(0, before - loss);
+
+        if (gm.life <= 0 && Owns("daruma"))
+        {
+            Consume("daruma");
+            gm.life = 3;
+            Economy.LoseAll(Run);
+            Say("Daruma: vuelves con 3 de vida, sin yenes");
+        }
+
+        HUDManager.Instance.UpdateLifeDisplay();
+        return true;
+    }
+
+    // Recupera vida sin pasar del máximo. Devuelve cuánta
+    public static int Heal(int amount)
+    {
+        GameManager gm = GameManager.Instance;
+        int healed = Mathf.Clamp(amount, 0, Mathf.Max(0, GameManager.MaxLife - gm.life));
+        gm.life += healed;
+        if (HUDManager.Instance != null) HUDManager.Instance.UpdateLifeDisplay();
+        return healed;
+    }
+
+    // ---------- Final del acto ----------
+
+    // Antes de pagar los yenes del acto
+    public static void ActCompleted()
+    {
+        BookmarkState s = State;
+        if (s.lifePerHits > 0)
+            Say("Kintsugi: " + s.hits + " aciertos, +" + Heal(s.hits / 3 * s.lifePerHits) + " de vida");
+        if (s.samurai)
+        {
+            Heal(GameManager.MaxLife);
+            Say("Reflejo de Samurái: sin fallos, vida al máximo");
+        }
+        if (Owns("koban")) s.kobanActs++;
+    }
+
+    // Yenes que se pagan de verdad al acabar el acto
+    public static int ActReward(int amount)
+    {
+        BookmarkState s = State;
+        if (s.noYen) return 0;
+        amount <<= s.doubleYen;
+        s.doubleYen = 0;
+        return amount;
+    }
+
+    public static void ClearAct() => State.ClearAct();
+}

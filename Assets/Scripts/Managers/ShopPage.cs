@@ -52,6 +52,8 @@ public class ShopPage : MonoBehaviour
     [SerializeField] private string priceFormat = "{0} yen";
     [SerializeField] private string cantAffordFormat = "{0} yen";
     [SerializeField] private string fullText = "Sin hueco";
+    [Tooltip("Cuando Sobrado no deja conseguir más marcapáginas en este nivel")]
+    [SerializeField] private string blockedText = "Bloqueado";
 
     [Header("Tamaño de los marcapáginas")]
     [Tooltip("Multiplica el tamaño que tienen en la escena")]
@@ -144,7 +146,8 @@ public class ShopPage : MonoBehaviour
     {
         RunState run = GameManager.Instance.run;
         EconomySettings settings = GameManager.Instance.economy;
-        bool full = run.bookmarks.Count >= settings.maxBookmarks;
+        bool blocked = run.bookmarkState.noNewBookmarks;
+        bool full = blocked || run.bookmarks.Count >= settings.maxBookmarks;
 
         for (int i = 0; i < offers.Length; i++)
         {
@@ -164,7 +167,7 @@ public class ShopPage : MonoBehaviour
                 bool canAfford = Economy.CanAfford(run, price);
                 slot.buyButton.interactable = canAfford && !full;
                 if (slot.priceText != null)
-                    slot.priceText.text = full ? fullText : string.Format(canAfford ? priceFormat : cantAffordFormat, price);
+                    slot.priceText.text = full ? (blocked ? blockedText : fullText) : string.Format(canAfford ? priceFormat : cantAffordFormat, price);
             }
         }
     }
@@ -175,7 +178,7 @@ public class ShopPage : MonoBehaviour
         EconomySettings settings = GameManager.Instance.economy;
         if (slot >= run.shopOffers.Count) return;
         BookmarkDefinition b = BookmarkCatalog.Get(run.shopOffers[slot]);
-        if (b == null || run.bookmarks.Count >= settings.maxBookmarks) return;
+        if (b == null || run.bookmarks.Count >= settings.maxBookmarks || run.bookmarkState.noNewBookmarks) return;
 
         // Desde dónde sale volando: se guarda antes de gastar, porque al refrescar se esconde el de la tienda
         Transform source = offers[slot].view != null ? offers[slot].view.transform : transform;

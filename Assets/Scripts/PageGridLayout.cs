@@ -46,6 +46,7 @@ public class PageGridLayout : MonoBehaviour
     // Tamaño de letra original de cada texto: los niveles lo multiplican para resaltar y eso no debe deshacerse al encajar
     private readonly Dictionary<TMP_Text, float> baseFontSize = new Dictionary<TMP_Text, float>();
     private readonly Dictionary<TMP_Text, string> fittedText = new Dictionary<TMP_Text, string>();
+    private readonly Dictionary<TMP_Text, float> fittedWidth = new Dictionary<TMP_Text, float>();
 
     // Columnas usadas según cuántos botones hay visibles en la fila (5 columnas): repartidos y centrados
     static readonly int[][] ColumnsFor =
@@ -117,18 +118,27 @@ public class PageGridLayout : MonoBehaviour
             }
 
             int[] cols = shown.Count <= 5 && columns == 5 ? ColumnsFor[shown.Count] : null;
-            for (int i = 0; i < shown.Count; i++)
-                PlaceButton(shown[i], cols != null ? cols[i] : Mathf.Min(i, columns - 1), rowCenter, cellW, cellH);
+            if (shown.Count > columns)
+            {
+                // Más opciones que columnas (marcapáginas): a partes iguales por todo el ancho, sin seguir las casillas
+                float slot = (gridRight - gridLeft) / shown.Count;
+                for (int i = 0; i < shown.Count; i++)
+                    PlaceButton(shown[i], gridLeft + (i + 0.5f) * slot, rowCenter, Mathf.Min(cellW, slot * PageWidth), cellH);
+            }
+            else
+                for (int i = 0; i < shown.Count; i++)
+                    PlaceButton(shown[i], ColumnCenter(cols != null ? cols[i] : i), rowCenter, cellW, cellH);
 
             // Los escondidos también se dejan en una casilla, por si se activan antes del siguiente LateUpdate
             for (int i = 0; i < hidden.Count; i++)
-                PlaceButton(hidden[i], Mathf.Min(shown.Count + i, columns - 1), rowCenter, cellW, cellH);
+                PlaceButton(hidden[i], ColumnCenter(Mathf.Min(shown.Count + i, columns - 1)), rowCenter, cellW, cellH);
         }
     }
 
-    void PlaceButton(RectTransform button, int column, float rowCenter, float cellW, float cellH)
+    float ColumnCenter(int column) => columnLeft[column] + columnWidth / 2f;
+
+    void PlaceButton(RectTransform button, float colCenter, float rowCenter, float cellW, float cellH)
     {
-        float colCenter = columnLeft[column] + columnWidth / 2f;
         SetRect(button, CanvasToLocal(button.parent, PagePoint(colCenter, rowCenter)), new Vector2(cellW, cellH));
 
         TMP_Text text = button.GetComponentInChildren<TMP_Text>(true);
@@ -174,7 +184,7 @@ public class PageGridLayout : MonoBehaviour
 
         string content = text.text;
         if (string.IsNullOrEmpty(content) || baseSize <= 0f || text.fontSize <= 0f) return;
-        if (fittedText.TryGetValue(text, out string last) && last == content) return;
+        if (fittedText.TryGetValue(text, out string last) && last == content && fittedWidth[text] == cellW) return;
 
         // Caja de las letras de verdad (no la de la línea, que en IndieFlower es casi el triple de alta que una 'a'),
         // contando también las que aún no se ven porque se están escribiendo
@@ -219,11 +229,15 @@ public class PageGridLayout : MonoBehaviour
         Vector2 center = new Vector2(minX + maxX, minY + maxY) * 0.5f * toBase;
         if (size.x <= 0f || size.y <= 0f) return;
 
+        // Casillas estrechas (más opciones que columnas): todas las letras del mismo tamaño, como un romaji de dos letras
+        if (cellW < columnWidth * PageWidth * 0.99f) size.x = Mathf.Max(size.x, baseSize);
+
         float scale = Mathf.Min(cellW * fillWidth / size.x, cellH * fillH / size.y);
         rt.localScale = new Vector3(scale, scale, 1f);
         // Centrar las letras (no la línea) en la casilla
         rt.anchoredPosition = -center * scale;
         fittedText[text] = content;
+        fittedWidth[text] = cellW;
     }
 
     static bool IsLatin(string s)

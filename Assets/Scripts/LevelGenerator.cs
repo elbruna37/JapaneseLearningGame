@@ -5,13 +5,14 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
+using DG.Tweening;
 using TMPro;
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.UI;
 
 
-public class LevelGenerator : MonoBehaviour
+public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 {
 
     XElement xmlDoc;
@@ -128,6 +129,9 @@ public class LevelGenerator : MonoBehaviour
         CacheRows();
         ClearAllRows();
     }
+
+    void OnEnable() => BookmarkPlay.EnterLevel(this);
+    void OnDisable() => BookmarkPlay.LeaveLevel(this);
 
     void Update()
     {
@@ -266,12 +270,39 @@ public class LevelGenerator : MonoBehaviour
         // Opciones, grupo de kana y modificador de esta pregunta según el acto
         int act = GameManager.Instance.run.act;
         ResetHistoryIfActChanged(act);
-        optionCount = GetOptionCountForAct(act);
-        currentModifier = GetModifierForAct(act);
+
+        // Si un marcapáginas ha cambiado la pregunta, la ronda es la misma y conserva sus reglas
+        bool newRound = !replacingQuestion;
+        replacingQuestion = false;
+        if (newRound)
+        {
+            BookmarkPlay.BeginRound();
+            easyQuestion = false;
+            twoAnswers = false;
+            currentModifier = GetModifierForAct(act);
+            if (postponedKana >= 0 && GameManager.Instance.run.round >= postponedRound)
+            {
+                forcedKana = postponedKana;
+                postponedKana = -1;
+                BookmarkPlay.Round.blocked |= postponedBlocked;
+            }
+        }
+        if (easyQuestion) currentModifier = QuestionModifier.None;
+
+        BookmarkState.RoundRules rules = BookmarkPlay.Round;
+        optionCount = ((easyQuestion ? 3 : GetOptionCountForAct(act)) + rules.extraOptions) * rules.optionMultiplier;
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
-        kanaRandom = PickKana(act, out currentPool);
+        if (forcedKana >= 0)
+        {
+            kanaRandom = forcedKana;
+            forcedKana = -1;
+            excludedKana = -1;
+            pendingFailed.Remove(kanaRandom);
+            currentPool = easyQuestion ? KanaForAct(1) : act == 2 && GroupOf(kanaRandom) != VowelGroup ? ConsonantRows[GroupOf(kanaRandom)] : KanaForAct(act);
+        }
+        else kanaRandom = PickKana(act, out currentPool);
         correctIndex = kanaRandom;
 
         secondLastKana = lastKana;
@@ -384,23 +415,23 @@ public class LevelGenerator : MonoBehaviour
 
         SetAnswersInteractable(true);
 
-        if (currentModifier == QuestionModifier.Timer && timerRoutine == null)
-            timerRoutine = StartCoroutine(TimerCountdown());
+        float seconds = BookmarkPlay.TimerSeconds(timerSeconds, currentModifier == QuestionModifier.Timer);
+        if (seconds > 0f && timerRoutine == null)
+            timerRoutine = StartCoroutine(TimerCountdown(seconds));
     }
 
     // =========================
     // TEMPORIZADOR
     // =========================
 
-    IEnumerator TimerCountdown()
+    IEnumerator TimerCountdown(float remaining)
     {
-        float remaining = timerSeconds;
         if (timerText != null) timerText.gameObject.SetActive(true);
 
         while (remaining > 0f && !hasAnswered)
         {
             if (timerText != null) timerText.text = Mathf.CeilToInt(remaining).ToString();
-            remaining -= Time.deltaTime;
+            if (!BookmarkPlay.Busy) remaining -= Time.deltaTime;   // en pausa mientras se elige algo de un marcapáginas
             yield return null;
         }
 
@@ -429,28 +460,10 @@ public class LevelGenerator : MonoBehaviour
     void OnTimeOut()
     {
         if (hasAnswered) return;
-        hasAnswered = true;
         timerRoutine = null;
 
         Debug.Log("Tiempo agotado. Correcta: " + correctAnswer);
-        RegisterResult(false, null);
-
-        GameManager.Instance.RegisterMistake();
-        GameManager.Instance.life--;
-        HUDManager.Instance.UpdateLifeDisplay();
-
-        for (int i = 0; i < currentOptions.Count; i++)
-        {
-            TextMeshProUGUI tmp = CurrentRow.GetChild(i).GetComponentInChildren<TextMeshProUGUI>();
-            if (tmp.text == correctAnswer)
-            {
-                tmp.color = Color.gray;
-                tmp.fontStyle = FontStyles.Bold;
-                tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
-            }
-        }
-
-        StartCoroutine(ProceedToNextQuestion());
+        ResolveQuestion();
     }
 
     // Rellena un trazo en strokeDrawTime segundos (por tiempo, no por frames)
@@ -632,6 +645,7 @@ public class LevelGenerator : MonoBehaviour
             TextMeshProUGUI tmp = button.GetComponentInChildren<TextMeshProUGUI>(true);
             if (tmp != null)
             {
+                tmp.DOKill();
                 tmp.text = "";
                 tmp.color = Color.black;
                 tmp.fontStyle = FontStyles.Normal;
@@ -648,8 +662,30 @@ public class LevelGenerator : MonoBehaviour
 
     void ClearAllRows()
     {
+        // Los botones añadidos por marcapáginas no se quedan: Parejas usa estas mismas filas
+        foreach (GameObject extra in extraButtons)
+        {
+            if (extra == null) continue;
+            extra.transform.SetParent(null, false);
+            Destroy(extra);
+        }
+        extraButtons.Clear();
+
         foreach (Transform row in rows)
             ClearRow(row);
+    }
+
+    // Más opciones que botones (marcapáginas): se añaden copias a la fila. PageGridLayout las reparte por el ancho
+    private readonly List<GameObject> extraButtons = new List<GameObject>();
+
+    void AddMissingButtons(Transform row, int count)
+    {
+        while (row.childCount < count)
+        {
+            GameObject extra = Instantiate(row.GetChild(0).gameObject, row);
+            extra.name = "Answer extra";
+            extraButtons.Add(extra);
+        }
     }
 
     // Fila ya respondida: se apaga y deja de poder pulsarse
@@ -729,19 +765,10 @@ public class LevelGenerator : MonoBehaviour
         currentRowIndex = RowIndexForRound(GameManager.Instance.run.round);
         ClearRow(CurrentRow);
 
-        // No se pueden mostrar más opciones que botones hay en la fila
+        AddMissingButtons(CurrentRow, optionCount);
         int buttons = CurrentRow.childCount;
-        if (optionCount > buttons)
-        {
-            Debug.LogWarning("Se piden " + optionCount + " opciones pero cada fila solo tiene " + buttons + " botones.");
-            optionCount = buttons;
-        }
-
-        if (validIndices.Count < optionCount)
-        {
-            Debug.LogError("El acto " + GameManager.Instance.run.act + " necesita al menos " + optionCount + " kanas.");
-            return;
-        }
+        removedOptions.Clear();
+        firstChoice = -1;
 
         // 1) La respuesta correcta
         currentOptions.Add(correctAnswer);
@@ -762,17 +789,20 @@ public class LevelGenerator : MonoBehaviour
                 candidates = withoutExcluded;
         }
 
+        // Con opciones de más puede no haber bastantes en la lista de la pregunta: se completa con el resto de kana
+        candidates.AddRange(Range(0, 70).Where(i => i != correctIndex && !validIndices.Contains(i)).OrderBy(_ => UnityEngine.Random.value));
+
         if (currentModifier == QuestionModifier.SimilarKana)
         {
             HashSet<int> similar = GetSimilarIndices(correctIndex);
-            candidates = candidates.OrderBy(i => similar.Contains(i) ? 0 : 1).ToList(); // OrderBy es estable: el azar se mantiene dentro de cada grupo
+            candidates = candidates.OrderBy(i => similar.Contains(i) && validIndices.Contains(i) ? 0 : 1).ToList(); // OrderBy es estable: el azar se mantiene dentro de cada grupo
         }
 
         // Si la última vez confundiste este kana con otro, ese otro sale como distractor el primero
         // (solo si está en la lista de esta pregunta y no es el kana sacado por repetirse)
         int confused = KanaStats.Confusion(currentScript, correctIndex);
         bool usedConfusion = false;
-        if (confused >= 0 && candidates.Contains(confused) && LetterFinder(confused.ToString()) != correctAnswer)
+        if (confused >= 0 && validIndices.Contains(confused) && candidates.Contains(confused) && LetterFinder(confused.ToString()) != correctAnswer)
         {
             candidates.Remove(confused);
             candidates.Insert(0, confused);
@@ -904,13 +934,13 @@ public class LevelGenerator : MonoBehaviour
         // El kana sacado por haber salido 2 veces seguidas tampoco sale como opción incorrecta
         excludedKana = (lastKana >= 0 && lastKana == secondLastKana) ? lastKana : -1;
 
-        int due = DueFailedKana(act);
+        int due = BookmarkPlay.State.invertWeights ? -1 : DueFailedKana(act);   // con Gyakuten los fallados no vuelven antes
 
         // Desde el acto 2, si un kana fallado tiene que salir en la pregunta siguiente,
         // ahora se evita su grupo y su respuesta para que la regla de no repetir no le cierre el paso
         HashSet<int> reservedGroups = new HashSet<int>();
         HashSet<string> reservedAnswers = new HashSet<string>();
-        if (due < 0 && act >= 2)
+        if (due < 0 && act >= 2 && !BookmarkPlay.State.invertWeights)
         {
             foreach (KeyValuePair<int, int> p in pendingFailed)
             {
@@ -946,7 +976,7 @@ public class LevelGenerator : MonoBehaviour
                 {
                     List<int> ok = ConsonantRows[r].Where(i => IsAllowedAnswer(i, act)).ToList();
                     if (ok.Count == 0) ok = ConsonantRows[r];
-                    return (float)ok.Average(i => KanaStats.Weight(currentScript, i));
+                    return (float)ok.Average(i => Weight(i));
                 });
                 pool = ConsonantRows[row];
             }
@@ -966,7 +996,7 @@ public class LevelGenerator : MonoBehaviour
             List<int> free = choices.Where(notReserved).ToList();
             if (free.Count > 0) choices = free;
 
-            picked = WeightedPick(choices, i => KanaStats.Weight(currentScript, i));
+            picked = WeightedPick(choices, i => Weight(i));
         }
 
         // El kana que sale deja de estar pendiente; a los demás fallados les queda una pregunta menos
@@ -1001,7 +1031,7 @@ public class LevelGenerator : MonoBehaviour
     }
 
     // Elige un elemento al azar con probabilidad proporcional a su peso
-    static int WeightedPick(List<int> items, Func<int, float> weight)
+    public static int WeightedPick(List<int> items, Func<int, float> weight)
     {
         float total = items.Sum(i => Mathf.Max(0f, weight(i)));
         if (total <= 0f) return items[UnityEngine.Random.Range(0, items.Count)];
@@ -1014,6 +1044,12 @@ public class LevelGenerator : MonoBehaviour
         }
         return items[items.Count - 1];
     }
+
+    // Peso de un kana; Gyakuten los invierte (el más fallado pasa a ser el que menos sale)
+    float Weight(int kana) => InvertIfNeeded(KanaStats.Weight(currentScript, kana));
+
+    public static float InvertIfNeeded(float weight) =>
+        BookmarkPlay.State.invertWeights ? KanaStats.MinWeight + KanaStats.MaxWeight - weight : weight;
 
     // Guarda el resultado de la pregunta en la memoria de fallos.
     // 'chosenLetter' es la respuesta que eligió el jugador (null si se acabó el tiempo).
@@ -1075,53 +1111,231 @@ public class LevelGenerator : MonoBehaviour
 
     void CheckAnswer(int index)
     {
-        if (hasAnswered || isDrawing || isTyping)
+        if (hasAnswered || isDrawing || isTyping || BookmarkPlay.Busy || removedOptions.Contains(index))
             return;
 
+        if (!twoAnswers)
+        {
+            ResolveQuestion(index);
+            return;
+        }
+
+        // Doble Personalidad: hacen falta dos. Volver a pulsar la primera la suelta
+        TextMeshProUGUI tmp = OptionText(index);
+        if (firstChoice < 0)
+        {
+            firstChoice = index;
+            tmp.color = ChosenColor;
+            tmp.fontStyle = FontStyles.Bold;
+        }
+        else if (firstChoice == index)
+        {
+            firstChoice = -1;
+            tmp.color = Color.black;
+            tmp.fontStyle = FontStyles.Normal;
+        }
+        else ResolveQuestion(firstChoice, index);
+    }
+
+    TextMeshProUGUI OptionText(int index) => CurrentRow.GetChild(index).GetComponentInChildren<TextMeshProUGUI>();
+
+    // Respuesta dada: una opción, dos con Doble Personalidad o ninguna si se acaba el tiempo
+    void ResolveQuestion(params int[] chosen)
+    {
         hasAnswered = true;
         StopTimer();
-        Debug.Log("Clic en: " + currentOptions[index]);
 
-        bool isCorrect = currentOptions[index] == correctAnswer;
-        RegisterResult(isCorrect, currentOptions[index]);
+        bool isCorrect = chosen.Any(i => currentOptions[i] == correctAnswer);
+        bool two = chosen.Length == 2;
 
-        int optionCount = currentOptions.Count;
+        // Con dos respuestas no se sabe cuál era la buena: el acierto no cuenta para la memoria de kana
+        if (!two || !isCorrect) RegisterResult(isCorrect, chosen.Length > 0 ? currentOptions[chosen[0]] : null);
 
-        for (int i = 0; i < optionCount; i++)
+        for (int i = 0; i < currentOptions.Count; i++)
         {
-            Transform answerButton = CurrentRow.GetChild(i);
-            TextMeshProUGUI tmp = answerButton.GetComponentInChildren<TextMeshProUGUI>();
-            Image img = answerButton.GetComponent<Image>();
+            TextMeshProUGUI tmp = OptionText(i);
+            bool wasChosen = chosen.Contains(i);
+            bool isAnswer = currentOptions[i] == correctAnswer;
+            if (!wasChosen && !(isAnswer && !isCorrect)) continue;
 
-            if (i == index)
-            {
-                if (tmp.text == correctAnswer)
-                {
-                    tmp.color = Color.green; // Correcto
-                    tmp.fontStyle = FontStyles.Bold;
-                    tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
-                }
-                else
-                {
-                    tmp.color = Color.red; // Incorrecto
+            tmp.DOKill();
+            tmp.color = !wasChosen ? Color.gray : isCorrect ? Color.green : Color.red;   // en gris, cuál era la correcta
+            if (wasChosen && !isCorrect) continue;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
+        }
 
-                    GameManager.Instance.RegisterMistake();
-                    GameManager.Instance.life--;
-                    HUDManager.Instance.UpdateLifeDisplay();
-                    
-                }
-            }
-            else if (tmp.text == correctAnswer)
+        if (isCorrect) BookmarkPlay.Hit();
+        else
+        {
+            int before = GameManager.Instance.life;
+            if (BookmarkPlay.Miss(1, two))
             {
-                tmp.color = Color.gray; // Mostrar cuál era la correcta
-                tmp.fontStyle = FontStyles.Bold;
-                tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
+                failedKana = correctIndex;
+                failedCost = Mathf.Max(0, before - GameManager.Instance.life);
             }
         }
+
         RunState run = GameManager.Instance.run;
         Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct + (isCorrect ? " (acierto)" : " (fallo)"));
 
         StartCoroutine(ProceedToNextQuestion());
+    }
+
+    // =========================
+    // MARCAPÁGINAS (IBookmarkLevel)
+    // =========================
+
+    static readonly Color ChosenColor = new Color(0.15f, 0.35f, 0.85f);
+    static readonly Color LightColor = new Color(0.95f, 0.6f, 0.05f);
+
+    private readonly HashSet<int> removedOptions = new HashSet<int>();
+    private bool twoAnswers;                   // Doble Personalidad
+    private int firstChoice = -1;
+    private bool replacingQuestion;            // la pregunta que viene sustituye a la actual en la misma ronda
+    private bool easyQuestion;                 // Ryū no Iki: 3 opciones, vocales y sin modificador del acto
+    private int forcedKana = -1;
+    private int postponedKana = -1;            // Falsa Elección: la descartada y la ronda en la que vuelve
+    private int postponedRound;
+    private bool postponedBlocked;
+    private int failedKana = -1;               // Repetidor: la última fallada del acto y la vida que costó
+    private int failedCost;
+
+    void ForgetBookmarkQuestions()
+    {
+        replacingQuestion = easyQuestion = twoAnswers = false;
+        forcedKana = postponedKana = failedKana = -1;
+    }
+
+    public bool Ready => currentOptions.Count > 0 && !hasAnswered && !isDrawing && !isTyping && !GameManager.Instance.isGameOver;
+    public bool QuestionBlocked => false;   // la aplazada bloquea su ronda entera (RoundRules.blocked)
+    public void PrepareQuestion() { }
+
+    public int Kana => correctIndex;
+    public string QuestionText(int kana) => KanaDatabase.Get(kana, currentScript == KanaScript.Katakana ? KanaFace.Katakana : KanaFace.Hiragana);
+    public string AnswerText(int kana) => LetterFinder(kana.ToString());
+
+    // Primero de los que salen en el acto; si no quedan, cualquiera
+    public int OtherKana(int[] except)
+    {
+        HashSet<string> used = new HashSet<string>(except.Select(AnswerText));
+        List<int> free = KanaForAct(GameManager.Instance.run.act).Where(k => !used.Contains(AnswerText(k))).ToList();
+        if (free.Count == 0) free = Range(0, 70).Where(k => !used.Contains(AnswerText(k))).ToList();
+        return free.Count > 0 ? free[UnityEngine.Random.Range(0, free.Count)] : -1;
+    }
+
+    List<int> WrongOptions() => Enumerable.Range(0, currentOptions.Count).Where(i => currentOptions[i] != correctAnswer && !removedOptions.Contains(i)).ToList();
+
+    public int WrongKana()
+    {
+        List<int> wrong = WrongOptions();
+        if (wrong.Count == 0) return -1;
+        string letter = currentOptions[wrong[UnityEngine.Random.Range(0, wrong.Count)]];
+        return Range(0, 70).First(k => AnswerText(k) == letter);
+    }
+
+    public int WrongCount => WrongOptions().Count;
+    public int OptionCount => currentOptions.Count - removedOptions.Count;
+
+    public void RemoveWrong(int count)
+    {
+        foreach (int i in WrongOptions().OrderBy(_ => UnityEngine.Random.value).Take(count))
+        {
+            removedOptions.Add(i);
+            if (firstChoice == i) firstChoice = -1;
+            CurrentRow.GetChild(i).GetComponent<Button>().interactable = false;
+            FadeText(OptionText(i), 0f);
+        }
+    }
+
+    static void FadeText(TextMeshProUGUI tmp, float alpha)
+    {
+        tmp.DOKill();
+        DOTween.ToAlpha(() => tmp.color, c => tmp.color = c, alpha, 0.35f).SetTarget(tmp).SetLink(tmp.gameObject);
+    }
+
+    public void Light(bool correct)
+    {
+        List<int> options = correct
+            ? Enumerable.Range(0, currentOptions.Count).Where(i => currentOptions[i] == correctAnswer).ToList()
+            : WrongOptions().Where(i => OptionText(i).color != LightColor).ToList();
+        if (options.Count == 0) return;
+
+        TextMeshProUGUI tmp = OptionText(options[UnityEngine.Random.Range(0, options.Count)]);
+        tmp.color = LightColor;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.transform.DOPunchScale(tmp.transform.localScale * 0.3f, 0.5f, 4).SetLink(tmp.gameObject);
+    }
+
+    public void AllowTwoAnswers()
+    {
+        twoAnswers = true;
+        firstChoice = -1;
+    }
+
+    public void SkipQuestion()
+    {
+        hasAnswered = true;
+        StopTimer();
+        StartCoroutine(ProceedToNextQuestion());
+    }
+
+    // La descartada tiene que caber en lo que queda de acto
+    public int AlternativeQuestion()
+    {
+        if (postponedKana >= 0 || GameManager.Instance.run.round >= GameManager.Instance.RoundsInCurrentAct) return -1;
+        if (alternativeFor != GameManager.Instance.run.round || alternative < 0 || AnswerText(alternative) == correctAnswer)
+        {
+            alternativeFor = GameManager.Instance.run.round;
+            alternative = OtherKana(new[] { correctIndex });
+        }
+        return alternative;
+    }
+    private int alternative = -1, alternativeFor = -1;
+
+    public void ChooseQuestion(int chosen, int postponed, bool blockBookmarks)
+    {
+        postponedKana = postponed;
+        postponedBlocked = blockBookmarks;
+        postponedRound = Mathf.Min(GameManager.Instance.run.round + UnityEngine.Random.Range(2, 4), GameManager.Instance.RoundsInCurrentAct);
+        if (chosen != correctIndex) ReplaceQuestion(chosen, false);
+    }
+
+    // La más fácil: una vocal (el acto 1), la que menos fallas
+    public void MakeEasier()
+    {
+        int kana = KanaForAct(1).Where(k => k != correctIndex)
+            .OrderBy(k => KanaStats.Weight(currentScript, k)).ThenBy(_ => UnityEngine.Random.value).First();
+        ReplaceQuestion(kana, true);
+    }
+
+    public bool CanRepeatFailed => failedKana >= 0;
+
+    public void RepeatFailed()
+    {
+        BookmarkPlay.Heal(failedCost);
+        int kana = failedKana;
+        failedKana = -1;
+        ReplaceQuestion(kana, false);
+    }
+
+    public void InvertWeights() { }   // se nota desde la pregunta siguiente
+
+    void ReplaceQuestion(int kana, bool easy)
+    {
+        hasAnswered = true;
+        StopTimer();
+        StartCoroutine(ReplaceQuestionRoutine(kana, easy));
+    }
+
+    IEnumerator ReplaceQuestionRoutine(int kana, bool easy)
+    {
+        yield return EraseKana();
+        if (GameManager.Instance.isGameOver) yield break;
+        forcedKana = kana;
+        easyQuestion = easy;
+        replacingQuestion = true;
+        GameManager.Instance.canPaint = true;
     }
 
     IEnumerator ProceedToNextQuestion()
@@ -1162,6 +1376,8 @@ public class LevelGenerator : MonoBehaviour
     // La página de preguntas se oculta a mitad del giro (ShowLevelSelectorAfterAct), no antes de empezar.
     void EndAct()
     {
+        ForgetBookmarkQuestions();
+
         // Mismo momento que el paso de página entre filas: se borra cuando la hoja tapa la página izquierda
         HUDManager.Instance.ShowLevelSelectorAfterAct(() =>
         {
@@ -1175,6 +1391,7 @@ public class LevelGenerator : MonoBehaviour
         currentOptions.Clear();
         correctAnswer = "";
         hasAnswered = false;
+        ForgetBookmarkQuestions();
         isDrawing = false;
         needApostrophe = false;
         needCircle = false;

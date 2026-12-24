@@ -3250,6 +3250,7 @@ MonoBehaviour:
   priceFormat: '{0} yen'
   cantAffordFormat: '{0} yen'
   fullText: Sin hueco
+  blockedText: Bloqueado
   shopScale: 1.15
   shopOffsetY: -0.05
   enlargedScale: 1.7
@@ -9068,6 +9069,7 @@ GameObject:
   m_Component:
   - component: {fileID: 601700551}
   - component: {fileID: 601700550}
+  - component: {fileID: 601700552}
   m_Layer: 0
   m_Name: BookmarkInventory
   m_TagString: Untagged
@@ -9119,6 +9121,27 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &601700552
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601700549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bc7600d933ab0c74d8532b7fac2998ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  buttonSprite: {fileID: 21300000, guid: 4e4bab84f78d4ef5a38b3fc970947e1c, type: 3}
+  hoverSprite: {fileID: 21300000, guid: e3d74c7f0abd444f9025e0c748b1c827, type: 3}
+  pressedSprite: {fileID: 21300000, guid: 95d9128496374ed69a115c1e704f1e6f, type: 3}
+  disabledSprite: {fileID: 21300000, guid: 871ec6212db247f4b80eb5bf8dae5b74, type: 3}
+  font: {fileID: 11400000, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
+  useButtonSize: {x: 250, y: 74}
+  useButtonGap: 12
+  borderPixels: 3
+  messageTime: 2.2
 --- !u!224 &616478565 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 7564922416076888805, guid: 508dfe0bcc696364bafec246e45ca595, type: 3}
@@ -18440,6 +18463,8 @@ MonoBehaviour:
   matchedAlpha: 0.75
   wrongShowTime: 0.6
   endDelay: 0.8
+  timerSeconds: 10
+  timerText: {fileID: 2041524578}
   rightPageFadeTime: 0.25
 --- !u!224 &1192550492 stripped
 RectTransform:

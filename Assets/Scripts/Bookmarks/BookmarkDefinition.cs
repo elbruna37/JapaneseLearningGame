@@ -4,7 +4,7 @@ public enum BookmarkRarity { Common, Uncommon, Rare, Legendary }
 
 // Un marcapáginas (comodín). Cada uno es un asset en Assets/Resources/Marcapaginas/ y BookmarkCatalog los carga todos.
 // Para crear uno nuevo: clic derecho en esa carpeta > Create > Marcapáginas.
-// Los efectos todavía no están programados: de momento solo hay datos, precio y aspecto.
+// Aquí solo hay datos, precio y aspecto. Lo que hace cada uno está en BookmarkEffects, por su id.
 [CreateAssetMenu(fileName = "NuevoMarcapaginas", menuName = "Marcapáginas", order = 0)]
 public class BookmarkDefinition : ScriptableObject
 {

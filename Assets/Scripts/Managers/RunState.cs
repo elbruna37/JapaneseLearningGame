@@ -11,6 +11,9 @@ public class RunState
     // Marcapáginas (comodines) que lleva el jugador, por id de BookmarkCatalog. Se compran en la tienda.
     public System.Collections.Generic.List<string> bookmarks = new System.Collections.Generic.List<string>();
 
+    // Lo que los marcapáginas llevan apuntado (ver BookmarkPlay)
+    public BookmarkState bookmarkState = new BookmarkState();
+
     // Ofertas de la tienda de este acto (se sortean una vez por acto) y las que ya se han comprado
     public int shopOffersAct = -1;
     public System.Collections.Generic.List<string> shopOffers = new System.Collections.Generic.List<string>();
@@ -33,6 +36,7 @@ public class RunState
         round = 1;
         currency = 0;
         bookmarks.Clear();
+        bookmarkState = new BookmarkState();
         shopOffersAct = -1;
         shopOffers.Clear();
         lifeAtActStart = 10;

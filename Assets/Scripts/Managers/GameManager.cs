@@ -74,6 +74,7 @@ public class GameManager : MonoBehaviour
             isGameOver = true;
             backToMenu = true;
             life = 10;
+            BookmarkPlay.ClearAct();   // lo que duraba hasta el final del nivel se acaba aquí
 
             GameOver?.Invoke();
         }
@@ -94,6 +95,8 @@ public class GameManager : MonoBehaviour
     // Lo usa CompleteRound al acabar la última ronda, y los niveles que se juegan de una vez, como parejas.
     public void CompleteAct()
     {
+        BookmarkPlay.ActCompleted();
+
         // Recompensa de moneda según la vida que se ha perdido en el acto
         Economy.RewardActCompleted(run, life, economy);
 
@@ -118,6 +121,7 @@ public class GameManager : MonoBehaviour
         run.round = 1;
         run.lifeAtActStart = life;
         run.mistakesThisAct = 0;
+        BookmarkPlay.ClearAct();
     }
 
     // Lo llaman los niveles cada vez que el jugador falla (pierda o no vida)
