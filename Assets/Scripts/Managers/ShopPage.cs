@@ -9,7 +9,8 @@ using UnityEngine.UI;
 // Todo está hecho en la escena y se asigna en el inspector. La vida y el acto los pone HUDManager.
 //
 // Ofertas: cada hueco (ShopOffer) es un modelo de marcapáginas (prefab Marcapaginas) con su botón de compra.
-// Se sortean una vez por acto (RunState.shopOffers) con BookmarkCatalog.RollOffers; lo comprado deja el hueco vacío.
+// Se sortean una vez por acto (RunState.shopOffers) con BookmarkCatalog.RollOffers; lo comprado deja el hueco vacío
+// y vuela a su sitio en el libro (BookmarkInventory).
 // Interacción: al pasar el ratón por encima un marcapáginas crece para leerlo; con un click se queda grande y
 // aparece su botón de compra. Un click en otro marcapáginas lo cambia y un click en cualquier otro sitio lo suelta.
 // "Opciones" y "Salir" no hacen nada todavía.
@@ -176,6 +177,12 @@ public class ShopPage : MonoBehaviour
         BookmarkDefinition b = BookmarkCatalog.Get(run.shopOffers[slot]);
         if (b == null || run.bookmarks.Count >= settings.maxBookmarks) return;
 
+        // Desde dónde sale volando: se guarda antes de gastar, porque al refrescar se esconde el de la tienda
+        Transform source = offers[slot].view != null ? offers[slot].view.transform : transform;
+        Vector3 fromPosition = source.position;
+        Quaternion fromRotation = source.rotation;
+        float fromScale = source.lossyScale.x;
+
         run.shopOffers[slot] = "";               // antes de gastar: TrySpend avisa y se refrescan las ofertas
         if (!Economy.TrySpend(run, b.GetPrice(settings)))
         {
@@ -183,6 +190,8 @@ public class ShopPage : MonoBehaviour
             return;
         }
         run.bookmarks.Add(b.id);
+        if (BookmarkInventory.Instance != null)
+            BookmarkInventory.Instance.Add(b, fromPosition, fromRotation, fromScale, source.GetComponent<TasselRope>());
         Debug.Log("Comprado el marcapáginas " + b.displayName + ". Llevas: " + string.Join(", ", run.bookmarks));
         if (selected == slot) selected = -1;
         RefreshOffers();
@@ -285,29 +294,7 @@ public class ShopPage : MonoBehaviour
 
         // Caja del modelo en el espacio local del marcapáginas, a partir de sus mallas
         // (no de los bounds del mundo, que se agrandan si el libro está inclinado)
-        bool any = false;
-        Bounds local = new Bounds();
-        foreach (Renderer r in o.view.GetComponentsInChildren<Renderer>())
-        {
-            if (r.GetComponent<TMP_Text>() != null) continue;
-            Mesh mesh = null;
-            if (r is SkinnedMeshRenderer smr) mesh = smr.sharedMesh;
-            else
-            {
-                MeshFilter mf = r.GetComponent<MeshFilter>();   // el sprite no tiene: en Unity ?. no sirve aquí
-                if (mf != null) mesh = mf.sharedMesh;
-            }
-            if (mesh == null) continue;
-            Bounds mb = mesh.bounds;
-            for (int k = 0; k < 8; k++)
-            {
-                Vector3 corner = mb.center + Vector3.Scale(mb.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1));
-                Vector3 p = tr.InverseTransformPoint(r.transform.TransformPoint(corner));
-                if (!any) { local = new Bounds(p, Vector3.zero); any = true; }
-                else local.Encapsulate(p);
-            }
-        }
-        if (!any || local.size == Vector3.zero) return;
+        if (!o.view.TryGetLocalBounds(out Bounds local)) return;
 
         o.view.transform.DOKill();
         o.big = false;

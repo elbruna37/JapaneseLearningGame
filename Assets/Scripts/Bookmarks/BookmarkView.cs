@@ -34,6 +34,7 @@ public class BookmarkView : MonoBehaviour
     const string FaceSlot = "MAT_Interior_Anverso";
     const string BackSlot = "MAT_Interior_Reverso";
     const string RingSlot = "MAT_Anilla";
+    const string TasselSlot = "MAT_Borla";
 
     // Materiales originales del modelo, guardados la primera vez para poder volver a ellos aunque se cambien
     [System.Serializable]
@@ -174,6 +175,32 @@ public class BookmarkView : MonoBehaviour
             if (parentScale != 0f) content.localScale = Vector3.one * (width / Mathf.Abs(parentScale));
             return;
         }
+    }
+
+    // Caja del cuerpo y la anilla en el espacio local de este objeto. No cuenta la borla, que se mueve y cae a cualquier lado
+    // (no se usan los bounds del mundo, que se agrandan si el libro está inclinado)
+    public bool TryGetLocalBounds(out Bounds local)
+    {
+        bool any = false;
+        local = new Bounds();
+        foreach (RendererMaterials rm in modelMaterials)
+        {
+            Mesh mesh = MeshOf(rm.renderer);
+            if (mesh == null) continue;
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                if (s == SlotIndex(rm, TasselSlot)) continue;
+                Bounds mb = mesh.GetSubMesh(s).bounds;
+                for (int k = 0; k < 8; k++)
+                {
+                    Vector3 corner = mb.center + Vector3.Scale(mb.extents, new Vector3((k & 1) == 0 ? -1 : 1, (k & 2) == 0 ? -1 : 1, (k & 4) == 0 ? -1 : 1));
+                    Vector3 p = transform.InverseTransformPoint(rm.renderer.transform.TransformPoint(corner));
+                    if (!any) { local = new Bounds(p, Vector3.zero); any = true; }
+                    else local.Encapsulate(p);
+                }
+            }
+        }
+        return any && local.size != Vector3.zero;
     }
 
     static Vector3 Axis(int i) => i == 0 ? Vector3.right : (i == 1 ? Vector3.up : Vector3.forward);
