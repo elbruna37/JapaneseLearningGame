@@ -21,7 +21,7 @@ public interface IBookmarkLevel
 
     int WrongCount { get; }          // opciones incorrectas que quedan
     int OptionCount { get; }         // opciones que quedan, con las correctas
-    void RemoveWrong(int count);     // en parejas no hace falta que haya pregunta
+    void RemoveWrong(int count);     // en el test, para esta pregunta; en parejas, para todo el tablero y sin que haga falta pregunta
     void Light(bool correct);        // ilumina una opción correcta o una incorrecta, con la misma luz
 
     void AllowTwoAnswers();

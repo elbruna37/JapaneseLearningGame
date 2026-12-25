@@ -73,16 +73,14 @@ public static class BookmarkCatalog
         return offers;
     }
 
-    // Cambia las ofertas que quedan por otras distintas; los huecos ya comprados ("") siguen vacíos.
+    // Cambia todas las ofertas por otras distintas y rellena los huecos ya comprados ("").
     // Si no hay bastantes distintas, completa con las que ya estaban
     public static void Reroll(List<string> offers, EconomySettings settings, ICollection<string> owned)
     {
-        int count = offers.Count(id => id != "");
+        int count = offers.Count;
         List<string> rolled = RollOffers(count, settings, owned.Concat(offers).ToList()).Select(b => b.id).ToList();
         rolled.AddRange(RollOffers(count - rolled.Count, settings, owned.Concat(rolled).ToList()).Select(b => b.id));
 
-        int next = 0;
-        for (int i = 0; i < offers.Count; i++)
-            if (offers[i] != "") offers[i] = next < rolled.Count ? rolled[next++] : "";
+        for (int i = 0; i < count; i++) offers[i] = i < rolled.Count ? rolled[i] : "";
     }
 }

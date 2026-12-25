@@ -72,12 +72,11 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         public int group;   // hay que seleccionar una carta de cada grupo
         public int cod;
         public KanaFace face;
-        public bool matched;   // ya no se puede pulsar: pareja hecha o perdida por un fallo
+        public bool matched;   // ya no se puede pulsar: pareja hecha, perdida por un fallo o borrada por un marcapáginas
         public bool decoy;     // señuelo: no tiene pareja
-        public bool hidden;    // borrada en este intento por un marcapáginas
         public bool postponed; // aplazada por Falsa Elección
         public bool lit;       // iluminada en este intento por Chōchin
-        public bool Playable => !matched && !hidden && !postponed;
+        public bool Playable => !matched && !postponed;
     }
 
     // Carta que hay que colocar: kana, cómo se ve y a qué grupo pertenece
@@ -524,14 +523,13 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         locked = twoAnswers = false;
         firstOfTwo = null;
 
-        // Vuelven las cartas borradas y se apagan las iluminadas
+        // Se apagan las cartas iluminadas
         foreach (Card c in cards)
         {
             c.lit = false;
             if (c.matched || c.postponed) continue;
             c.text.DOKill();
             c.canvasGroup.DOKill();
-            c.hidden = false;
             c.button.interactable = true;
             ResetLook(c);
         }
@@ -654,9 +652,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
 
     // Kana con pareja que quedan por resolver, sin contar la aplazada
     List<int> RemainingCods() => cards.Where(c => !c.matched && !c.decoy && !c.postponed).Select(c => c.cod).Distinct().ToList();
-    // De esos, los que se pueden pulsar en este intento (los borrados no)
-    List<int> PlayableCods() => cards.Where(c => c.Playable && !c.decoy).Select(c => c.cod).Distinct().ToList();
-    List<int> AskableCods() => PlayableCods().Where(k => k != noBookmarksCod).ToList();
+    List<int> AskableCods() => RemainingCods().Where(k => k != noBookmarksCod).ToList();
     bool HasQuestion => selected.Count > 0 && !selected[0].decoy;
 
     public bool Ready => !busy && !GameManager.Instance.isGameOver && RemainingCods().Count > 0;
@@ -672,7 +668,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     int RandomQuestion()
     {
         List<int> cods = AskableCods();
-        if (cods.Count == 0) cods = PlayableCods();
+        if (cods.Count == 0) cods = RemainingCods();
         return cods[Random.Range(0, cods.Count)];
     }
 
@@ -723,8 +719,8 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         return wrong.Count > 0 ? wrong[Random.Range(0, wrong.Count)].cod : -1;
     }
 
-    // Borra parejas o tríos completos hasta el intento siguiente. No hace falta tener una carta seleccionada, y si la hay
-    // la suya no se borra. Primero las parejas y después los señuelos, que son cartas sueltas
+    // Borra parejas o tríos completos hasta acabar el tablero: ya no hay que hacerlos y no cuentan como aciertos.
+    // No hace falta tener una carta seleccionada; si la hay, la suya no se borra. Primero las parejas y después los señuelos, que son cartas sueltas
     public void RemoveWrong(int count)
     {
         int keep = HasQuestion ? Kana : RandomQuestion();
@@ -735,7 +731,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         foreach (Card c in cards.Where(c => c.Playable && removed.Contains(c.cod)).ToList())
         {
             if (firstOfTwo == c) firstOfTwo = null;
-            c.hidden = true;
+            c.matched = true;
             c.button.interactable = false;
             c.canvasGroup.DOKill();
             c.canvasGroup.DOFade(0f, 0.35f);
@@ -889,7 +885,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     public void InvertWeights()
     {
         ClearSelection();
-        List<int> remaining = RemainingCods().Where(k => k != noBookmarksCod).ToList();
+        List<int> remaining = AskableCods();
         HashSet<string> used = new HashSet<string>(cards.Where(c => !remaining.Contains(c.cod)).Select(c => KanaDatabase.GetRomaji(c.cod)));
         List<int> pool = Enumerable.Range(0, KanaDatabase.Count).Where(k => !used.Contains(KanaDatabase.GetRomaji(k))).ToList();
 
