@@ -16,7 +16,8 @@ MonoBehaviour:
   displayName: Favor del Profe
   rarity: 1
   advantage: Fallar resta menos vida.
-  disadvantage: Aparecen el doble de opciones.
+  disadvantage: Si fallas, el kana suma el doble de peso y el nivel da la mitad de
+    yenes.
   givesMoney: 0
   needsUnlock: 0
   priceOverride: 2

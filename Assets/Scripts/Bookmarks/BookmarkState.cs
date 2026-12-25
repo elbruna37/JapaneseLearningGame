@@ -8,8 +8,6 @@ public class BookmarkState
     [System.Serializable]
     public class RoundRules
     {
-        public int extraOptions;         // opciones de más
-        public int optionMultiplier = 1; // Favor del Profe
         public bool shortTimer;          // temporizador normal del nivel
         public float longTimer;          // temporizador de Instinto Rápido, en segundos (0 = no)
         public bool blocked;             // no se pueden usar marcapáginas
@@ -22,7 +20,6 @@ public class BookmarkState
 
     // ---------- Hasta el final del acto (nivel) ----------
     public int hits;
-    public int extraOptionsAct;
     public int extraDamageAct;
     public int doubleDamageAct;
     public int lifePerHits;       // Kintsugi: 1 de vida por cada 3 aciertos (tantas veces)
@@ -31,11 +28,11 @@ public class BookmarkState
     public bool samuraiCurse;     // si falla, la pierde toda
     public bool blocked;          // no se pueden usar marcapáginas
     public bool noNewBookmarks;   // no se pueden conseguir más
-    public bool invertWeights;
+    public bool toriiUsed;        // Torii no Kago ya ha salvado un fallo
+    public bool onlyHeavy;        // solo salen los kana con más peso (Tanuki, después de gastar la copia)
+    public bool halfYen;          // desventaja suelta de Favor del Profe
 
     // ---------- Para la ronda siguiente ----------
-    public int nextExtraOptions;
-    public int nextDoubleOptions;
     public bool nextBlocked;
     public bool nextBlockIfMissed;
     public int shortTimerRounds;
@@ -55,11 +52,14 @@ public class BookmarkState
     public int craneHits;         // Senbazuru
     public int kobanActs;         // actos superados con Kōban
     public string lastUsed = "";
+    public string lastLegendary = "";                        // el último legendario que ha hecho su efecto (Bakeneko)
+    public List<string> tanukiCopies = new List<string>();   // copias de Tanuki que todavía se llevan
+    public int maxLifeLost;                                  // vida máxima perdida con Bakeneko
 
     public void ClearAct()
     {
         round = new RoundRules();
-        hits = extraOptionsAct = extraDamageAct = doubleDamageAct = lifePerHits = 0;
-        noYen = samurai = samuraiCurse = blocked = noNewBookmarks = invertWeights = false;
+        hits = extraDamageAct = doubleDamageAct = lifePerHits = 0;
+        noYen = samurai = samuraiCurse = blocked = noNewBookmarks = toriiUsed = onlyHeavy = halfYen = false;
     }
 }

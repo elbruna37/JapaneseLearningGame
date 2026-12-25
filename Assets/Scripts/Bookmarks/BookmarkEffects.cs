@@ -48,7 +48,7 @@ public static class BookmarkEffects
         { "traductor", new Traductor() },
         // Poco comunes
         { "doble_personalidad", new DoblePersonalidad() },
-        { "favor_del_profe", new Passive(() => BookmarkPlay.State.nextDoubleOptions++) },
+        { "favor_del_profe", new Passive(() => BookmarkPlay.State.halfYen = true) },
         { "hachimaki", new Passive(() => BookmarkPlay.State.extraDamageAct++) },
         { "hamaya", new Passive(() => BookmarkPlay.State.missDouble++) },
         { "instinto_rapido", new InstintoRapido() },
@@ -56,15 +56,17 @@ public static class BookmarkEffects
         { "koban", new Koban() },
         { "no_me_la_juego", new NoMeLaJuego() },
         { "maneki_neko", new Passive(null) },
-        { "repetidor", new Repetidor() },
+        { "repetidor", new Passive(() => BookmarkPlay.State.missHalve++) },
         // Raros
-        { "gyakuten", new Gyakuten() },
+        { "gyakuten", new Passive(() => BookmarkPlay.State.missHalve++) },
         { "kintsugi", new Kintsugi() },
         { "reflejo_de_samurai", new ReflejoDeSamurai() },
         { "ryu_no_iki", new RyuNoIki() },
         { "sobrado", new Sobrado() },
+        { "tanuki", new Tanuki() },
         { "yamauba", new Yamauba() },
         // Legendarios
+        { "bakeneko", new Bakeneko() },
         { "daruma", new Passive(() => Economy.LoseAll(GameManager.Instance.run)) },
         { "raijin", new Passive(() => BookmarkPlay.State.blocked = true) },
         { "senbazuru", new Passive(null) },
@@ -168,12 +170,12 @@ class GomaDeBorrar : BookmarkEffect
     public override void Activate(IBookmarkLevel level, int curses)
     {
         List<int> kana = level.RemoveWrong(1);
-        for (int i = 0; i < curses; i++) kana.ForEach(level.AddWeight);
+        if (curses > 0) kana.ForEach(k => level.AddWeight(k, curses));
     }
     public override void Curse()
     {
         IBookmarkLevel level = BookmarkPlay.Level;
-        if (level != null && level.Kana >= 0) level.AddWeight(level.Kana);
+        if (level != null && level.Kana >= 0) level.AddWeight(level.Kana, 1);
     }
 }
 
@@ -245,34 +247,6 @@ class NoMeLaJuego : BookmarkEffect
     }
 }
 
-class Repetidor : BookmarkEffect
-{
-    public override bool NeedsQuestion => false;
-    public override bool HasCurse => true;
-    public override bool CanUse(IBookmarkLevel level, out string why) => Check(level.CanRepeatFailed, "No has fallado ninguna", out why);
-    public override void Activate(IBookmarkLevel level, int curses)
-    {
-        level.RepeatFailed();
-        State.round.halveIfMissed += curses;
-    }
-    public override void Curse() => State.missHalve++;
-}
-
-class Gyakuten : BookmarkEffect
-{
-    public override bool NeedsQuestion => false;
-    public override bool HasCurse => true;
-    public override bool CanUse(IBookmarkLevel level, out string why) => Check(!State.invertWeights, "Ya están invertidos", out why);
-    public override void Activate(IBookmarkLevel level, int curses)
-    {
-        State.invertWeights = true;
-        Curse(curses);
-        level.InvertWeights();
-        Say("Gyakuten: ahora salen más los kana que mejor te sabes");
-    }
-    public override void Curse() => State.extraOptionsAct++;
-}
-
 class Kintsugi : BookmarkEffect
 {
     public override bool NeedsQuestion => false;
@@ -331,6 +305,47 @@ class Sobrado : BookmarkEffect
         foreach (string id in GameManager.Instance.run.bookmarks.ToArray()) BookmarkPlay.Consume(id);
         State.noNewBookmarks = true;
     }
+}
+
+// Otro igual que uno de los comunes o poco comunes que se llevan. Mientras se lleva la copia, y hasta acabar el nivel
+// en el que se gasta, solo salen los kana con más peso
+class Tanuki : BookmarkEffect
+{
+    static List<string> Options => GameManager.Instance.run.bookmarks.Where(id => BookmarkCatalog.Get(id)?.rarity < BookmarkRarity.Rare).ToList();
+
+    public override bool NeedsQuestion => false;
+    public override bool WorksOutsideLevel => true;
+    public override bool HasCurse => true;
+    public override bool CanUse(IBookmarkLevel level, out string why) =>
+        Check(Options.Count > 0, "Necesitas uno común o poco común", out why) && Check(!State.noNewBookmarks, "No puedes conseguir más", out why);
+    public override void Activate(IBookmarkLevel level, int curses)
+    {
+        string id = BookmarkEffects.Random(Options);
+        BookmarkPlay.Give(BookmarkCatalog.Get(id), copy: true);
+        if (curses > 0) State.tanukiCopies.Add(id);
+        Say("Tanuki copia " + BookmarkEffects.NameOf(id));
+    }
+    public override void Curse() => State.onlyHeavy = true;
+}
+
+class Bakeneko : BookmarkEffect
+{
+    const int LifeLost = 3;
+
+    public override bool NeedsQuestion => false;
+    public override bool WorksOutsideLevel => true;
+    public override bool HasCurse => true;
+    public override bool CanUse(IBookmarkLevel level, out string why) =>
+        Check(State.lastLegendary != "", "Todavía no has usado un legendario", out why)
+        && Check(!BookmarkPlay.Owns(State.lastLegendary), "Ya llevas " + BookmarkEffects.NameOf(State.lastLegendary), out why)
+        && Check(!State.noNewBookmarks, "No puedes conseguir más", out why);
+    public override void Activate(IBookmarkLevel level, int curses)
+    {
+        BookmarkPlay.Give(BookmarkCatalog.Get(State.lastLegendary));
+        Say("Bakeneko copia " + BookmarkEffects.NameOf(State.lastLegendary));
+        Curse(curses);
+    }
+    public override void Curse() => BookmarkPlay.LoseMaxLife(LifeLost);
 }
 
 // Ventaja de otro marcapáginas al azar, sin su desventaja; la desventaja sale aparte

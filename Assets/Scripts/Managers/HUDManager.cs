@@ -212,7 +212,7 @@ public class HUDManager : MonoBehaviour
         inQuestions = false;
         GameManager.Instance.isGameOver = false;
         GameManager.Instance.isInMenu = false;
-        GameManager.Instance.life = 10;
+        GameManager.Instance.life = GameManager.MaxLife;
 
         AnimatorController.Instance.PasarVariasPaginas(() =>
         {

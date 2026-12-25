@@ -15,8 +15,8 @@ MonoBehaviour:
   id: torii_no_kago
   displayName: Torii no Kago
   rarity: 3
-  advantage: Te salva de un fallo, sin perder vida.
-  disadvantage: "No se pueden usar m\xE1s marcap\xE1ginas."
+  advantage: Te salva de un fallo en cada acto, sin perder vida.
+  disadvantage: "Si se activa, no puedes usar m\xE1s marcap\xE1ginas en el nivel."
   givesMoney: 0
   needsUnlock: 1
   priceOverride: 5

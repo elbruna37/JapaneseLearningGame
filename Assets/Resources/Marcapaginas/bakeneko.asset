@@ -15,8 +15,8 @@ MonoBehaviour:
   id: bakeneko
   displayName: Bakeneko
   rarity: 3
-  advantage: Copia un legendario que hayas usado en la partida.
-  disadvantage: 
+  advantage: "Copia el \xFAltimo legendario que hayas usado en la partida."
+  disadvantage: "Tu vida m\xE1xima baja 3 puntos."
   givesMoney: 0
   needsUnlock: 1
   priceOverride: 4

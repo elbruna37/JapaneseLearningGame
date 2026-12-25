@@ -161,15 +161,17 @@ public class BookmarkInventory : MonoBehaviour
         return ready;
     }
 
-    // Quita un marcapáginas de la partida (al usarlo o venderlo). Los de su derecha ocupan su hueco y el último queda libre.
+    // Quita un marcapáginas de la partida (al usarlo o venderlo). Si hay dos iguales (Tanuki), el que está sacado. Los de su derecha ocupan su hueco y el último queda libre.
     public bool Remove(string id)
     {
-        int index = items.FindIndex(i => i.id == id);
+        int index = opened != null && opened.id == id ? items.IndexOf(opened) : items.FindIndex(i => i.id == id);
         if (index < 0) return false;
 
         Item it = items[index];
+        List<string> owned = GameManager.Instance.run.bookmarks;
+        if (index < owned.Count && owned[index] == id) owned.RemoveAt(index);
+        else owned.Remove(id);
         items.RemoveAt(index);
-        GameManager.Instance.run.bookmarks.Remove(id);
         if (opened == it) opened = null;
 
         KillTweens(it);

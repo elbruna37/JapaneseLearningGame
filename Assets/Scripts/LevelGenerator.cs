@@ -289,8 +289,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         }
         if (easyQuestion) currentModifier = QuestionModifier.None;
 
-        BookmarkState.RoundRules rules = BookmarkPlay.Round;
-        optionCount = ((easyQuestion ? 3 : GetOptionCountForAct(act)) + rules.extraOptions) * rules.optionMultiplier;
+        optionCount = easyQuestion ? 3 : GetOptionCountForAct(act);
 
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
@@ -414,12 +413,15 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             return;
 
         SetAnswersInteractable(true);
+        StartTimer();
+        BookmarkPlay.OptionsShown(this);
+    }
 
+    void StartTimer()
+    {
         float seconds = BookmarkPlay.TimerSeconds(timerSeconds, currentModifier == QuestionModifier.Timer);
         if (seconds > 0f && timerRoutine == null)
             timerRoutine = StartCoroutine(TimerCountdown(seconds));
-
-        BookmarkPlay.OptionsShown(this);
     }
 
     // =========================
@@ -664,30 +666,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
     void ClearAllRows()
     {
-        // Los botones añadidos por marcapáginas no se quedan: Parejas usa estas mismas filas
-        foreach (GameObject extra in extraButtons)
-        {
-            if (extra == null) continue;
-            extra.transform.SetParent(null, false);
-            Destroy(extra);
-        }
-        extraButtons.Clear();
-
         foreach (Transform row in rows)
             ClearRow(row);
-    }
-
-    // Más opciones que botones (marcapáginas): se añaden copias a la fila. PageGridLayout las reparte por el ancho
-    private readonly List<GameObject> extraButtons = new List<GameObject>();
-
-    void AddMissingButtons(Transform row, int count)
-    {
-        while (row.childCount < count)
-        {
-            GameObject extra = Instantiate(row.GetChild(0).gameObject, row);
-            extra.name = "Answer extra";
-            extraButtons.Add(extra);
-        }
     }
 
     // Fila ya respondida: se apaga y deja de poder pulsarse
@@ -767,7 +747,6 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         currentRowIndex = RowIndexForRound(GameManager.Instance.run.round);
         ClearRow(CurrentRow);
 
-        AddMissingButtons(CurrentRow, optionCount);
         int buttons = CurrentRow.childCount;
         removedOptions.Clear();
         firstChoice = -1;
@@ -790,9 +769,6 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             if (distinct >= optionCount - 1)
                 candidates = withoutExcluded;
         }
-
-        // Con opciones de más puede no haber bastantes en la lista de la pregunta: se completa con el resto de kana
-        candidates.AddRange(Range(0, 70).Where(i => i != correctIndex && !validIndices.Contains(i)).OrderBy(_ => UnityEngine.Random.value));
 
         if (currentModifier == QuestionModifier.SimilarKana)
         {
@@ -936,13 +912,13 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         // El kana sacado por haber salido 2 veces seguidas tampoco sale como opción incorrecta
         excludedKana = (lastKana >= 0 && lastKana == secondLastKana) ? lastKana : -1;
 
-        int due = BookmarkPlay.State.invertWeights ? -1 : DueFailedKana(act);   // con Gyakuten los fallados no vuelven antes
+        int due = BookmarkPlay.WeightsInverted ? -1 : DueFailedKana(act);   // con Gyakuten los fallados no vuelven antes
 
         // Desde el acto 2, si un kana fallado tiene que salir en la pregunta siguiente,
         // ahora se evita su grupo y su respuesta para que la regla de no repetir no le cierre el paso
         HashSet<int> reservedGroups = new HashSet<int>();
         HashSet<string> reservedAnswers = new HashSet<string>();
-        if (due < 0 && act >= 2 && !BookmarkPlay.State.invertWeights)
+        if (due < 0 && act >= 2 && !BookmarkPlay.WeightsInverted)
         {
             foreach (KeyValuePair<int, int> p in pendingFailed)
             {
@@ -972,6 +948,9 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
                 List<int> rowsFree = rowsOk.Where(r => ConsonantRows[r].Any(i => IsAllowedAnswer(i, act) && notReserved(i))).ToList();
                 if (rowsFree.Count > 0) rowsOk = rowsFree;
 
+                if (BookmarkPlay.OnlyHeavy)
+                    rowsOk = Heaviest(rowsOk, r => ConsonantRows[r].Where(i => IsAllowedAnswer(i, act)).Select(i => Weight(i)).DefaultIfEmpty(0f).Max());
+
                 // Cada fila pesa la media de sus kana: con todos a 1 todas las filas salen igual que antes,
                 // y una fila con kana fallados sale más
                 int row = WeightedPick(rowsOk, r =>
@@ -998,6 +977,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             List<int> free = choices.Where(notReserved).ToList();
             if (free.Count > 0) choices = free;
 
+            if (BookmarkPlay.OnlyHeavy) choices = Heaviest(choices, Weight);
             picked = WeightedPick(choices, i => Weight(i));
         }
 
@@ -1047,11 +1027,18 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         return items[items.Count - 1];
     }
 
+    // Los que empatan con el peso más alto (Tanuki)
+    static List<int> Heaviest(List<int> items, Func<int, float> weight)
+    {
+        float max = items.Max(weight);
+        return items.Where(i => weight(i) >= max).ToList();
+    }
+
     // Peso de un kana; Gyakuten los invierte (el más fallado pasa a ser el que menos sale)
     float Weight(int kana) => InvertIfNeeded(KanaStats.Weight(currentScript, kana));
 
     public static float InvertIfNeeded(float weight) =>
-        BookmarkPlay.State.invertWeights ? KanaStats.MinWeight + KanaStats.MaxWeight - weight : weight;
+        BookmarkPlay.WeightsInverted ? KanaStats.MinWeight + KanaStats.MaxWeight - weight : weight;
 
     // Guarda el resultado de la pregunta en la memoria de fallos.
     // 'chosenLetter' es la respuesta que eligió el jugador (null si se acabó el tiempo).
@@ -1139,15 +1126,39 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         else ResolveQuestion(firstChoice, index);
     }
 
+    // Repetidor: las falladas se quedan en rojo y se elige otra en la misma ronda. El kana cuenta como fallado en la memoria
+    void RetryQuestion(int[] chosen)
+    {
+        RegisterResult(false, chosen.Length > 0 ? currentOptions[chosen[0]] : null);
+        foreach (int i in chosen)
+        {
+            removedOptions.Add(i);
+            CurrentRow.GetChild(i).GetComponent<Button>().interactable = false;
+            TextMeshProUGUI tmp = OptionText(i);
+            tmp.DOKill();
+            tmp.color = Color.red;
+        }
+        twoAnswers = false;
+        firstChoice = -1;
+        StartTimer();
+    }
+
     TextMeshProUGUI OptionText(int index) => CurrentRow.GetChild(index).GetComponentInChildren<TextMeshProUGUI>();
 
     // Respuesta dada: una opción, dos con Doble Personalidad o ninguna si se acaba el tiempo
     void ResolveQuestion(params int[] chosen)
     {
-        hasAnswered = true;
         StopTimer();
 
         bool isCorrect = chosen.Any(i => currentOptions[i] == correctAnswer);
+        if (!isCorrect && BookmarkPlay.Retry())
+        {
+            RetryQuestion(chosen);
+            return;
+        }
+
+        hasAnswered = true;
+        float weight = KanaStats.Weight(currentScript, correctIndex);   // antes de que el fallo lo suba
         bool two = chosen.Length == 2;
 
         // Con dos respuestas no se sabe cuál era la buena: el acierto no cuenta para la memoria de kana
@@ -1168,15 +1179,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         }
 
         if (isCorrect) BookmarkPlay.Hit();
-        else
-        {
-            int before = GameManager.Instance.life;
-            if (BookmarkPlay.Miss(1, two))
-            {
-                failedKana = correctIndex;
-                failedCost = Mathf.Max(0, before - GameManager.Instance.life);
-            }
-        }
+        else BookmarkPlay.Miss(1, correctIndex, weight, two);
 
         RunState run = GameManager.Instance.run;
         Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct + (isCorrect ? " (acierto)" : " (fallo)"));
@@ -1200,13 +1203,11 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     private int postponedKana = -1;            // Falsa Elección: la descartada y la ronda en la que vuelve
     private int postponedRound;
     private bool postponedBlocked;
-    private int failedKana = -1;               // Repetidor: la última fallada del acto y la vida que costó
-    private int failedCost;
 
     void ForgetBookmarkQuestions()
     {
         replacingQuestion = easyQuestion = twoAnswers = false;
-        forcedKana = postponedKana = failedKana = -1;
+        forcedKana = postponedKana = -1;
     }
 
     public bool Ready => currentOptions.Count > 0 && !hasAnswered && !isDrawing && !isTyping && !GameManager.Instance.isGameOver;
@@ -1251,7 +1252,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         return new List<int> { correctIndex };
     }
 
-    public void AddWeight(int kana) => KanaStats.AddWeight(currentScript, kana, 1);
+    public void AddWeight(int kana, int amount) => KanaStats.AddWeight(currentScript, kana, amount);
 
     static void FadeText(TextMeshProUGUI tmp, float alpha)
     {
@@ -1313,18 +1314,6 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             .OrderBy(k => KanaStats.Weight(currentScript, k)).ThenBy(_ => UnityEngine.Random.value).First();
         ReplaceQuestion(kana, true);
     }
-
-    public bool CanRepeatFailed => failedKana >= 0;
-
-    public void RepeatFailed()
-    {
-        BookmarkPlay.Heal(failedCost);
-        int kana = failedKana;
-        failedKana = -1;
-        ReplaceQuestion(kana, false);
-    }
-
-    public void InvertWeights() { }   // se nota desde la pregunta siguiente
 
     void ReplaceQuestion(int kana, bool easy)
     {

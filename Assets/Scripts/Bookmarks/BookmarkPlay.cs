@@ -7,8 +7,8 @@ using UnityEngine;
 //
 // - Activos: se usan con el botón "Usar" al sacarlos del libro, una sola vez, y se gastan.
 // - Todos se pueden vender con el botón "Vender", en cualquier momento, también con los marcapáginas bloqueados.
-// - Pasivos: actúan solos mientras se llevan. Daruma, Torii no Kago y Senbazuru se gastan al hacer su efecto;
-//   Kappa y Hamaya, con su desventaja, y Raijin al acabar el acto.
+// - Pasivos: actúan solos mientras se llevan. Daruma, Repetidor y Senbazuru se gastan al hacer su efecto;
+//   Kappa, Hamaya y Gyakuten, con su desventaja, y Raijin al acabar el acto. Torii no Kago salva un fallo en cada acto.
 public static class BookmarkPlay
 {
     // Nivel que se está jugando (null en el selector y en la tienda)
@@ -60,7 +60,14 @@ public static class BookmarkPlay
         Consume(id);
         effect.Activate(Level, 1);
         if (effect.CanBeRepeated) State.lastUsed = id;
+        if (id != "bakeneko") LegendaryUsed(id);
         return true;
+    }
+
+    // Para Bakeneko: un legendario ha hecho su efecto
+    static void LegendaryUsed(string id)
+    {
+        if (BookmarkCatalog.Get(id)?.rarity == BookmarkRarity.Legendary) State.lastLegendary = id;
     }
 
     // ---------- Vender ----------
@@ -93,11 +100,15 @@ public static class BookmarkPlay
     {
         if (BookmarkInventory.Instance == null || !BookmarkInventory.Instance.Remove(id))
             Run.bookmarks.Remove(id);
+
+        // Con dos iguales da lo mismo cuál se gasta: la copia de Tanuki es la primera. Su desventaja dura hasta acabar el nivel
+        if (State.tanukiCopies.Remove(id) && Level != null) State.onlyHeavy = true;
     }
 
-    public static void Give(BookmarkDefinition b)
+    // 'copy': se puede llevar otro igual (Tanuki). Los pasivos iguales no suman su efecto
+    public static void Give(BookmarkDefinition b, bool copy = false)
     {
-        if (b == null || Owns(b.id)) return;
+        if (b == null || !copy && Owns(b.id)) return;
         Run.bookmarks.Add(b.id);
         if (BookmarkInventory.Instance != null) BookmarkInventory.Instance.AddFromScreen(b);
     }
@@ -118,8 +129,6 @@ public static class BookmarkPlay
         BookmarkState s = State;
         var r = new BookmarkState.RoundRules
         {
-            extraOptions = s.extraOptionsAct + s.nextExtraOptions,
-            optionMultiplier = (Owns("favor_del_profe") ? 2 : 1) << s.nextDoubleOptions,
             shortTimer = s.shortTimerRounds > 0,
             longTimer = s.longTimerRounds > 0 ? BookmarkEffects.RushSeconds : 0f,
             blocked = s.nextBlocked,
@@ -130,7 +139,6 @@ public static class BookmarkPlay
             r.longTimer = r.longTimer > 0f ? Mathf.Min(r.longTimer, BookmarkEffects.RaijinSeconds) : BookmarkEffects.RaijinSeconds;
             r.blocked = true;
         }
-        s.nextExtraOptions = s.nextDoubleOptions = 0;
         s.nextBlocked = s.nextBlockIfMissed = false;
         s.shortTimerRounds = Mathf.Max(0, s.shortTimerRounds - 1);
         s.longTimerRounds = Mathf.Max(0, s.longTimerRounds - 1);
@@ -143,6 +151,11 @@ public static class BookmarkPlay
     {
         if (Owns("no_lo_tengo_claro") && level.WrongCount > 0) level.RemoveWrong(Mathf.Max(1, level.OptionCount / 2));
     }
+
+    // Gyakuten: salen más los kana que mejor te sabes
+    public static bool WeightsInverted => Owns("gyakuten");
+    // Tanuki: solo salen los kana con más peso
+    public static bool OnlyHeavy => State.onlyHeavy || State.tanukiCopies.Count > 0;
 
     // Segundos de temporizador de esta ronda (0 = sin temporizador). 'normal' es el del nivel
     public static float TimerSeconds(float normal, bool levelWantsTimer)
@@ -178,6 +191,7 @@ public static class BookmarkPlay
             {
                 s.craneHits = 0;
                 Consume("senbazuru");
+                LegendaryUsed("senbazuru");
                 Give(gift);
                 Say("Senbazuru: 3 grullas. Consigues " + gift.displayName);
             }
@@ -185,8 +199,21 @@ public static class BookmarkPlay
         }
     }
 
-    // Un fallo. 'damage' es la vida que quita el nivel. Devuelve false si un marcapáginas lo ha perdonado del todo
-    public static bool Miss(int damage, bool bothWrong = false)
+    static bool HamayaForgives => Owns("hamaya") && Run.mistakesThisAct == 0;
+
+    // Repetidor: antes de contar un fallo, el nivel pregunta si se puede volver a responder. Se gasta
+    public static bool Retry()
+    {
+        if (!Owns("repetidor") || HamayaForgives) return false;
+        Consume("repetidor");
+        Round.halveIfMissed++;
+        Say("Repetidor: prueba otra vez. Si fallas, pierdes la mitad de la vida");
+        return true;
+    }
+
+    // Un fallo. 'damage' es la vida que quita el nivel y 'weight' el peso que tenía el kana antes de fallarlo.
+    // Devuelve false si un marcapáginas lo ha perdonado del todo
+    public static bool Miss(int damage, int kana, float weight, bool bothWrong = false)
     {
         GameManager gm = GameManager.Instance;
         BookmarkState s = State;
@@ -197,7 +224,7 @@ public static class BookmarkPlay
         int multiplier = (1 << s.doubleDamageAct) << s.missDouble;
         for (int i = 0; i < s.missTriple + (bothWrong ? r.tripleIfBothWrong : 0); i++) multiplier *= 3;
         bool hamaya = Owns("hamaya");
-        bool forgiven = hamaya && Run.mistakesThisAct == 0;
+        bool forgiven = HamayaForgives;
         bool hamayaBreaks = hamaya && Run.mistakesThisAct == 1;
         if (hamayaBreaks) multiplier *= 2;
         if (Owns("no_lo_tengo_claro")) multiplier *= 2;
@@ -211,14 +238,17 @@ public static class BookmarkPlay
             half -= loss;
         }
         int halves = r.halveIfMissed + s.missHalve + (Owns("kappa") ? 1 : 0);
+        bool gyakutenBreaks = Owns("gyakuten") && !forgiven && weight <= KanaStats.MinWeight;
+        if (gyakutenBreaks) halves++;
         loss = Mathf.Max(loss, before - (before >> halves));
         if (s.samuraiCurse) loss = before;
         if (forgiven) loss = 0;
 
-        // 2) Torii: solo se gasta si se iba a perder vida
-        if (loss > 0 && Owns("torii_no_kago"))
+        // 2) Torii: una vez por acto, y solo si se iba a perder vida
+        if (loss > 0 && Owns("torii_no_kago") && !s.toriiUsed)
         {
-            Consume("torii_no_kago");
+            s.toriiUsed = true;
+            LegendaryUsed("torii_no_kago");
             s.blocked = true;
             Say("Torii no Kago te salva del fallo. Sin marcapáginas hasta acabar el nivel");
             return false;
@@ -253,6 +283,12 @@ public static class BookmarkPlay
             Consume("kappa");
             Say("Kappa: la vida baja a la mitad y Kappa se va");
         }
+        if (gyakutenBreaks)
+        {
+            Consume("gyakuten");
+            Say("Gyakuten: ese te lo sabías. Pierdes la mitad de la vida y se rompe");
+        }
+        if (Owns("favor_del_profe") && Level != null) Level.AddWeight(kana, KanaStats.FailIncrease);
 
         SetLifeAfterLoss(before - loss);
         return true;
@@ -265,6 +301,7 @@ public static class BookmarkPlay
         if (gm.life <= 0 && Owns("daruma"))
         {
             Consume("daruma");
+            LegendaryUsed("daruma");
             gm.life = 3;
             Economy.LoseAll(Run);
             Say("Daruma: vuelves con 3 de vida, sin yenes");
@@ -280,6 +317,16 @@ public static class BookmarkPlay
         gm.life += healed;
         if (HUDManager.Instance != null) HUDManager.Instance.UpdateLifeDisplay();
         return healed;
+    }
+
+    // Bakeneko. Lo que baja la vida por el tope no cuenta como vida perdida en el acto
+    public static void LoseMaxLife(int amount)
+    {
+        State.maxLifeLost += amount;
+        GameManager gm = GameManager.Instance;
+        gm.life = Mathf.Min(gm.life, GameManager.MaxLife);
+        Run.lifeAtActStart = Mathf.Min(Run.lifeAtActStart, GameManager.MaxLife);
+        if (HUDManager.Instance != null) HUDManager.Instance.UpdateLifeDisplay();
     }
 
     // ---------- Final del acto ----------
@@ -310,7 +357,11 @@ public static class BookmarkPlay
             Say("Reflejo de Samurái: sin fallos, vida al máximo");
         }
         if (Owns("koban")) s.kobanActs++;
-        if (Owns("raijin")) Consume("raijin");
+        if (Owns("raijin"))
+        {
+            Consume("raijin");
+            LegendaryUsed("raijin");
+        }
     }
 
     // Yenes que se pagan de verdad al acabar el acto
@@ -320,6 +371,8 @@ public static class BookmarkPlay
         if (s.noYen) return 0;
         amount <<= s.doubleYen;
         s.doubleYen = 0;
+        // Favor del Profe: con algún fallo, la mitad (1 yen se queda en nada)
+        if (s.halfYen || Owns("favor_del_profe") && Run.mistakesThisAct > 0) amount /= 2;
         return amount;
     }
 

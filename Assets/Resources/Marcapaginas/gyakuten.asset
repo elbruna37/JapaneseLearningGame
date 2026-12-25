@@ -16,7 +16,8 @@ MonoBehaviour:
   displayName: Gyakuten
   rarity: 2
   advantage: Invierte los pesos de los kana.
-  disadvantage: "Las preguntas del acto tienen una opci\xF3n m\xE1s."
+  disadvantage: Si fallas uno de los que mejor te sabes, pierdes la mitad de la vida
+    y se destruye.
   givesMoney: 0
   needsUnlock: 0
   priceOverride: 3

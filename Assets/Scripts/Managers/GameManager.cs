@@ -30,7 +30,8 @@ public class GameManager : MonoBehaviour
     [Header("Economía (tienda y marcapáginas)")]
     public EconomySettings economy = new EconomySettings();
 
-    public const int MaxLife = 10;
+    const int BaseMaxLife = 10;
+    public static int MaxLife => Mathf.Max(1, BaseMaxLife - Instance.run.bookmarkState.maxLifeLost);   // Bakeneko la baja
 
     // Actos normales (sin contar el del jefe)
     public int ActCount => roundsPerAct.Length;
@@ -73,7 +74,8 @@ public class GameManager : MonoBehaviour
         {
             isGameOver = true;
             backToMenu = true;
-            life = 10;
+            run.bookmarkState.maxLifeLost = 0;
+            life = MaxLife;
             BookmarkPlay.ClearAct();   // lo que duraba hasta el final del nivel se acaba aquí
 
             GameOver?.Invoke();

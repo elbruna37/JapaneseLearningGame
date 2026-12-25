@@ -12,8 +12,7 @@ using UnityEngine.UI;
 //   - Con 3 grupos (hiragana, katakana y romaji), las cartas van mezcladas en las dos páginas.
 // Reutiliza los botones de AnswerRows (izquierda) y PairRows, una copia de AnswerRows (derecha).
 // Para los marcapáginas (IBookmarkLevel), cada intento (pareja hecha o fallada) es una ronda, la pregunta es la primera
-// carta seleccionada y las opciones son las parejas (o tríos) del tablero. Las opciones de más son cartas señuelo:
-// kana que no tienen pareja en el tablero.
+// carta seleccionada y las opciones son las parejas (o tríos) del tablero.
 // Va en un hijo de Tutorial; HUDManager activa este objeto o RandomKana según el nivel elegido.
 public class PairsLevel : MonoBehaviour, IBookmarkLevel
 {
@@ -73,10 +72,10 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         public int cod;
         public KanaFace face;
         public bool matched;   // ya no se puede pulsar: pareja hecha, perdida por un fallo o borrada por un marcapáginas
-        public bool decoy;     // señuelo: no tiene pareja
         public bool postponed; // aplazada por Falsa Elección
         public bool lit;       // iluminada en este intento por Chōchin
-        public bool Playable => !matched && !postponed;
+        public bool rejected;  // fallada en este intento con Repetidor: en rojo hasta que se resuelva
+        public bool Playable => !matched && !postponed && !rejected;
     }
 
     // Carta que hay que colocar: kana, cómo se ve y a qué grupo pertenece
@@ -334,7 +333,13 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         List<int> result = new List<int>();
         HashSet<string> usedRomaji = new HashSet<string>();
 
-        foreach (int cod in Enumerable.Range(0, KanaDatabase.Count).OrderBy(_ => Random.value))
+        // Gyakuten: al azar, pero con más probabilidad los que mejor te sabes. Tanuki: los de más peso
+        IEnumerable<int> all = Enumerable.Range(0, KanaDatabase.Count);
+        if (BookmarkPlay.WeightsInverted) all = all.OrderByDescending(k => Mathf.Pow(Random.value, 1f / BoardWeight(k)));
+        else all = all.OrderBy(_ => Random.value);
+        if (BookmarkPlay.OnlyHeavy) all = all.OrderByDescending(BoardWeight);
+
+        foreach (int cod in all)
         {
             if (result.Count >= count) break;
             if (usedRomaji.Add(KanaDatabase.GetRomaji(cod)))
@@ -344,7 +349,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         return result;
     }
 
-    Card AddCard(Button button, CardSpec spec)
+    void AddCard(Button button, CardSpec spec)
     {
         Card card = new Card
         {
@@ -370,7 +375,6 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         button.onClick.AddListener(() => OnCardClicked(card));
 
         cards.Add(card);
-        return card;
     }
 
     // =========================
@@ -457,12 +461,16 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     // en parejas siempre 1; en tríos 2 si falla la segunda y 1 si falla la tercera.
     IEnumerator Wrong(List<Card> chosen, bool bothWrong)
     {
-        busy = true;
         StopTimer();
+        if (BookmarkPlay.Retry())
+        {
+            RetryPair(chosen);
+            yield break;
+        }
+        busy = true;
 
         int correct = chosen.Count(c => c.cod == chosen[0].cod);
-        int before = GameManager.Instance.life;
-        bool counted = BookmarkPlay.Miss(groupCount - correct, bothWrong);
+        BookmarkPlay.Miss(groupCount - correct, chosen[0].cod, StoredWeight(chosen[0].cod), bothWrong);
 
         foreach (Card c in chosen)
         {
@@ -477,12 +485,6 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
             yield break;
 
         Card first = chosen[0];
-        if (counted && !first.decoy)
-        {
-            failedCod = first.cod;
-            failedCost = Mathf.Max(0, before - GameManager.Instance.life);
-        }
-
         foreach (Card c in chosen)
             if (c != first) ResetLook(c);
 
@@ -491,6 +493,23 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
 
         busy = false;
         EndAttempt();
+    }
+
+    // Repetidor: se queda seleccionada la primera carta (y las que ya iban bien) y las falladas, en rojo hasta que se resuelva
+    void RetryPair(List<Card> chosen)
+    {
+        twoAnswers = false;
+        firstOfTwo = null;
+        locked = true;
+        foreach (Card c in chosen)
+        {
+            if (c.cod == chosen[0].cod) { Select(c); continue; }
+            c.rejected = true;
+            c.button.interactable = false;
+            c.text.color = wrongColor;
+            c.text.fontStyle = FontStyles.Bold;
+        }
+        StartTimer();
     }
 
     // Carta fuera de juego: se queda con su color, apagada y sin poder pulsarse
@@ -511,9 +530,12 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     void BeginAttempt()
     {
         BookmarkPlay.BeginRound();
-        PlaceDecoys();
-
         StopTimer();
+        StartTimer();
+    }
+
+    void StartTimer()
+    {
         float seconds = BookmarkPlay.TimerSeconds(timerSeconds, false);
         if (seconds > 0f) timerRoutine = StartCoroutine(TimerCountdown(seconds));
     }
@@ -527,7 +549,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         // Se apagan las cartas iluminadas
         foreach (Card c in cards)
         {
-            c.lit = false;
+            c.lit = c.rejected = false;
             if (c.matched || c.postponed) continue;
             c.text.DOKill();
             c.canvasGroup.DOKill();
@@ -547,7 +569,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
             postponedCod = -1;
         }
 
-        if (cards.All(c => c.matched || c.decoy)) StartCoroutine(FinishBoard());
+        if (cards.All(c => c.matched)) StartCoroutine(FinishBoard());
         else BeginAttempt();
     }
 
@@ -577,63 +599,6 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         if (timerText != null) timerText.gameObject.SetActive(false);
     }
 
-    // ---------- Señuelos ----------
-
-    // Deja en el tablero tantos señuelos como opciones de más tenga la ronda. Con Favor del Profe hay uno por pareja
-    // que quede: el doble de opciones. Los que sobran se borran sin mover las demás cartas.
-    void PlaceDecoys()
-    {
-        BookmarkState.RoundRules rules = BookmarkPlay.Round;
-        int wanted = rules.extraOptions + (rules.optionMultiplier - 1) * RemainingCods().Count;
-        List<Card> current = cards.Where(c => c.decoy && !c.matched).ToList();
-
-        for (int i = current.Count; i < wanted; i++)
-            if (!AddDecoy()) break;
-
-        foreach (Card c in current.OrderBy(_ => Random.value).Take(current.Count - wanted))
-        {
-            c.matched = true;
-            c.button.interactable = false;
-            c.canvasGroup.DOFade(0f, 0.3f);
-        }
-    }
-
-    bool AddDecoy()
-    {
-        HashSet<string> used = new HashSet<string>(cards.Select(c => KanaDatabase.GetRomaji(c.cod)));
-        List<int> free = Enumerable.Range(0, KanaDatabase.Count).Where(k => !used.Contains(KanaDatabase.GetRomaji(k))).ToList();
-        if (free.Count == 0) return false;
-        int cod = free[Random.Range(0, free.Count)];
-
-        // Primero el hueco de un señuelo ya borrado; si no, un botón libre de la fila más vacía
-        Card card = cards.Where(c => c.decoy && c.matched).OrderBy(_ => Random.value).FirstOrDefault();
-        if (card == null)
-        {
-            Transform row = UsedRows(leftContainer).Concat(UsedRows(rightContainer))
-                .Where(x => x.Cast<Transform>().Any(b => !b.gameObject.activeSelf))
-                .OrderBy(x => x.Cast<Transform>().Count(b => b.gameObject.activeSelf)).ThenBy(_ => Random.value).FirstOrDefault();
-            if (row == null) return false;
-
-            Card model = cards.Where(c => c.button.transform.IsChildOf(row.parent)).OrderBy(_ => Random.value).First();
-            Button button = row.Cast<Transform>().First(b => !b.gameObject.activeSelf).GetComponent<Button>();
-            button.transform.SetSiblingIndex(Random.Range(0, row.Cast<Transform>().Count(b => b.gameObject.activeSelf) + 1));
-            button.gameObject.SetActive(true);
-            FitClickArea(button, row);
-            card = AddCard(button, new CardSpec { cod = cod, face = model.face, group = model.group });
-            card.decoy = true;
-        }
-        else
-        {
-            card.matched = false;
-            card.button.interactable = true;
-            card.canvasGroup.DOKill();
-            ResetLook(card);
-            SetKana(card, cod);
-        }
-        PunchText(card);
-        return true;
-    }
-
     // =========================
     // MARCAPÁGINAS (IBookmarkLevel)
     // =========================
@@ -648,13 +613,11 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     private int postponedCod = -1;       // Falsa Elección: fuera del tablero hasta que queden pocas
     private int noBookmarksCod = -1;     // y al volver no admite marcapáginas
     private int alternativeCod = -1;
-    private int failedCod = -1;          // Repetidor: la última pareja fallada y la vida que costó
-    private int failedCost;
 
     // Kana con pareja que quedan por resolver, sin contar la aplazada
-    List<int> RemainingCods() => cards.Where(c => !c.matched && !c.decoy && !c.postponed).Select(c => c.cod).Distinct().ToList();
+    List<int> RemainingCods() => cards.Where(c => !c.matched && !c.postponed).Select(c => c.cod).Distinct().ToList();
     List<int> AskableCods() => RemainingCods().Where(k => k != noBookmarksCod).ToList();
-    bool HasQuestion => selected.Count > 0 && !selected[0].decoy;
+    bool HasQuestion => selected.Count > 0;
 
     public bool Ready => !busy && !GameManager.Instance.isGameOver && RemainingCods().Count > 0;
     public bool QuestionBlocked => HasQuestion ? selected[0].cod == noBookmarksCod : AskableCods().Count == 0;
@@ -662,7 +625,6 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     public void PrepareQuestion()
     {
         if (HasQuestion) return;
-        ClearSelection();
         SelectQuestion(RandomQuestion());
     }
 
@@ -682,7 +644,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     void SelectQuestion(int cod)
     {
         ClearSelection();
-        Select(cards.Where(c => c.cod == cod && !c.decoy).OrderBy(_ => Random.value).First());
+        Select(cards.Where(c => c.cod == cod).OrderBy(_ => Random.value).First());
     }
 
     public int Kana => selected.Count > 0 ? selected[0].cod : -1;
@@ -707,8 +669,9 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     List<Card> WrongCards() => cards.Where(c => c.Playable && !selected.Contains(c)
         && (selected.Count == 0 || c.cod != selected[0].cod && selected.All(x => x.group != c.group))).ToList();
 
-    // Las opciones se cuentan y se borran por parejas o tríos completos; un señuelo cuenta como una
-    List<int> WrongCods() => cards.Where(c => c.Playable && !selected.Contains(c) && c.cod != Kana).Select(c => c.cod).Distinct().ToList();
+    // Las opciones se cuentan y se borran por parejas o tríos completos. No cuenta la de una carta en rojo por Repetidor
+    List<int> WrongCods() => cards.Where(c => c.Playable && !selected.Contains(c) && c.cod != Kana)
+        .Select(c => c.cod).Distinct().Where(k => !cards.Any(c => c.rejected && c.cod == k)).ToList();
 
     // Sin pregunta elegida, una de las parejas siempre se queda
     public int WrongCount => Mathf.Max(0, WrongCods().Count - (HasQuestion ? 0 : 1));
@@ -721,13 +684,11 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     }
 
     // Borra parejas o tríos completos hasta acabar el tablero: ya no hay que hacerlos y no cuentan como aciertos.
-    // No hace falta tener una carta seleccionada; si la hay, la suya no se borra. Primero las parejas y después los señuelos, que son cartas sueltas
+    // No hace falta tener una carta seleccionada; si la hay, la suya no se borra
     public List<int> RemoveWrong(int count)
     {
         int keep = HasQuestion ? Kana : RandomQuestion();
-        HashSet<int> decoys = new HashSet<int>(cards.Where(c => c.decoy && !c.matched).Select(c => c.cod));
-        HashSet<int> removed = new HashSet<int>(WrongCods().Where(k => k != keep)
-            .OrderBy(k => decoys.Contains(k) ? 1 : 0).ThenBy(_ => Random.value).Take(count));
+        HashSet<int> removed = new HashSet<int>(WrongCods().Where(k => k != keep).OrderBy(_ => Random.value).Take(count));
 
         foreach (Card c in cards.Where(c => c.Playable && removed.Contains(c.cod)).ToList())
         {
@@ -741,10 +702,10 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     }
 
     // En la escritura (o las dos) con la que está en el tablero
-    public void AddWeight(int kana)
+    public void AddWeight(int kana, int amount)
     {
         foreach (KanaFace face in cards.Where(c => c.cod == kana).Select(c => c.face).Distinct())
-            if (face != KanaFace.Romaji) KanaStats.AddWeight(face == KanaFace.Hiragana ? KanaScript.Hiragana : KanaScript.Katakana, kana, 1);
+            if (face != KanaFace.Romaji) KanaStats.AddWeight(face == KanaFace.Hiragana ? KanaScript.Hiragana : KanaScript.Katakana, kana, amount);
     }
 
     public void Light(bool correct)
@@ -855,7 +816,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         List<int> easy = Enumerable.Range(0, KanaDatabase.Count)
             .Where(k => !used.Contains(KanaDatabase.GetRomaji(k)))
             .OrderBy(k => k >= 66 ? 0 : KanaSimilarity.BaseIndex(k) == k ? 1 : 2)
-            .ThenBy(BoardWeight).ThenBy(_ => Random.value).ToList();
+            .ThenBy(StoredWeight).ThenBy(_ => Random.value).ToList();
         if (easy.Count == 0) return;
         ChangePair(old, easy[0]);
     }
@@ -870,58 +831,14 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     }
 
     // En parejas salen las dos escrituras: el peso es la media
-    static float BoardWeight(int kana) => (KanaStats.Weight(KanaScript.Hiragana, kana) + KanaStats.Weight(KanaScript.Katakana, kana)) * 0.5f;
+    static float StoredWeight(int kana) => (KanaStats.Weight(KanaScript.Hiragana, kana) + KanaStats.Weight(KanaScript.Katakana, kana)) * 0.5f;
 
-    public bool CanRepeatFailed => failedCod >= 0;
-
-    // Vuelve al tablero la última pareja fallada, ya seleccionada, y se recupera la vida que costó
-    public void RepeatFailed()
-    {
-        BookmarkPlay.Heal(failedCost);
-        foreach (Card c in cards.Where(c => c.cod == failedCod))
-        {
-            c.matched = false;
-            c.button.interactable = true;
-            ResetLook(c);
-            PunchText(c);
-        }
-        SelectQuestion(failedCod);
-        locked = true;
-        failedCod = -1;
-    }
-
-    // El tablero ya está repartido: las parejas que quedan se cambian por kana sorteados con los pesos invertidos
-    public void InvertWeights()
-    {
-        ClearSelection();
-        List<int> remaining = AskableCods();
-        HashSet<string> used = new HashSet<string>(cards.Where(c => !remaining.Contains(c.cod)).Select(c => KanaDatabase.GetRomaji(c.cod)));
-        List<int> pool = Enumerable.Range(0, KanaDatabase.Count).Where(k => !used.Contains(KanaDatabase.GetRomaji(k))).ToList();
-
-        var changes = new List<KeyValuePair<Card, int>>();
-        foreach (int old in remaining)
-        {
-            int cod = LevelGenerator.WeightedPick(pool, k => LevelGenerator.InvertIfNeeded(BoardWeight(k)));
-            string romaji = KanaDatabase.GetRomaji(cod);
-            pool.RemoveAll(k => KanaDatabase.GetRomaji(k) == romaji);
-            changes.AddRange(cards.Where(c => c.cod == old).Select(c => new KeyValuePair<Card, int>(c, cod)));
-        }
-        foreach (KeyValuePair<Card, int> change in changes)
-        {
-            SetKana(change.Key, change.Value);
-            PunchText(change.Key);
-        }
-    }
+    static float BoardWeight(int kana) => LevelGenerator.InvertIfNeeded(StoredWeight(kana));
 
     // Tablero completo: el nivel de parejas cuenta como un acto entero. Se pasa al acto siguiente y se vuelve al selector.
     IEnumerator FinishBoard()
     {
         busy = true;
-        foreach (Card c in cards.Where(c => c.decoy && !c.matched))
-        {
-            c.button.interactable = false;
-            c.canvasGroup.DOFade(0f, 0.3f);
-        }
         yield return new WaitForSeconds(endDelay);
 
         if (GameManager.Instance.isGameOver || BookmarkPlay.FailsAct())
@@ -955,13 +872,13 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         StopTimer();
         locked = twoAnswers = false;
         firstOfTwo = null;
-        postponedCod = noBookmarksCod = alternativeCod = failedCod = -1;
+        postponedCod = noBookmarksCod = alternativeCod = -1;
 
         foreach (Card card in cards)
         {
             card.canvasGroup.DOKill();
             card.text.transform.DOComplete();
-            card.lit = false;
+            card.lit = card.rejected = false;
             ResetLook(card);
             card.text.text = "";
             card.button.interactable = true;

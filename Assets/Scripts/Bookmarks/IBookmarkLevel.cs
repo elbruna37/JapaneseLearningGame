@@ -26,7 +26,7 @@ public interface IBookmarkLevel
     // En el test, para esta pregunta; en parejas, para todo el tablero y sin que haga falta pregunta.
     // Devuelve los kana a los que afecta: el de la pregunta en el test y los borrados en parejas
     List<int> RemoveWrong(int count);
-    void AddWeight(int kana);        // el kana sale más a partir de ahora
+    void AddWeight(int kana, int amount);   // el kana sale más a partir de ahora
     void Light(bool correct);        // ilumina una opción correcta o una incorrecta, con la misma luz
 
     void AllowTwoAnswers();
@@ -35,9 +35,4 @@ public interface IBookmarkLevel
     int AlternativeQuestion();       // otra pregunta posible (-1 si no se puede aplazar ninguna)
     void ChooseQuestion(int chosen, int postponed, bool blockBookmarks);
     void MakeEasier();
-
-    bool CanRepeatFailed { get; }
-    void RepeatFailed();             // vuelve la última pregunta fallada y devuelve la vida que costó
-
-    void InvertWeights();            // los pesos se acaban de invertir (BookmarkState.invertWeights)
 }
