@@ -12,7 +12,7 @@ using UnityEngine.UI;
 //
 // Este objeto es el ancla del primer hueco: X va a lo largo del borde de la página, Y sale del libro y Z entra en la mesa.
 // - Comprar: Add(). La ShopPage lo llama con la posición del marcapáginas de la tienda.
-// - Vender (todavía sin hacer): Remove(). Los de su derecha se mueven un hueco y el último queda libre.
+// - Usar y vender: Remove(). Los de su derecha se mueven un hueco y el último queda libre.
 //
 // Todas las animaciones son de DOTween sobre los parámetros de cada marcapáginas (Item); LateUpdate los convierte en
 // posición, giro y tamaño. Entran y salen inclinados por el borde de la página, así que nunca atraviesan la hoja.
@@ -152,7 +152,7 @@ public class BookmarkInventory : MonoBehaviour
         Add(definition, cam.ViewportToWorldPoint(new Vector3(0.5f, 0.35f, openDistance)), Quaternion.LookRotation(-c.forward, c.up), openScale);
     }
 
-    // El que está sacado del todo y el punto de su borde de abajo. Lo usa BookmarkUI para el botón Usar
+    // El que está sacado del todo y el punto de su borde de abajo. Lo usa BookmarkUI para los botones Usar y Vender
     public bool TryGetOpened(out string id, out Vector3 bottom)
     {
         bool ready = opened != null && opened.open > 0.95f;
@@ -161,7 +161,7 @@ public class BookmarkInventory : MonoBehaviour
         return ready;
     }
 
-    // Quita un marcapáginas de la partida (al usarlo, y para la venta). Los de su derecha ocupan su hueco y el último queda libre.
+    // Quita un marcapáginas de la partida (al usarlo o venderlo). Los de su derecha ocupan su hueco y el último queda libre.
     public bool Remove(string id)
     {
         int index = items.FindIndex(i => i.id == id);
@@ -278,7 +278,7 @@ public class BookmarkInventory : MonoBehaviour
         Item over = canUse && cam != null ? ItemUnderMouse(cam.ScreenPointToRay(Input.mousePosition)) : null;
 
         if (!canUse) Open(null);
-        else if (Input.GetMouseButtonDown(0) && !IsOnUseButton()) Open(over);   // otro lo cambia; fuera de ellos vuelve a su sitio
+        else if (Input.GetMouseButtonDown(0) && !IsOnButtons()) Open(over);   // otro lo cambia; fuera de ellos vuelve a su sitio
 
         StartOpening();
 
@@ -290,7 +290,7 @@ public class BookmarkInventory : MonoBehaviour
         else if (clickBlocker.activeSelf && !Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0)) clickBlocker.SetActive(false);
     }
 
-    static bool IsOnUseButton() => BookmarkUI.Instance != null && BookmarkUI.Instance.IsPointerOnUseButton(Input.mousePosition);
+    static bool IsOnButtons() => BookmarkUI.Instance != null && BookmarkUI.Instance.IsPointerOnButtons(Input.mousePosition);
 
     // Solo se ven con la partida en curso y las hojas ya pasadas a la izquierda
     void UpdateShown()

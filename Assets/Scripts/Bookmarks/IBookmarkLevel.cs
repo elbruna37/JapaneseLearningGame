@@ -2,7 +2,7 @@
 // Lo implementan LevelGenerator (test de kana) y PairsLevel (parejas).
 //
 // "Pregunta": en el test, el kana dibujado; en parejas, la primera carta seleccionada.
-// "Opciones": en el test, las respuestas; en parejas, las cartas que podrían ser su pareja.
+// "Opciones": en el test, las respuestas; en parejas, las parejas o tríos completos que quedan en el tablero.
 // "Ronda": en el test, una pregunta; en parejas, un intento (una pareja hecha o fallada).
 public interface IBookmarkLevel
 {
@@ -21,7 +21,7 @@ public interface IBookmarkLevel
 
     int WrongCount { get; }          // opciones incorrectas que quedan
     int OptionCount { get; }         // opciones que quedan, con las correctas
-    void RemoveWrong(int count);
+    void RemoveWrong(int count);     // en parejas no hace falta que haya pregunta
     void Light(bool correct);        // ilumina una opción correcta o una incorrecta, con la misma luz
 
     void AllowTwoAnswers();

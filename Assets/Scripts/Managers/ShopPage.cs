@@ -13,6 +13,7 @@ using UnityEngine.UI;
 // y vuela a su sitio en el libro (BookmarkInventory).
 // Interacción: al pasar el ratón por encima un marcapáginas crece para leerlo; con un click se queda grande y
 // aparece su botón de compra. Un click en otro marcapáginas lo cambia y un click en cualquier otro sitio lo suelta.
+// Botón de reroll: cambia las ofertas que quedan por otras. El precio está en EconomySettings.
 // "Opciones" y "Salir" no hacen nada todavía.
 public class ShopPage : MonoBehaviour
 {
@@ -55,6 +56,17 @@ public class ShopPage : MonoBehaviour
     [Tooltip("Cuando Sobrado no deja conseguir más marcapáginas en este nivel")]
     [SerializeField] private string blockedText = "Bloqueado";
 
+    [Header("Cambiar las ofertas (reroll)")]
+    [SerializeField] private Button rerollButton;
+    [SerializeField] private TMP_Text rerollText;
+    [SerializeField] private string rerollFormat = "Reroll · {0} yen";
+    [Tooltip("Lo que tarda cada marcapáginas en irse, y lo que tarda el nuevo en llegar")]
+    [SerializeField] private float rerollDuration = 0.28f;
+    [Tooltip("Retraso entre un marcapáginas y el siguiente")]
+    [SerializeField] private float rerollStagger = 0.08f;
+    [Tooltip("Cuánto se mueven al irse y al llegar, en unidades del ShopHUD")]
+    [SerializeField] private float rerollSlide = 0.25f;
+
     [Header("Tamaño de los marcapáginas")]
     [Tooltip("Multiplica el tamaño que tienen en la escena")]
     [SerializeField] private float shopScale = 1f;
@@ -74,11 +86,13 @@ public class ShopPage : MonoBehaviour
     [SerializeField] private Ease shrinkEase = Ease.OutQuad;
 
     int hovered = -1, selected = -1;
+    Sequence rerollTween;   // mientras dura, no se puede tocar ningún marcapáginas
 
     void Awake()
     {
         shopButton.onClick.AddListener(OpenShop);
         backButton.onClick.AddListener(CloseShop);
+        if (rerollButton != null) rerollButton.onClick.AddListener(Reroll);
         for (int i = 0; i < offers.Length; i++)
         {
             int slot = i;
@@ -154,7 +168,7 @@ public class ShopPage : MonoBehaviour
             ShopOffer slot = offers[i];
             BookmarkDefinition b = i < run.shopOffers.Count ? BookmarkCatalog.Get(run.shopOffers[i]) : null;
 
-            if (slot.view != null)
+            if (slot.view != null && rerollTween == null)   // en el reroll los cambia la animación
             {
                 slot.view.gameObject.SetActive(b != null);
                 if (b != null) slot.view.Show(b);
@@ -170,7 +184,14 @@ public class ShopPage : MonoBehaviour
                     slot.priceText.text = full ? (blocked ? blockedText : fullText) : string.Format(canAfford ? priceFormat : cantAffordFormat, price);
             }
         }
+
+        if (rerollButton == null) return;
+        int cost = settings.RerollCost(run.rerolls);
+        rerollButton.interactable = rerollTween == null && HasOffers(run) && Economy.CanAfford(run, cost);
+        if (rerollText != null) rerollText.text = string.Format(rerollFormat, cost);
     }
+
+    static bool HasOffers(RunState run) => run.shopOffers.Exists(id => id != "");
 
     void Buy(int slot)
     {
@@ -200,11 +221,64 @@ public class ShopPage : MonoBehaviour
         RefreshOffers();
     }
 
+    // ---------- Cambiar las ofertas (reroll) ----------
+
+    void Reroll()
+    {
+        RunState run = GameManager.Instance.run;
+        EconomySettings settings = GameManager.Instance.economy;
+        if (rerollTween != null || !HasOffers(run)) return;
+        if (!Economy.TrySpend(run, settings.RerollCost(run.rerolls))) return;
+
+        run.rerolls++;
+        BookmarkCatalog.Reroll(run.shopOffers, settings, run.bookmarks);
+
+        // Cada uno se va hacia abajo encogiendo y el nuevo llega desde arriba, uno detrás de otro
+        hovered = selected = -1;
+        rerollTween = DOTween.Sequence();
+        int order = 0;
+        for (int i = 0; i < offers.Length; i++)
+        {
+            ShopOffer o = offers[i];
+            if (o.view == null || !o.view.gameObject.activeSelf) continue;
+            BookmarkDefinition b = BookmarkCatalog.Get(run.shopOffers[i]);
+            Transform tr = o.view.transform;
+            o.big = false;
+            tr.DOKill();
+
+            Sequence one = DOTween.Sequence()
+                .Append(tr.DOScale(o.baseScale * 0.01f, rerollDuration).SetEase(Ease.InBack))
+                .Join(tr.DOLocalMove(o.basePosition + Vector3.down * rerollSlide, rerollDuration).SetEase(Ease.InQuad))
+                .AppendCallback(() => SwapOffer(o, b))
+                .Append(tr.DOScale(o.baseScale, rerollDuration).SetEase(Ease.OutBack))
+                .Join(tr.DOLocalMove(o.basePosition, rerollDuration).From(o.basePosition + Vector3.up * rerollSlide, false).SetEase(Ease.OutQuad));
+            rerollTween.Insert(rerollStagger * order++, one);
+        }
+        rerollTween.OnComplete(() =>
+        {
+            rerollTween = null;
+            RefreshOffers();
+        });
+        RefreshOffers();
+    }
+
+    void SwapOffer(ShopOffer o, BookmarkDefinition b)
+    {
+        Transform tr = o.view.transform;
+        o.view.gameObject.SetActive(b != null);
+        if (b == null) return;
+        Vector3 scale = tr.localScale;
+        tr.localScale = o.baseScale;   // el contenido se coloca a tamaño normal
+        o.view.Show(b);
+        tr.localScale = scale;
+        if (o.view.TryGetComponent(out TasselRope rope)) rope.Scatter();
+    }
+
     // ---------- Interacción: crecer con el ratón, seleccionar con click ----------
 
     void Update()
     {
-        if (!rightPanel.activeInHierarchy) return;
+        if (!rightPanel.activeInHierarchy || rerollTween != null) return;
         Camera cam = Camera.main;
         if (cam == null) return;
 
@@ -345,6 +419,8 @@ public class ShopPage : MonoBehaviour
     // Todos los marcapáginas vuelven a su sitio al momento
     void ResetSelection()
     {
+        rerollTween?.Kill();
+        rerollTween = null;
         hovered = selected = -1;
         foreach (ShopOffer o in offers)
         {

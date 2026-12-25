@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Interfaz de los marcapáginas, por encima de todo: el botón "Usar" bajo el que se ha sacado del libro, los avisos
+// Interfaz de los marcapáginas, por encima de todo: los botones "Usar" y "Vender" bajo el que se ha sacado del libro, los avisos
 // de lo que ha pasado y las elecciones (chuletas, preguntas...). Se crea sola; aquí solo se eligen sprites y fuente.
 public class BookmarkUI : MonoBehaviour
 {
@@ -16,9 +16,10 @@ public class BookmarkUI : MonoBehaviour
     [SerializeField] private Sprite pressedSprite;
     [SerializeField] private Sprite disabledSprite;
     [SerializeField] private TMP_FontAsset font;
-    [Tooltip("Tamaño del botón Usar, con la pantalla a 1920x1080")]
+    [Tooltip("Tamaño de los botones Usar y Vender, con la pantalla a 1920x1080")]
     [SerializeField] private Vector2 useButtonSize = new Vector2(250f, 74f);
     [SerializeField] private float useButtonGap = 12f;
+    [SerializeField] private string sellFormat = "Vender · {0} yen";
     [Tooltip("Grosor del borde dibujado: más alto, más fino")]
     [SerializeField] private float borderPixels = 3f;
 
@@ -30,13 +31,13 @@ public class BookmarkUI : MonoBehaviour
     [SerializeField] private float messageTime = 2.2f;
 
     RectTransform root;
-    Button useButton;
-    TextMeshProUGUI useText;
+    Button useButton, sellButton;
+    TextMeshProUGUI useText, sellText;
     CanvasGroup messageGroup;
     TextMeshProUGUI messageText;
     GameObject popup;
     readonly Queue<string> messages = new Queue<string>();
-    string useId;
+    string openId;   // el que está sacado del libro
 
     public bool IsPopupOpen => popup != null;
 
@@ -56,9 +57,14 @@ public class BookmarkUI : MonoBehaviour
         root = (RectTransform)go.transform;
 
         useButton = CreateButton(root, "Usar", useButtonSize, 40f, out useText);
-        ((RectTransform)useButton.transform).pivot = new Vector2(0.5f, 1f);
-        useButton.onClick.AddListener(() => { if (useId != null) BookmarkPlay.Use(useId); });
-        useButton.gameObject.SetActive(false);
+        useButton.onClick.AddListener(() => { if (openId != null) BookmarkPlay.Use(openId); });
+        sellButton = CreateButton(root, "Vender", useButtonSize, 40f, out sellText);
+        sellButton.onClick.AddListener(() => { if (openId != null) BookmarkPlay.Sell(openId); });
+        foreach (Button b in new[] { useButton, sellButton })
+        {
+            ((RectTransform)b.transform).pivot = new Vector2(0.5f, 1f);
+            b.gameObject.SetActive(false);
+        }
 
         Button message = CreateButton(root, "Aviso", new Vector2(1000f, 84f), 36f, out messageText);
         Destroy(message);
@@ -77,7 +83,7 @@ public class BookmarkUI : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    // ---------- Botón Usar ----------
+    // ---------- Botones Usar y Vender ----------
 
     void LateUpdate()
     {
@@ -86,43 +92,70 @@ public class BookmarkUI : MonoBehaviour
         string id = null;
         Vector3 bottom = Vector3.zero;
         BookmarkInventory inventory = BookmarkInventory.Instance;
-        if (inventory != null && !IsPopupOpen && inventory.TryGetOpened(out string opened, out bottom)
-            && BookmarkEffects.Get(opened) != null && BookmarkEffects.Get(opened).IsActive)
-            id = opened;
+        if (inventory != null && !IsPopupOpen && inventory.TryGetOpened(out string opened, out bottom)) id = opened;
 
-        if (id != useId)
+        // Los pasivos solo se pueden vender
+        BookmarkEffect effect = BookmarkEffects.Get(id);
+        bool usable = effect != null && effect.IsActive;
+
+        if (id != openId)
         {
-            useId = id;
-            useButton.transform.DOKill();
-            useButton.gameObject.SetActive(id != null);
-            if (id != null)
-            {
-                useButton.transform.localScale = Vector3.zero;
-                useButton.transform.DOScale(1f, 0.2f).SetEase(Ease.OutBack);
-            }
+            openId = id;
+            ShowButton(useButton, usable);
+            ShowButton(sellButton, id != null);
         }
         if (id == null) return;
 
-        bool canUse = BookmarkPlay.CanUse(id, out string why);
-        useButton.interactable = canUse;
-        useText.text = canUse || why == "" ? BookmarkEffects.Get(id).ButtonText : why;
-        var rt = (RectTransform)useButton.transform;
-        // Los motivos son más largos que "Usar"
-        rt.sizeDelta = new Vector2(Mathf.Max(useButtonSize.x, useText.preferredWidth + 60f), useButtonSize.y);
+        float useWidth = 0f;
+        if (usable)
+        {
+            bool canUse = BookmarkPlay.CanUse(id, out string why);
+            useButton.interactable = canUse;
+            useText.text = canUse || why == "" ? "Usar" : why;
+            useWidth = FitWidth(useButton, useText);
+        }
+        sellButton.interactable = BookmarkPlay.CanSell(id);
+        sellText.text = string.Format(sellFormat, BookmarkPlay.SellValue(id));
+        float sellWidth = FitWidth(sellButton, sellText);
+
+        // En fila, centrados bajo el marcapáginas
         Vector2 screen = Camera.main.WorldToScreenPoint(bottom);
         RectTransformUtility.ScreenPointToLocalPointInRectangle(root, screen, null, out Vector2 local);
-        float lowest = root.rect.yMin + useButtonSize.y + 8f;
-        rt.localPosition = new Vector3(local.x, Mathf.Max(lowest, local.y - useButtonGap), 0f);
+        float y = Mathf.Max(root.rect.yMin + useButtonSize.y + 8f, local.y - useButtonGap);
+        float total = sellWidth + (usable ? useWidth + useButtonGap : 0f);
+        float left = Mathf.Max(root.rect.xMin + 8f, local.x - total * 0.5f);
+        useButton.transform.localPosition = new Vector3(left + useWidth * 0.5f, y, 0f);
+        sellButton.transform.localPosition = new Vector3(left + total - sellWidth * 0.5f, y, 0f);
     }
 
-    // El click en el botón no guarda el marcapáginas
-    public bool IsPointerOnUseButton(Vector2 mouse) =>
-        useButton.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)useButton.transform, mouse, null);
+    static void ShowButton(Button button, bool show)
+    {
+        button.transform.DOKill();
+        button.gameObject.SetActive(show);
+        if (!show) return;
+        button.transform.localScale = Vector3.zero;
+        button.transform.DOScale(1f, 0.2f).SetEase(Ease.OutBack);
+    }
+
+    // Los motivos por los que no se puede usar son más largos que "Usar"
+    float FitWidth(Button button, TMP_Text text)
+    {
+        float width = Mathf.Max(useButtonSize.x, text.preferredWidth + 60f);
+        ((RectTransform)button.transform).sizeDelta = new Vector2(width, useButtonSize.y);
+        return width;
+    }
+
+    // El click en los botones no guarda el marcapáginas
+    public bool IsPointerOnButtons(Vector2 mouse) => IsPointerOn(useButton, mouse) || IsPointerOn(sellButton, mouse);
+
+    static bool IsPointerOn(Button button, Vector2 mouse) =>
+        button.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)button.transform, mouse, null);
 
     // ---------- Avisos: uno detrás de otro ----------
 
     public void ShowMessage(string text)
     {
+        if (messages.Contains(text)) return;   // ya está en pantalla o esperando
         messages.Enqueue(text);
         if (messages.Count == 1) NextMessage();
     }

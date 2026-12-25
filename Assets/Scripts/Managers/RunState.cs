@@ -18,6 +18,9 @@ public class RunState
     public int shopOffersAct = -1;
     public System.Collections.Generic.List<string> shopOffers = new System.Collections.Generic.List<string>();
 
+    // Veces que se han cambiado las ofertas, para el precio de la siguiente (EconomySettings.rerollReset dice cuándo vuelve a 0)
+    public int rerolls = 0;
+
     // Vida al empezar el acto actual, para la recompensa de fin de acto
     public int lifeAtActStart = 10;
     // Fallos en el acto actual, para la recompensa de acto sin fallos (no cuenta la vida recuperada)
@@ -39,6 +42,7 @@ public class RunState
         bookmarkState = new BookmarkState();
         shopOffersAct = -1;
         shopOffers.Clear();
+        rerolls = 0;
         lifeAtActStart = 10;
         mistakesThisAct = 0;
         lastPageWasExtra = false;

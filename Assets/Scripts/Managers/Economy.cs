@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Cada cuánto vuelve a su precio inicial cambiar las ofertas de la tienda
+public enum RerollReset { EachAct, EachRun }
+
 // Ajustes de la moneda y de la tienda. Se editan en el inspector de GameManager.
 // La moneda son yenes: cada unidad es una moneda de 5 yenes (go-en) que se ve con CurrencyHUD.
 [System.Serializable]
@@ -28,6 +31,23 @@ public class EconomySettings
     public int[] pricesByRarity = { 1, 2, 3, 4 };
     [Tooltip("Peso de cada rareza al sortear las ofertas: común, poco común, raro y legendario")]
     public float[] rarityWeights = { 60f, 28f, 10f, 2f };
+
+    [Header("Cambiar las ofertas (reroll)")]
+    [Tooltip("Precio en yenes de la primera vez")]
+    public int rerollBaseCost = 0;
+    [Tooltip("Lo que sube el precio con cada uso")]
+    public int rerollCostIncrease = 0;
+    [Tooltip("Cuándo vuelve al precio inicial: en cada acto o solo al empezar otra partida")]
+    public RerollReset rerollReset = RerollReset.EachAct;
+    [Tooltip("Para probar: en la tienda salen también los marcapáginas que todavía no se han desbloqueado")]
+    public bool debugIncludeLocked = false;
+
+    [Header("Vender")]
+    [Tooltip("Parte del precio que se recupera al vender un marcapáginas (0.5 = la mitad). Redondea hacia abajo, con 1 yen como mínimo")]
+    [Range(0f, 1f)] public float sellRatio = 0.5f;
+
+    public int RerollCost(int timesUsed) => Mathf.Max(0, rerollBaseCost + rerollCostIncrease * timesUsed);
+    public int SellPrice(int price) => price > 0 ? Mathf.Max(1, Mathf.FloorToInt(price * sellRatio)) : 0;
 
     public int Price(BookmarkRarity r) => pricesByRarity != null && (int)r < pricesByRarity.Length ? pricesByRarity[(int)r] : 1;
     public float RarityWeight(BookmarkRarity r) => rarityWeights != null && (int)r < rarityWeights.Length ? Mathf.Max(0f, rarityWeights[(int)r]) : 0f;

@@ -9,9 +9,11 @@ public abstract class BookmarkEffect
     public virtual bool IsActive => true;
     public virtual bool NeedsQuestion => true;       // actúa sobre la pregunta actual
     public virtual bool WorksOutsideLevel => false;  // también en el selector y en la tienda
-    public virtual bool IgnoresBlock => false;
     public virtual bool CanBeRepeated => true;       // Yamabiko y Yamauba pueden repetirlo
-    public virtual string ButtonText => "Usar";
+
+    // Yenes al venderlo: una parte de su precio (EconomySettings.sellRatio)
+    public virtual int SellValue(BookmarkDefinition b, EconomySettings settings) => settings.SellPrice(b.GetPrice(settings));
+    public virtual void Sold() { }
 
     // 'level' es null fuera de un nivel
     public virtual bool CanUse(IBookmarkLevel level, out string why) { why = ""; return true; }
@@ -158,6 +160,7 @@ class FalsaEleccion : BookmarkEffect
 
 class GomaDeBorrar : BookmarkEffect
 {
+    public override bool NeedsQuestion => false;     // en parejas quita parejas enteras: no hace falta elegir carta
     public override bool HasCurse => true;
     public override bool CanUse(IBookmarkLevel level, out string why) => Check(level.WrongCount > 0, "No quedan opciones incorrectas", out why);
     public override void Activate(IBookmarkLevel level, int curses)
@@ -170,6 +173,7 @@ class GomaDeBorrar : BookmarkEffect
 
 class NoLoTengoClaro : BookmarkEffect
 {
+    public override bool NeedsQuestion => false;     // en parejas quita parejas enteras: no hace falta elegir carta
     public override bool HasCurse => true;
     public override bool CanUse(IBookmarkLevel level, out string why) => Check(level.WrongCount > 0, "No quedan opciones incorrectas", out why);
     public override void Activate(IBookmarkLevel level, int curses)
@@ -219,21 +223,12 @@ class InstintoRapido : BookmarkEffect
     public override void Curse() => State.longTimerRounds += 3;
 }
 
-// La venta es suya: el resto de marcapáginas todavía no se pueden vender
+// No se usa, solo se vende, y con su propio precio
 class Koban : BookmarkEffect
 {
-    static int Value => 3 + State.kobanActs;
-    public override bool NeedsQuestion => false;
-    public override bool WorksOutsideLevel => true;
-    public override bool IgnoresBlock => true;
-    public override bool CanBeRepeated => false;
-    public override string ButtonText => "Vender: " + Value + " yen";
-    public override void Activate(IBookmarkLevel level, int curses)
-    {
-        int value = Value;
-        State.kobanActs = 0;
-        Economy.Earn(GameManager.Instance.run, value, "venta de Kōban");
-    }
+    public override bool IsActive => false;
+    public override int SellValue(BookmarkDefinition b, EconomySettings settings) => 3 + State.kobanActs;
+    public override void Sold() => State.kobanActs = 0;
 }
 
 class NoMeLaJuego : BookmarkEffect

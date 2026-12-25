@@ -6,6 +6,7 @@ using UnityEngine;
 // del final del acto; lo que hace cada marcapáginas está en BookmarkEffects.
 //
 // - Activos: se usan con el botón "Usar" al sacarlos del libro, una sola vez, y se gastan.
+// - Todos se pueden vender con el botón "Vender", en cualquier momento, también con los marcapáginas bloqueados.
 // - Pasivos: actúan solos mientras se llevan. Daruma, Torii no Kago y Senbazuru se gastan al hacer su efecto.
 public static class BookmarkPlay
 {
@@ -41,7 +42,7 @@ public static class BookmarkPlay
         if (Busy || GameManager.Instance.isGameOver) { why = "Ahora no"; return false; }
         if (!effect.WorksOutsideLevel && Level == null) { why = "Solo en un nivel"; return false; }
         if (Level != null && !Level.Ready) { why = "Espera a la pregunta"; return false; }
-        if (Level != null && (State.blocked || Round.blocked || Level.QuestionBlocked) && !effect.IgnoresBlock) { why = "Marcapáginas bloqueados"; return false; }
+        if (Level != null && (State.blocked || Round.blocked || Level.QuestionBlocked)) { why = "Marcapáginas bloqueados"; return false; }
         return effect.CanUse(Level, out why);
     }
 
@@ -58,6 +59,38 @@ public static class BookmarkPlay
         Consume(id);
         effect.Activate(Level, 1);
         if (effect.CanBeRepeated) State.lastUsed = id;
+        return true;
+    }
+
+    // ---------- Vender ----------
+
+    // Yenes que se reciben de verdad, con el doble de Kappa si se lleva (al vender Kappa ya no cuenta)
+    public static int SellValue(string id)
+    {
+        BookmarkDefinition b = BookmarkCatalog.Get(id);
+        if (b == null) return 0;
+        int value = BaseSellValue(b);
+        return id != "kappa" && Owns("kappa") ? value * 2 : value;
+    }
+
+    static int BaseSellValue(BookmarkDefinition b)
+    {
+        EconomySettings settings = GameManager.Instance.economy;
+        BookmarkEffect effect = BookmarkEffects.Get(b.id);
+        return effect != null ? effect.SellValue(b, settings) : settings.SellPrice(b.GetPrice(settings));
+    }
+
+    public static bool CanSell(string id) => Owns(id) && !Busy && !GameManager.Instance.isGameOver;
+
+    public static bool Sell(string id)
+    {
+        BookmarkDefinition b = BookmarkCatalog.Get(id);
+        if (b == null || !CanSell(id)) return false;
+
+        int value = BaseSellValue(b);
+        Consume(id);   // antes de cobrar: así la tienda ya ve el hueco libre
+        BookmarkEffects.Get(id)?.Sold();
+        Economy.Earn(Run, value, "venta de " + b.displayName);
         return true;
     }
 

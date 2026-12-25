@@ -121,6 +121,7 @@ public class GameManager : MonoBehaviour
         run.round = 1;
         run.lifeAtActStart = life;
         run.mistakesThisAct = 0;
+        if (economy.rerollReset == RerollReset.EachAct) run.rerolls = 0;
         BookmarkPlay.ClearAct();
     }
 

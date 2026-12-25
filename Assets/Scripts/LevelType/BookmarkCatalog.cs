@@ -42,14 +42,15 @@ public static class BookmarkCatalog
         }
     }
 
-    // Los que pueden salir en la tienda: terminados y, si lo necesitan, desbloqueados
-    public static bool CanAppearInShop(BookmarkDefinition b) => b.IsFinished && (!b.needsUnlock || PlayerProgress.IsBookmarkUnlocked(b.id));
+    // Los que pueden salir en la tienda: terminados y, si lo necesitan, desbloqueados (o con debugIncludeLocked)
+    public static bool CanAppearInShop(BookmarkDefinition b, EconomySettings settings) =>
+        b.IsFinished && (!b.needsUnlock || settings.debugIncludeLocked || PlayerProgress.IsBookmarkUnlocked(b.id));
 
     // Saca 'count' ofertas distintas: primero se sortea la rareza con sus pesos y después un marcapáginas de esa rareza.
     // No salen los que ya tiene el jugador. Si una rareza no tiene ninguno disponible, se sortea entre las que sí.
     public static List<BookmarkDefinition> RollOffers(int count, EconomySettings settings, ICollection<string> owned)
     {
-        List<BookmarkDefinition> pool = All.Where(b => CanAppearInShop(b) && !owned.Contains(b.id)).ToList();
+        List<BookmarkDefinition> pool = All.Where(b => CanAppearInShop(b, settings) && !owned.Contains(b.id)).ToList();
         var offers = new List<BookmarkDefinition>();
 
         while (offers.Count < count && pool.Count > 0)
@@ -70,5 +71,18 @@ public static class BookmarkCatalog
             pool.Remove(pick);
         }
         return offers;
+    }
+
+    // Cambia las ofertas que quedan por otras distintas; los huecos ya comprados ("") siguen vacíos.
+    // Si no hay bastantes distintas, completa con las que ya estaban
+    public static void Reroll(List<string> offers, EconomySettings settings, ICollection<string> owned)
+    {
+        int count = offers.Count(id => id != "");
+        List<string> rolled = RollOffers(count, settings, owned.Concat(offers).ToList()).Select(b => b.id).ToList();
+        rolled.AddRange(RollOffers(count - rolled.Count, settings, owned.Concat(rolled).ToList()).Select(b => b.id));
+
+        int next = 0;
+        for (int i = 0; i < offers.Count; i++)
+            if (offers[i] != "") offers[i] = next < rolled.Count ? rolled[next++] : "";
     }
 }
