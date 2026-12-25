@@ -844,6 +844,7 @@ MonoBehaviour:
       lastUsed: 
       lastLegendary: 
       tanukiCopies: []
+      cleanCopies: []
       maxLifeLost: 0
     shopOffersAct: -1
     shopOffers: []
