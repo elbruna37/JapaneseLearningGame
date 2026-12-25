@@ -55,6 +55,14 @@ public static class BookmarkCatalog
 
         while (offers.Count < count && pool.Count > 0)
         {
+            // Maneki-neko: a veces solo se sortea entre los que dan dinero
+            List<BookmarkDefinition> all = pool;
+            if (owned.Contains("maneki_neko") && Random.value < settings.manekiMoneyChance)
+            {
+                List<BookmarkDefinition> money = all.Where(b => b.givesMoney).ToList();
+                if (money.Count > 0) pool = money;
+            }
+
             var rarities = pool.Select(b => b.rarity).Distinct().ToList();
             float total = rarities.Sum(r => settings.RarityWeight(r));
             float roll = Random.value * total;
@@ -68,6 +76,7 @@ public static class BookmarkCatalog
             List<BookmarkDefinition> ofRarity = pool.Where(b => b.rarity == chosen).ToList();
             BookmarkDefinition pick = ofRarity[Random.Range(0, ofRarity.Count)];
             offers.Add(pick);
+            pool = all;
             pool.Remove(pick);
         }
         return offers;

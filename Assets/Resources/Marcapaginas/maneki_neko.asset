@@ -15,10 +15,11 @@ MonoBehaviour:
   id: maneki_neko
   displayName: Maneki-neko
   rarity: 1
-  advantage: 
-  disadvantage: 
+  advantage: "Salen m\xE1s marcap\xE1ginas que dan dinero."
+  disadvantage: "Los marcap\xE1ginas de la tienda cuestan el doble."
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 2
   icon: {fileID: 21300000, guid: 03561a4d1a97485e9e0fb832300e24fc, type: 3}
   borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
   interiorAnverso: {fileID: 0}

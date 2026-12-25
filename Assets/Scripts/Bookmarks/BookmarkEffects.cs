@@ -33,7 +33,8 @@ public abstract class BookmarkEffect
 
 public static class BookmarkEffects
 {
-    public const float RushSeconds = 20f;
+    public const float RushSeconds = 15f;
+    public const float RaijinSeconds = 15f;
 
     static readonly Dictionary<string, BookmarkEffect> all = new Dictionary<string, BookmarkEffect>
     {
@@ -43,7 +44,7 @@ public static class BookmarkEffects
         { "chuleta", new Chuleta() },
         { "falsa_eleccion", new FalsaEleccion() },
         { "goma_de_borrar", new GomaDeBorrar() },
-        { "no_lo_tengo_claro", new NoLoTengoClaro() },
+        { "no_lo_tengo_claro", new Passive(() => BookmarkPlay.State.doubleDamageAct++) },
         { "traductor", new Traductor() },
         // Poco comunes
         { "doble_personalidad", new DoblePersonalidad() },
@@ -54,6 +55,7 @@ public static class BookmarkEffects
         { "kappa", new Passive(() => BookmarkPlay.State.missHalve++) },
         { "koban", new Koban() },
         { "no_me_la_juego", new NoMeLaJuego() },
+        { "maneki_neko", new Passive(null) },
         { "repetidor", new Repetidor() },
         // Raros
         { "gyakuten", new Gyakuten() },
@@ -64,6 +66,7 @@ public static class BookmarkEffects
         { "yamauba", new Yamauba() },
         // Legendarios
         { "daruma", new Passive(() => Economy.LoseAll(GameManager.Instance.run)) },
+        { "raijin", new Passive(() => BookmarkPlay.State.blocked = true) },
         { "senbazuru", new Passive(null) },
         { "torii_no_kago", new Passive(() => BookmarkPlay.State.blocked = true) },
         { "yamabiko", new Yamabiko() },
@@ -117,30 +120,29 @@ class Chochin : BookmarkEffect
     }
 }
 
-// Varias chuletas boca abajo: solo una tiene la solución y solo se puede mirar una
+// Tres chuletas boca abajo y solo se puede mirar una: el 60 % de las veces tiene la solución
 class Chuleta : BookmarkEffect
 {
+    const float RightChance = 0.6f;
+
     public override void Activate(IBookmarkLevel level, int curses)
     {
-        int sheets = 1 + 2 * curses, right = UnityEngine.Random.Range(0, sheets);
+        int sheets = 1 + 2 * curses;
+        bool right = UnityEngine.Random.value < Mathf.Pow(RightChance, curses);
         var used = new List<int> { level.Kana };
-        var texts = new List<string>();
-        for (int i = 0; i < sheets; i++)
+        var kana = new List<int>();
+        if (right) kana.Add(level.Kana);
+        while (kana.Count < 3)
         {
-            var kana = new List<int>();
-            if (i == right) kana.Add(level.Kana);
-            while (kana.Count < 3)
-            {
-                int other = level.OtherKana(used.ToArray());
-                if (other < 0) break;
-                used.Add(other);
-                kana.Add(other);
-            }
-            texts.Add(string.Join("\n", kana.OrderBy(_ => UnityEngine.Random.value).Select(k => level.QuestionText(k) + " = " + level.AnswerText(k))));
+            int other = level.OtherKana(used.ToArray());
+            if (other < 0) break;
+            used.Add(other);
+            kana.Add(other);
         }
+        string text = string.Join("\n", kana.OrderBy(_ => UnityEngine.Random.value).Select(k => level.QuestionText(k) + " = " + level.AnswerText(k)));
 
         BookmarkUI.Instance.ShowPopup("Mira una chuleta: " + level.QuestionText(level.Kana), Enumerable.Repeat("?", sheets).ToArray(),
-            i => BookmarkUI.Instance.ShowPopup("Chuleta: " + level.QuestionText(level.Kana), new[] { texts[i] }, null));
+            _ => BookmarkUI.Instance.ShowPopup("Chuleta: " + level.QuestionText(level.Kana), new[] { text }, null));
     }
 }
 
@@ -165,23 +167,14 @@ class GomaDeBorrar : BookmarkEffect
     public override bool CanUse(IBookmarkLevel level, out string why) => Check(level.WrongCount > 0, "No quedan opciones incorrectas", out why);
     public override void Activate(IBookmarkLevel level, int curses)
     {
-        level.RemoveWrong(1);
-        Curse(curses);
+        List<int> kana = level.RemoveWrong(1);
+        for (int i = 0; i < curses; i++) kana.ForEach(level.AddWeight);
     }
-    public override void Curse() => State.nextExtraOptions++;
-}
-
-class NoLoTengoClaro : BookmarkEffect
-{
-    public override bool NeedsQuestion => false;     // en parejas quita parejas enteras: no hace falta elegir carta
-    public override bool HasCurse => true;
-    public override bool CanUse(IBookmarkLevel level, out string why) => Check(level.WrongCount > 0, "No quedan opciones incorrectas", out why);
-    public override void Activate(IBookmarkLevel level, int curses)
+    public override void Curse()
     {
-        level.RemoveWrong(Mathf.Max(1, level.OptionCount / 2));
-        Curse(curses);
+        IBookmarkLevel level = BookmarkPlay.Level;
+        if (level != null && level.Kana >= 0) level.AddWeight(level.Kana);
     }
-    public override void Curse() => State.doubleDamageAct++;
 }
 
 class Traductor : BookmarkEffect

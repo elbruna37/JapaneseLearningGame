@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 3
   advantage: Transforma el kana en romaji y el kanji en hiragana.
   disadvantage: 
+  givesMoney: 0
   needsUnlock: 1
-  priceOverride: -1
+  priceOverride: 4
   icon: {fileID: 21300000, guid: d38464683378473f8f4d1676e2bd7cef, type: 3}
   borde: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}
   interiorAnverso: {fileID: 0}

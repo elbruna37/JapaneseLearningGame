@@ -32,6 +32,9 @@ public class EconomySettings
     [Tooltip("Peso de cada rareza al sortear las ofertas: común, poco común, raro y legendario")]
     public float[] rarityWeights = { 60f, 28f, 10f, 2f };
 
+    [Tooltip("Con Maneki-neko: probabilidad de que cada oferta sea de los que dan dinero (Gives Money en el marcapáginas)")]
+    [Range(0f, 1f)] public float manekiMoneyChance = 0.5f;
+
     [Header("Cambiar las ofertas (reroll)")]
     [Tooltip("Precio en yenes de la primera vez")]
     public int rerollBaseCost = 0;

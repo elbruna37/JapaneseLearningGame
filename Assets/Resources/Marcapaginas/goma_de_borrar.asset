@@ -16,9 +16,10 @@ MonoBehaviour:
   displayName: Goma de borrar
   rarity: 0
   advantage: "Borra una opci\xF3n incorrecta."
-  disadvantage: "La pregunta siguiente tiene una opci\xF3n m\xE1s."
+  disadvantage: Suma 1 al peso del kana actual.
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 2
   icon: {fileID: 21300000, guid: 8f30e28fa0e8425eb84598e92161b6bc, type: 3}
   borde: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
   interiorAnverso: {fileID: 0}

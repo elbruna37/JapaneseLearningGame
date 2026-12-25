@@ -15,6 +15,8 @@ public class BookmarkDefinition : ScriptableObject
     public BookmarkRarity rarity;
     [TextArea(2, 4)] public string advantage;
     [TextArea(2, 4)] public string disadvantage;
+    [Tooltip("Sirve para ganar yenes: con Maneki-neko sale más en la tienda")]
+    public bool givesMoney;
     [Tooltip("Solo sale en la tienda después de desbloquearlo (PlayerProgress.UnlockBookmark)")]
     public bool needsUnlock;
 

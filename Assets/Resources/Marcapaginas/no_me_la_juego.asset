@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 1
   advantage: Te saltas la ronda actual.
   disadvantage: "Usa la desventaja de uno de tus marcap\xE1ginas al azar."
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 2
   icon: {fileID: 21300000, guid: 3f439f793404445b9ea8fd268ab6351b, type: 3}
   borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
   interiorAnverso: {fileID: 0}

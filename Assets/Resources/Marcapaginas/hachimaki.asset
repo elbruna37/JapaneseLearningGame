@@ -15,10 +15,11 @@ MonoBehaviour:
   id: hachimaki
   displayName: Hachimaki
   rarity: 1
-  advantage: Cada 5 aciertos seguidos recuperas 1 de vida.
+  advantage: Cada 5 aciertos consecutivos recuperas 1 de vida.
   disadvantage: "Cada fallo quita 1 de vida m\xE1s."
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 4
   icon: {fileID: 21300000, guid: 66c365438c004516824f8b946b7b7705, type: 3}
   borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
   interiorAnverso: {fileID: 0}

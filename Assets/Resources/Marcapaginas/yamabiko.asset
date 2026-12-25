@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 3
   advantage: "Repite el \xFAltimo marcap\xE1ginas usado."
   disadvantage: La desventaja se aplica 2 veces.
+  givesMoney: 0
   needsUnlock: 1
-  priceOverride: -1
+  priceOverride: 4
   icon: {fileID: 21300000, guid: 470a72abe60c43e2b1c80924e3263058, type: 3}
   borde: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}
   interiorAnverso: {fileID: 0}

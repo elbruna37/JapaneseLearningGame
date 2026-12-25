@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 1
   advantage: Repite una ronda fallada sin perder vida.
   disadvantage: Si la vuelves a fallar, pierdes la mitad de la vida.
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 3
   icon: {fileID: 21300000, guid: a4e00079887349e89cae8ebdebac4650, type: 3}
   borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
   interiorAnverso: {fileID: 0}

@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 3
   advantage: Si llegas a 0 de vida, vuelves con 3, una vez.
   disadvantage: Pierdes todos tus yenes.
+  givesMoney: 0
   needsUnlock: 1
-  priceOverride: -1
+  priceOverride: 5
   icon: {fileID: 21300000, guid: 4f5ff749b1d740eb93be7e3da218d318, type: 3}
   borde: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}
   interiorAnverso: {fileID: 0}

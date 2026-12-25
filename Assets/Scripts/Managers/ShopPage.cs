@@ -177,7 +177,7 @@ public class ShopPage : MonoBehaviour
             {
                 slot.buyButton.gameObject.SetActive(b != null && i == selected);
                 if (b == null) continue;
-                int price = b.GetPrice(settings);
+                int price = BookmarkPlay.ShopPrice(b);
                 bool canAfford = Economy.CanAfford(run, price);
                 slot.buyButton.interactable = canAfford && !full;
                 if (slot.priceText != null)
@@ -206,7 +206,7 @@ public class ShopPage : MonoBehaviour
         float fromScale = source.lossyScale.x;
 
         run.shopOffers[slot] = "";               // antes de gastar: TrySpend avisa y se refrescan las ofertas
-        if (!Economy.TrySpend(run, b.GetPrice(settings)))
+        if (!Economy.TrySpend(run, BookmarkPlay.ShopPrice(b)))
         {
             run.shopOffers[slot] = b.id;
             return;

@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 2
   advantage: "Si no fallas hasta el final del nivel, la vida sube al m\xE1ximo."
   disadvantage: Si fallas una sola, pierdes toda la vida.
+  givesMoney: 0
   needsUnlock: 1
-  priceOverride: -1
+  priceOverride: 4
   icon: {fileID: 21300000, guid: 06a833cbacaf4f06990e830fa87c1b53, type: 3}
   borde: {fileID: 2100000, guid: 7791058a540a4134f979cb9064af4bec, type: 2}
   interiorAnverso: {fileID: 0}

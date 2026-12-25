@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 1
   advantage: Fallar resta menos vida.
   disadvantage: Aparecen el doble de opciones.
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 2
   icon: {fileID: 21300000, guid: e4fa320ca70d49a8aac794c57f192699, type: 3}
   borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
   interiorAnverso: {fileID: 0}

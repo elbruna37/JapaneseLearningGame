@@ -163,6 +163,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
 
         busy = false;
         BeginAttempt();
+        BookmarkPlay.OptionsShown(this);
         Debug.Log("Parejas: acto " + GameManager.Instance.run.act + ", " + kana.Count + " x " + groupCount + ", modo " + settings.mode);
     }
 
@@ -721,7 +722,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
 
     // Borra parejas o tríos completos hasta acabar el tablero: ya no hay que hacerlos y no cuentan como aciertos.
     // No hace falta tener una carta seleccionada; si la hay, la suya no se borra. Primero las parejas y después los señuelos, que son cartas sueltas
-    public void RemoveWrong(int count)
+    public List<int> RemoveWrong(int count)
     {
         int keep = HasQuestion ? Kana : RandomQuestion();
         HashSet<int> decoys = new HashSet<int>(cards.Where(c => c.decoy && !c.matched).Select(c => c.cod));
@@ -736,6 +737,14 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
             c.canvasGroup.DOKill();
             c.canvasGroup.DOFade(0f, 0.35f);
         }
+        return removed.ToList();
+    }
+
+    // En la escritura (o las dos) con la que está en el tablero
+    public void AddWeight(int kana)
+    {
+        foreach (KanaFace face in cards.Where(c => c.cod == kana).Select(c => c.face).Distinct())
+            if (face != KanaFace.Romaji) KanaStats.AddWeight(face == KanaFace.Hiragana ? KanaScript.Hiragana : KanaScript.Katakana, kana, 1);
     }
 
     public void Light(bool correct)
@@ -915,7 +924,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         }
         yield return new WaitForSeconds(endDelay);
 
-        if (GameManager.Instance.isGameOver)
+        if (GameManager.Instance.isGameOver || BookmarkPlay.FailsAct())
             yield break;
 
         // La hoja que gira sale de la página derecha: si las cartas siguen ahí, se ven por encima de la hoja.

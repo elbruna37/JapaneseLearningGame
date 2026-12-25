@@ -418,6 +418,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         float seconds = BookmarkPlay.TimerSeconds(timerSeconds, currentModifier == QuestionModifier.Timer);
         if (seconds > 0f && timerRoutine == null)
             timerRoutine = StartCoroutine(TimerCountdown(seconds));
+
+        BookmarkPlay.OptionsShown(this);
     }
 
     // =========================
@@ -1237,7 +1239,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     public int WrongCount => WrongOptions().Count;
     public int OptionCount => currentOptions.Count - removedOptions.Count;
 
-    public void RemoveWrong(int count)
+    public List<int> RemoveWrong(int count)
     {
         foreach (int i in WrongOptions().OrderBy(_ => UnityEngine.Random.value).Take(count))
         {
@@ -1246,7 +1248,10 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             CurrentRow.GetChild(i).GetComponent<Button>().interactable = false;
             FadeText(OptionText(i), 0f);
         }
+        return new List<int> { correctIndex };
     }
+
+    public void AddWeight(int kana) => KanaStats.AddWeight(currentScript, kana, 1);
 
     static void FadeText(TextMeshProUGUI tmp, float alpha)
     {
@@ -1354,6 +1359,9 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
         // Si se ha perdido toda la vida, Update se encarga del game over
         if (GameManager.Instance.isGameOver)
+            yield break;
+
+        if (GameManager.Instance.run.round >= GameManager.Instance.RoundsInCurrentAct && BookmarkPlay.FailsAct())
             yield break;
 
         // Cada pregunta es una ronda, aciertes o falles. Al acabar la última del acto, vuelve el selector.

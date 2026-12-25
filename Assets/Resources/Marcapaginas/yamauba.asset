@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 2
   advantage: Otorga una ventaja aleatoria.
   disadvantage: Un 60 % de las veces la desventaja es de un legendario.
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 3
   icon: {fileID: 21300000, guid: a2f7e6b3297a48ca838dfe873052ba80, type: 3}
   borde: {fileID: 2100000, guid: 7791058a540a4134f979cb9064af4bec, type: 2}
   interiorAnverso: {fileID: 0}

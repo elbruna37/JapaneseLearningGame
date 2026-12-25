@@ -17,8 +17,9 @@ MonoBehaviour:
   rarity: 0
   advantage: Recupera 2 de vida.
   disadvantage: La ronda siguiente lleva temporizador.
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 1
   icon: {fileID: 21300000, guid: d486822e0c104ab2a5d68dc2a7ccd1fc, type: 3}
   borde: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
   interiorAnverso: {fileID: 0}

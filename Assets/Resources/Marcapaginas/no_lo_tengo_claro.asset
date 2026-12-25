@@ -16,9 +16,10 @@ MonoBehaviour:
   displayName: No lo tengo claro
   rarity: 0
   advantage: Quita la mitad de las opciones.
-  disadvantage: Desde que lo usas, cada fallo del nivel resta el doble de vida.
+  disadvantage: Cada fallo resta el doble de vida.
+  givesMoney: 0
   needsUnlock: 0
-  priceOverride: -1
+  priceOverride: 1
   icon: {fileID: 21300000, guid: c2d3b0041fe540cebb8b5c6f85a94330, type: 3}
   borde: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
   interiorAnverso: {fileID: 0}

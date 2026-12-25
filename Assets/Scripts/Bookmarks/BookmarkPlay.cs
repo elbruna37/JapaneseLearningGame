@@ -7,7 +7,8 @@ using UnityEngine;
 //
 // - Activos: se usan con el botón "Usar" al sacarlos del libro, una sola vez, y se gastan.
 // - Todos se pueden vender con el botón "Vender", en cualquier momento, también con los marcapáginas bloqueados.
-// - Pasivos: actúan solos mientras se llevan. Daruma, Torii no Kago y Senbazuru se gastan al hacer su efecto.
+// - Pasivos: actúan solos mientras se llevan. Daruma, Torii no Kago y Senbazuru se gastan al hacer su efecto;
+//   Kappa y Hamaya, con su desventaja, y Raijin al acabar el acto.
 public static class BookmarkPlay
 {
     // Nivel que se está jugando (null en el selector y en la tienda)
@@ -124,12 +125,23 @@ public static class BookmarkPlay
             blocked = s.nextBlocked,
             blockIfMissed = s.nextBlockIfMissed
         };
+        if (Owns("raijin"))
+        {
+            r.longTimer = r.longTimer > 0f ? Mathf.Min(r.longTimer, BookmarkEffects.RaijinSeconds) : BookmarkEffects.RaijinSeconds;
+            r.blocked = true;
+        }
         s.nextExtraOptions = s.nextDoubleOptions = 0;
         s.nextBlocked = s.nextBlockIfMissed = false;
         s.shortTimerRounds = Mathf.Max(0, s.shortTimerRounds - 1);
         s.longTimerRounds = Mathf.Max(0, s.longTimerRounds - 1);
         if (s.rushRounds > 0) s.rushStarted = true;
         s.round = r;
+    }
+
+    // Las opciones ya están a la vista: en el test, en cada pregunta; en parejas, al repartir el tablero
+    public static void OptionsShown(IBookmarkLevel level)
+    {
+        if (Owns("no_lo_tengo_claro") && level.WrongCount > 0) level.RemoveWrong(Mathf.Max(1, level.OptionCount / 2));
     }
 
     // Segundos de temporizador de esta ronda (0 = sin temporizador). 'normal' es el del nivel
@@ -148,6 +160,8 @@ public static class BookmarkPlay
 
         if (Owns("hachimaki") && s.streak % 5 == 0 && Heal(1) > 0)
             Say("Hachimaki: 5 seguidas, +1 de vida");
+
+        if (Owns("raijin")) Heal(1);
 
         if (s.rushRounds > 0 && s.rushStarted && --s.rushRounds == 0)
         {
@@ -184,7 +198,9 @@ public static class BookmarkPlay
         for (int i = 0; i < s.missTriple + (bothWrong ? r.tripleIfBothWrong : 0); i++) multiplier *= 3;
         bool hamaya = Owns("hamaya");
         bool forgiven = hamaya && Run.mistakesThisAct == 0;
-        if (hamaya && Run.mistakesThisAct == 1) multiplier *= 2;
+        bool hamayaBreaks = hamaya && Run.mistakesThisAct == 1;
+        if (hamayaBreaks) multiplier *= 2;
+        if (Owns("no_lo_tengo_claro")) multiplier *= 2;
 
         int loss = (damage + s.extraDamageAct + (Owns("hachimaki") ? 1 : 0)) * multiplier;
         float half = s.halfLife;
@@ -227,8 +243,25 @@ public static class BookmarkPlay
         }
         if (forgiven) Say("Hamaya: el primer fallo no quita vida");
 
-        gm.life = Mathf.Max(0, before - loss);
+        if (hamayaBreaks)
+        {
+            Consume("hamaya");
+            Say("Hamaya: segundo fallo, el doble de vida. Se rompe");
+        }
+        if (!forgiven && Owns("kappa"))
+        {
+            Consume("kappa");
+            Say("Kappa: la vida baja a la mitad y Kappa se va");
+        }
 
+        SetLifeAfterLoss(before - loss);
+        return true;
+    }
+
+    static void SetLifeAfterLoss(int life)
+    {
+        GameManager gm = GameManager.Instance;
+        gm.life = Mathf.Max(0, life);
         if (gm.life <= 0 && Owns("daruma"))
         {
             Consume("daruma");
@@ -236,9 +269,7 @@ public static class BookmarkPlay
             Economy.LoseAll(Run);
             Say("Daruma: vuelves con 3 de vida, sin yenes");
         }
-
         HUDManager.Instance.UpdateLifeDisplay();
-        return true;
     }
 
     // Recupera vida sin pasar del máximo. Devuelve cuánta
@@ -253,6 +284,20 @@ public static class BookmarkPlay
 
     // ---------- Final del acto ----------
 
+    // Lo llama el nivel al resolver lo último del acto, antes de darlo por superado. True si se suspende: la vida es 0
+    // y GameManager se encarga del game over
+    public static bool FailsAct()
+    {
+        if (!Owns("raijin") || Run.mistakesThisAct <= State.hits) return false;
+        Consume("raijin");
+        Say("Raijin: más fallos que aciertos, suspenso");
+        SetLifeAfterLoss(0);
+        return GameManager.Instance.life <= 0;
+    }
+
+    // Precio en la tienda. Maneki-neko lo dobla (no cambia lo que dan al vender)
+    public static int ShopPrice(BookmarkDefinition b) => b.GetPrice(GameManager.Instance.economy) * (Owns("maneki_neko") ? 2 : 1);
+
     // Antes de pagar los yenes del acto
     public static void ActCompleted()
     {
@@ -265,6 +310,7 @@ public static class BookmarkPlay
             Say("Reflejo de Samurái: sin fallos, vida al máximo");
         }
         if (Owns("koban")) s.kobanActs++;
+        if (Owns("raijin")) Consume("raijin");
     }
 
     // Yenes que se pagan de verdad al acabar el acto

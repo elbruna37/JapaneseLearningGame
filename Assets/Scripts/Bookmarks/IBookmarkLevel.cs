@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 // Lo que un nivel tiene que saber hacer para que los marcapáginas funcionen en él.
 // Lo implementan LevelGenerator (test de kana) y PairsLevel (parejas).
 //
@@ -21,7 +23,10 @@ public interface IBookmarkLevel
 
     int WrongCount { get; }          // opciones incorrectas que quedan
     int OptionCount { get; }         // opciones que quedan, con las correctas
-    void RemoveWrong(int count);     // en el test, para esta pregunta; en parejas, para todo el tablero y sin que haga falta pregunta
+    // En el test, para esta pregunta; en parejas, para todo el tablero y sin que haga falta pregunta.
+    // Devuelve los kana a los que afecta: el de la pregunta en el test y los borrados en parejas
+    List<int> RemoveWrong(int count);
+    void AddWeight(int kana);        // el kana sale más a partir de ahora
     void Light(bool correct);        // ilumina una opción correcta o una incorrecta, con la misma luz
 
     void AllowTwoAnswers();
