@@ -801,14 +801,53 @@ MonoBehaviour:
   isInMenu: 1
   canPaint: 0
   life: 10
-  roundsPerAct: 0a0000000f0000000f000000
+  roundsPerAct: 0a0000000a0000000f000000
   run:
     act: 1
     round: 1
     currency: 0
     bookmarks: []
+    bookmarkState:
+      round:
+        shortTimer: 0
+        longTimer: 0
+        blocked: 0
+        blockIfMissed: 0
+        halveIfMissed: 0
+        tripleIfBothWrong: 0
+      hits: 0
+      extraDamageAct: 0
+      doubleDamageAct: 0
+      lifePerHits: 0
+      noYen: 0
+      samurai: 0
+      samuraiCurse: 0
+      blocked: 0
+      noNewBookmarks: 0
+      toriiUsed: 0
+      onlyHeavy: 0
+      halfYen: 0
+      nextBlocked: 0
+      nextBlockIfMissed: 0
+      shortTimerRounds: 0
+      longTimerRounds: 0
+      missDouble: 0
+      missTriple: 0
+      missHalve: 0
+      halfLife: 0
+      streak: 0
+      rushRounds: 0
+      rushStarted: 0
+      doubleYen: 0
+      craneHits: 0
+      kobanActs: 0
+      lastUsed: 
+      lastLegendary: 
+      tanukiCopies: []
+      maxLifeLost: 0
     shopOffersAct: -1
     shopOffers: []
+    rerolls: 0
     lifeAtActStart: 10
     mistakesThisAct: 0
     lastExtraPage: 0
@@ -830,6 +869,12 @@ MonoBehaviour:
     - 28
     - 10
     - 2
+    manekiMoneyChance: 0.5
+    rerollBaseCost: 0
+    rerollCostIncrease: 0
+    rerollReset: 0
+    debugIncludeLocked: 0
+    sellRatio: 0.5
   menuIsReady: 0
   delayBeforeOpenBook: 1.5
   delayBeforeFirstQuestion: 0.5

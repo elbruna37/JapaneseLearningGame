@@ -18,7 +18,7 @@ public class GameManager : MonoBehaviour
     [Header("Progresión")]
     // Rondas (preguntas) de cada acto. Al responder la última se pasa página y vuelve el selector de nivel.
     // Por ahora 3 actos; para añadir más, basta con añadir números aquí o en el inspector.
-    [SerializeField] private int[] roundsPerAct = { 10, 15, 20 };
+    [SerializeField] private int[] roundsPerAct = { 10, 10, 15 };
 
     public RunState run = new RunState();
 
