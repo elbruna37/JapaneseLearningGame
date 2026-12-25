@@ -3523,11 +3523,9 @@ MonoBehaviour:
   circle: {fileID: 818133769}
   strokeDrawTime: 0.25
   pauseBetweenStrokes: 0.25
-  eraserSprite: {fileID: 0}
+  deskEraser: {fileID: 1512000804}
   eraseDuration: 0.6
-  eraserWobble: 12
   eraseSoftness: 25
-  eraserSize: {x: 45, y: 70}
   timerSeconds: 10
   timerText: {fileID: 2041524578}
   hourglass: {fileID: 0}
@@ -32775,8 +32773,28 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 6b69541bed0f30662946ea21e3620c3f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1512000804}
   m_SourcePrefab: {fileID: 100100000, guid: 6b69541bed0f30662946ea21e3620c3f, type: 3}
+--- !u!1 &1512000803 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 6b69541bed0f30662946ea21e3620c3f, type: 3}
+  m_PrefabInstance: {fileID: 1512000801}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1512000804
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1512000803}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28bd7d9d1dc2972d5b3f63fa0e073e96, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1001 &1512000802
 PrefabInstance:
   m_ObjectHideFlags: 0

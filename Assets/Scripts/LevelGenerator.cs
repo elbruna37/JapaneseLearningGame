@@ -28,14 +28,11 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     [SerializeField] private float pauseBetweenStrokes = 0.25f; // pausa entre trazos (antes 0,3 s)
 
     [Header("Goma")]
-    [SerializeField] private Sprite eraserSprite;       // provisional si se deja vacío
+    [SerializeField] private DeskEraser deskEraser;     // la goma de la mesa
     [SerializeField] private float eraseDuration = 0.6f;
-    [SerializeField] private float eraserWobble = 12f;  // vaivén vertical, en unidades del kana (mide 200)
     [SerializeField] private float eraseSoftness = 25f; // borde suave del barrido, en unidades del kana (mide 200)
-    [SerializeField] private Vector2 eraserSize = new Vector2(45f, 70f);
 
     private RectMask2D eraseMask;
-    private RectTransform eraser;
 
 
 
@@ -125,7 +122,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     void Start()
     {
         XMLloader();
-        CreateEraser();
+        CreateEraseMask();
         if (hourglass == null) hourglass = FindObjectOfType<RelojDeArena>();
         HideTimer();
         CacheRows();
@@ -361,8 +358,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         circle.fillAmount = 0;
 
         // Dejar la máscara y la goma listas (por si un game over cortó el borrado a medias)
+        if (deskEraser != null) deskEraser.ReturnHome();
         if (eraseMask != null) eraseMask.padding = Vector4.zero;
-        if (eraser != null) eraser.gameObject.SetActive(false);
     }
 
     //loads the kana sprites (hiragana or katakana) successively and in order
@@ -500,9 +497,9 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     // GOMA
     // =========================
 
-    // Crea una máscara (RectMask2D) del tamaño del kana con todos los trazos dentro,
-    // y una goma encima. Todos los trazos ocupan el mismo rectángulo, así que basta con copiar el del primero.
-    void CreateEraser()
+    // Crea una máscara (RectMask2D) del tamaño del kana con todos los trazos dentro.
+    // Todos los trazos ocupan el mismo rectángulo, así que basta con copiar el del primero.
+    void CreateEraseMask()
     {
         RectTransform reference = strokes[0].rectTransform;
         Transform parent = reference.parent;
@@ -519,19 +516,6 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         foreach (Image img in strokes) img.rectTransform.SetParent(maskRT, true);
         apostrophe.rectTransform.SetParent(maskRT, true);
         circle.rectTransform.SetParent(maskRT, true);
-
-        // La goma va fuera de la máscara (si no, la recortaría) pero en el mismo espacio
-        GameObject eraserGO = new GameObject("Eraser", typeof(RectTransform), typeof(Image));
-        eraser = (RectTransform)eraserGO.transform;
-        eraser.SetParent(parent, false);
-        CopyRect(maskRT, eraser);
-        eraser.sizeDelta = eraserSize;
-
-        Image eraserImage = eraserGO.GetComponent<Image>();
-        eraserImage.sprite = eraserSprite != null ? eraserSprite : CreatePlaceholderEraser();
-        eraserImage.raycastTarget = false;
-
-        eraserGO.SetActive(false);
     }
 
     static void CopyRect(RectTransform from, RectTransform to)
@@ -545,58 +529,33 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         to.localScale = from.localScale;
     }
 
-    // Goma provisional: rectángulo rosa con la base blanca y borde oscuro
-    static Sprite CreatePlaceholderEraser()
-    {
-        const int w = 30, h = 46;
-        Texture2D tex = new Texture2D(w, h);
-        Color pink = new Color(0.95f, 0.55f, 0.65f), white = new Color(0.95f, 0.95f, 0.92f), border = new Color(0.3f, 0.2f, 0.2f);
-
-        for (int x = 0; x < w; x++)
-            for (int y = 0; y < h; y++)
-            {
-                bool isBorder = x < 2 || x >= w - 2 || y < 2 || y >= h - 2;
-                tex.SetPixel(x, y, isBorder ? border : (y < h / 3 ? white : pink));
-            }
-
-        tex.Apply();
-        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f));
-    }
-
-    // Barre todo el kana de izquierda a derecha: la máscara va comiendo por la izquierda
-    // y la goma sigue el borde con un vaivén arriba y abajo
+    // La goma de la mesa va hasta el kana y lo barre de izquierda a derecha: la máscara va comiendo por la izquierda
+    // al paso de la goma. Al acabar, la goma vuelve sola a su sitio mientras sigue el juego.
     // Ojo: el padding y el softness de la RectMask2D van en unidades del canvas, no en las del kana.
     // El canvas de la página es World Space y el kana está muy escalado (≈0,005), así que hay que convertir.
     IEnumerator EraseKana()
     {
         RectTransform maskRT = (RectTransform)eraseMask.transform;
-        Rect localRect = maskRT.rect;                     // unidades del kana (200 de ancho)
+        float kanaWidth = maskRT.rect.width;              // unidades del kana (200 de ancho)
         float canvasWidth = eraseMask.canvasRect.width;   // el mismo ancho en unidades del canvas
-        float toCanvas = localRect.width > 0f ? canvasWidth / localRect.width : 0f;
+        float toCanvas = kanaWidth > 0f ? canvasWidth / kanaWidth : 0f;
 
         // Softness es entero: con esta escala suele quedar en 0 (borde duro, lo tapa la goma)
         eraseMask.softness = new Vector2Int(Mathf.RoundToInt(eraseSoftness * toCanvas), 0);
 
-        eraser.gameObject.SetActive(true);
+        Action<float> wipe = t => eraseMask.padding = new Vector4(t * canvasWidth, 0f, 0f, 0f);
+        Tween erase = deskEraser != null
+            ? deskEraser.Erase(maskRT, eraseDuration, wipe)
+            : DOVirtual.Float(0f, 1f, eraseDuration, t => wipe(t)).SetEase(Ease.Linear).SetLink(gameObject);
+        yield return erase.WaitForCompletion();
 
-        float elapsed = 0f;
-        while (elapsed < eraseDuration)
-        {
-            elapsed += Time.deltaTime;
-            float t = Mathf.Clamp01(elapsed / eraseDuration);
+        ClearAllStrokes(); // vacía los trazos y quita el padding
+    }
 
-            eraseMask.padding = new Vector4(t * canvasWidth, 0f, 0f, 0f);
-
-            // La goma se mueve en las unidades del kana y se pasa al espacio del padre con la escala y rotación de la máscara
-            float wobble = Mathf.Sin(t * Mathf.PI * 8f) * eraserWobble;
-            Vector3 localOffset = new Vector3(localRect.xMin + t * localRect.width, wobble, 0f);
-            eraser.localPosition = maskRT.localPosition + maskRT.localRotation * Vector3.Scale(maskRT.localScale, localOffset);
-            eraser.localRotation = maskRT.localRotation * Quaternion.Euler(0f, 0f, Mathf.Sin(t * Mathf.PI * 8f) * 8f);
-
-            yield return null;
-        }
-
-        ClearAllStrokes(); // vacía los trazos, quita el padding y esconde la goma
+    // La hoja no puede girar con la goma encima
+    IEnumerator WaitForEraser()
+    {
+        while (deskEraser != null && !deskEraser.IsHome) yield return null;
     }
 
     void SetAnswersInteractable(bool value)
@@ -1347,8 +1306,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
     IEnumerator ProceedToNextQuestion()
     {
-        // Opcional: espera un segundo
-        yield return new WaitForSeconds(0.5f);
+        // Un momento para ver el resultado. El viaje de la goma hasta el kana cuenta como parte de la espera
+        yield return new WaitForSeconds(Mathf.Max(0f, 0.5f - (deskEraser != null ? deskEraser.TravelTime : 0f)));
 
 
         // La fila respondida se apaga y se desactiva, conservando sus colores (verde, rojo, gris) y la correcta agrandada
@@ -1369,13 +1328,17 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         // Cada pregunta es una ronda, aciertes o falles. Al acabar la última del acto, vuelve el selector.
         if (GameManager.Instance.CompleteRound())
         {
+            yield return WaitForEraser();
             EndAct();
             yield break;
         }
 
         // Página llena: la siguiente ronda empieza en la primera fila de una página nueva
         if (rows.Count > 0 && RowIndexForRound(GameManager.Instance.run.round) == 0)
+        {
+            yield return WaitForEraser();
             yield return TurnPageForRows();
+        }
 
         // Generar la siguiente pregunta
         GameManager.Instance.canPaint = true;
