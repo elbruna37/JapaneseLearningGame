@@ -81,10 +81,11 @@ public static class Economy
         Earn(run, settings.bossReward, "jefe vencido");
     }
 
-    public static void Earn(RunState run, int amount, string reason)
+    // 'sale': es una venta. Kappa no la dobla, para no ganar yenes comprando y vendiendo
+    public static void Earn(RunState run, int amount, string reason, bool sale = false)
     {
         if (amount <= 0) return;
-        if (run.bookmarks.Contains("kappa")) amount *= 2;   // Kappa: todo lo que da yenes da el doble
+        if (!sale && run.bookmarks.Contains("kappa")) amount *= 2;   // Kappa: todo lo que da yenes da el doble, menos vender
         run.currency += amount;
         Debug.Log("+" + amount + " yen (" + reason + "). Total: " + run.currency);
         CurrencyChanged?.Invoke(run.currency, amount);

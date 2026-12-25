@@ -64,19 +64,13 @@ public static class BookmarkPlay
 
     // ---------- Vender ----------
 
-    // Yenes que se reciben de verdad, con el doble de Kappa si se lleva (al vender Kappa ya no cuenta)
+    // Yenes que se reciben. Kappa no los dobla
     public static int SellValue(string id)
     {
         BookmarkDefinition b = BookmarkCatalog.Get(id);
         if (b == null) return 0;
-        int value = BaseSellValue(b);
-        return id != "kappa" && Owns("kappa") ? value * 2 : value;
-    }
-
-    static int BaseSellValue(BookmarkDefinition b)
-    {
         EconomySettings settings = GameManager.Instance.economy;
-        BookmarkEffect effect = BookmarkEffects.Get(b.id);
+        BookmarkEffect effect = BookmarkEffects.Get(id);
         return effect != null ? effect.SellValue(b, settings) : settings.SellPrice(b.GetPrice(settings));
     }
 
@@ -87,10 +81,10 @@ public static class BookmarkPlay
         BookmarkDefinition b = BookmarkCatalog.Get(id);
         if (b == null || !CanSell(id)) return false;
 
-        int value = BaseSellValue(b);
+        int value = SellValue(id);
         Consume(id);   // antes de cobrar: así la tienda ya ve el hueco libre
         BookmarkEffects.Get(id)?.Sold();
-        Economy.Earn(Run, value, "venta de " + b.displayName);
+        Economy.Earn(Run, value, "venta de " + b.displayName, sale: true);
         return true;
     }
 
