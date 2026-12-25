@@ -307,21 +307,23 @@ class Sobrado : BookmarkEffect
     }
 }
 
-// Otro igual que uno de los comunes o poco comunes que se llevan. La copia tiene su propia desventaja y además la de
+// Otro igual que uno de los comunes o poco comunes que se llevan. Las copias no se pueden copiar. La copia tiene su propia desventaja y además la de
 // Tanuki: mientras se lleva, y hasta acabar el nivel en el que se gasta, solo salen los kana con más peso
 class Tanuki : BookmarkEffect
 {
-    static List<string> Options => GameManager.Instance.run.bookmarks.Where(id => BookmarkCatalog.Get(id)?.rarity < BookmarkRarity.Rare).ToList();
+    static List<string> Options => GameManager.Instance.run.bookmarks
+        .Where((id, i) => BookmarkCatalog.Get(id)?.rarity < BookmarkRarity.Rare && !BookmarkPlay.IsCopyAt(i)).ToList();
 
     public override bool NeedsQuestion => false;
     public override bool WorksOutsideLevel => true;
     public override bool HasCurse => true;
     public override bool CanUse(IBookmarkLevel level, out string why) =>
-        Check(Options.Count > 0, "Necesitas uno común o poco común", out why) && Check(!State.noNewBookmarks, "No puedes conseguir más", out why);
+        Check(Options.Count > 0, "Necesitas uno común o poco común que no sea copia", out why) && Check(!State.noNewBookmarks, "No puedes conseguir más", out why);
     public override void Activate(IBookmarkLevel level, int curses)
     {
         string id = BookmarkEffects.Random(Options);
-        if (curses > 0) State.tanukiCopies.Add(id);   // antes de darla: así la tarjeta ya sale con las dos desventajas
+        State.tanukiCopies.Add(id);   // antes de darla: así la tarjeta ya sale con las dos desventajas
+        if (curses == 0) State.cleanCopies.Add(id);
         BookmarkPlay.Give(BookmarkCatalog.Get(id), copy: true);
         Say("Tanuki copia " + BookmarkEffects.NameOf(id));
     }

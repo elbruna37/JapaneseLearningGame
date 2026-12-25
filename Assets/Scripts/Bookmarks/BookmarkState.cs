@@ -54,6 +54,7 @@ public class BookmarkState
     public string lastUsed = "";
     public string lastLegendary = "";                        // el último legendario que ha hecho su efecto (Bakeneko)
     public List<string> tanukiCopies = new List<string>();   // copias de Tanuki que todavía se llevan
+    public List<string> cleanCopies = new List<string>();    // de esas, las que no suman la desventaja (con Yamauba)
     public int maxLifeLost;                                  // vida máxima perdida con Bakeneko
 
     public void ClearAct()

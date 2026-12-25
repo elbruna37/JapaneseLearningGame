@@ -110,13 +110,16 @@ public static class BookmarkPlay
 
         // La desventaja que Tanuki suma a la copia dura hasta acabar el nivel en el que se gasta
         State.tanukiCopies.Remove(id);
-        if (Level != null) State.onlyHeavy = true;
+        bool clean = State.cleanCopies.Remove(id);
+        if (!clean && Level != null) State.onlyHeavy = true;
     }
 
     // ---------- Copias de Tanuki ----------
 
     // Se escribe en la copia, debajo de su propia desventaja
     public const string CopyDisadvantage = "Solo kana con más peso.";
+
+    public static bool IsCursedCopy(string id) => !State.cleanCopies.Contains(id);
 
     // La copia siempre se consigue después que el original: de los iguales, las copias son los últimos
     public static bool IsCopyAt(int index)
@@ -177,7 +180,7 @@ public static class BookmarkPlay
     // Gyakuten: salen más los kana que mejor te sabes
     public static bool WeightsInverted => Owns("gyakuten");
     // Tanuki: solo salen los kana con más peso
-    public static bool OnlyHeavy => State.onlyHeavy || State.tanukiCopies.Count > 0;
+    public static bool OnlyHeavy => State.onlyHeavy || State.tanukiCopies.Count > State.cleanCopies.Count;
 
     // Segundos de temporizador de esta ronda (0 = sin temporizador). 'normal' es el del nivel
     public static float TimerSeconds(float normal, bool levelWantsTimer)

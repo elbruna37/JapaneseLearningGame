@@ -199,7 +199,7 @@ public class BookmarkInventory : MonoBehaviour
     {
         BookmarkView view = Instantiate(bookmarkPrefab, transform);
         view.name = "Comodin_" + definition.id;
-        view.Show(definition, isCopy ? BookmarkPlay.CopyDisadvantage : "");
+        view.Show(definition, isCopy && BookmarkPlay.IsCursedCopy(definition.id) ? BookmarkPlay.CopyDisadvantage : "");
 
         var it = new Item { id = definition.id, view = view, height = 2.4f };
         if (view.TryGetLocalBounds(out Bounds b))
