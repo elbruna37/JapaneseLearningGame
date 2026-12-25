@@ -29,10 +29,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
     [Header("Goma")]
     [SerializeField] private DeskEraser deskEraser;     // la goma de la mesa
-    [SerializeField] private float eraseDuration = 0.6f;
-    [SerializeField] private float eraseSoftness = 25f; // borde suave del barrido, en unidades del kana (mide 200)
 
-    private RectMask2D eraseMask;
+    private KanaEraseMask eraseMask;                    // la tinta que queda del kana
 
 
 
@@ -359,7 +357,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
         // Dejar la máscara y la goma listas (por si un game over cortó el borrado a medias)
         if (deskEraser != null) deskEraser.ReturnHome();
-        if (eraseMask != null) eraseMask.padding = Vector4.zero;
+        if (eraseMask != null) eraseMask.Restore();
     }
 
     //loads the kana sprites (hiragana or katakana) successively and in order
@@ -497,25 +495,22 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     // GOMA
     // =========================
 
-    // Crea una máscara (RectMask2D) del tamaño del kana con todos los trazos dentro.
+    // Crea la zona borrable del tamaño del kana y mete dentro todos los trazos.
     // Todos los trazos ocupan el mismo rectángulo, así que basta con copiar el del primero.
     void CreateEraseMask()
     {
         RectTransform reference = strokes[0].rectTransform;
-        Transform parent = reference.parent;
 
-        GameObject maskGO = new GameObject("EraseMask", typeof(RectTransform), typeof(RectMask2D));
+        GameObject maskGO = new GameObject("KanaEraseMask", typeof(RectTransform));
         RectTransform maskRT = (RectTransform)maskGO.transform;
-        maskRT.SetParent(parent, false);
-        CopyRect(reference, maskRT);
+        maskRT.SetParent(reference.parent, false);
         maskRT.SetSiblingIndex(reference.GetSiblingIndex());
+        CopyRect(reference, maskRT);
+        eraseMask = maskGO.AddComponent<KanaEraseMask>();
 
-        eraseMask = maskGO.GetComponent<RectMask2D>();
-
-        // Meter los trazos, el tenten y el maru dentro de la máscara sin moverlos de sitio
-        foreach (Image img in strokes) img.rectTransform.SetParent(maskRT, true);
-        apostrophe.rectTransform.SetParent(maskRT, true);
-        circle.rectTransform.SetParent(maskRT, true);
+        foreach (Image img in strokes) eraseMask.Add(img);
+        eraseMask.Add(apostrophe);
+        eraseMask.Add(circle);
     }
 
     static void CopyRect(RectTransform from, RectTransform to)
@@ -529,27 +524,13 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         to.localScale = from.localScale;
     }
 
-    // La goma de la mesa va hasta el kana y lo barre de izquierda a derecha: la máscara va comiendo por la izquierda
-    // al paso de la goma. Al acabar, la goma vuelve sola a su sitio mientras sigue el juego.
-    // Ojo: el padding y el softness de la RectMask2D van en unidades del canvas, no en las del kana.
-    // El canvas de la página es World Space y el kana está muy escalado (≈0,005), así que hay que convertir.
+    // La goma de la mesa va hasta el kana y lo borra frotando en diagonal: la tinta desaparece por donde pasa.
+    // Al acabar, la goma vuelve sola a su sitio mientras sigue el juego.
     IEnumerator EraseKana()
     {
-        RectTransform maskRT = (RectTransform)eraseMask.transform;
-        float kanaWidth = maskRT.rect.width;              // unidades del kana (200 de ancho)
-        float canvasWidth = eraseMask.canvasRect.width;   // el mismo ancho en unidades del canvas
-        float toCanvas = kanaWidth > 0f ? canvasWidth / kanaWidth : 0f;
+        if (deskEraser != null) yield return deskEraser.Erase(eraseMask).WaitForCompletion();
 
-        // Softness es entero: con esta escala suele quedar en 0 (borde duro, lo tapa la goma)
-        eraseMask.softness = new Vector2Int(Mathf.RoundToInt(eraseSoftness * toCanvas), 0);
-
-        Action<float> wipe = t => eraseMask.padding = new Vector4(t * canvasWidth, 0f, 0f, 0f);
-        Tween erase = deskEraser != null
-            ? deskEraser.Erase(maskRT, eraseDuration, wipe)
-            : DOVirtual.Float(0f, 1f, eraseDuration, t => wipe(t)).SetEase(Ease.Linear).SetLink(gameObject);
-        yield return erase.WaitForCompletion();
-
-        ClearAllStrokes(); // vacía los trazos y quita el padding
+        ClearAllStrokes(); // vacía los trazos y repone la tinta
     }
 
     // La hoja no puede girar con la goma encima
