@@ -63,6 +63,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     [Header("Temporizador")]
     [SerializeField] private float timerSeconds = 5f;   // tiempo para responder, desde que el kana termina de dibujarse
     [SerializeField] private TextMeshProUGUI timerText; // opcional: TextMeshPro donde se ve la cuenta atrás
+    [SerializeField] private RelojDeArena hourglass;    // opcional: reloj de arena; si se deja vacío, se busca en la escena
     private Coroutine timerRoutine;
 
     //Answer method variables
@@ -125,6 +126,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         XMLloader();
         CreateEraser();
+        if (hourglass == null) hourglass = FindObjectOfType<RelojDeArena>();
         HideTimer();
         CacheRows();
         ClearAllRows();
@@ -430,11 +432,21 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
     IEnumerator TimerCountdown(float remaining)
     {
+        // El reloj de arena se da la vuelta y, en cuanto queda de pie, empieza a contar.
+        // Mientras gira ya se puede responder: ese tiempo no se descuenta.
+        if (hourglass != null)
+        {
+            hourglass.Flip();
+            while (hourglass.IsFlipping) yield return null;
+            hourglass.StartSand(remaining);
+        }
+
         if (timerText != null) timerText.gameObject.SetActive(true);
 
         while (remaining > 0f && !hasAnswered)
         {
             if (timerText != null) timerText.text = Mathf.CeilToInt(remaining).ToString();
+            if (hourglass != null) hourglass.SetPaused(BookmarkPlay.Busy);
             if (!BookmarkPlay.Busy) remaining -= Time.deltaTime;   // en pausa mientras se elige algo de un marcapáginas
             yield return null;
         }
@@ -458,6 +470,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     void HideTimer()
     {
         if (timerText != null) timerText.gameObject.SetActive(false);
+        if (hourglass != null) hourglass.Finish();
     }
 
     // Se acaba el tiempo: cuenta como fallo y se marca cuál era la correcta
