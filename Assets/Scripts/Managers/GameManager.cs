@@ -18,7 +18,7 @@ public class GameManager : MonoBehaviour
     [Header("Progresión")]
     // Rondas (preguntas) de cada acto. Al responder la última se pasa página y vuelve el selector de nivel.
     // Por ahora 3 actos; para añadir más, basta con añadir números aquí o en el inspector.
-    [SerializeField] private int[] roundsPerAct = { 10, 15, 20 };
+    [SerializeField] private int[] roundsPerAct = { 10, 10, 15 };
 
     public RunState run = new RunState();
 
@@ -30,7 +30,8 @@ public class GameManager : MonoBehaviour
     [Header("Economía (tienda y marcapáginas)")]
     public EconomySettings economy = new EconomySettings();
 
-    public const int MaxLife = 10;
+    const int BaseMaxLife = 10;
+    public static int MaxLife => Mathf.Max(1, BaseMaxLife - Instance.run.bookmarkState.maxLifeLost);   // Bakeneko la baja
 
     // Actos normales (sin contar el del jefe)
     public int ActCount => roundsPerAct.Length;
@@ -73,7 +74,9 @@ public class GameManager : MonoBehaviour
         {
             isGameOver = true;
             backToMenu = true;
-            life = 10;
+            run.bookmarkState.maxLifeLost = 0;
+            life = MaxLife;
+            BookmarkPlay.ClearAct();   // lo que duraba hasta el final del nivel se acaba aquí
 
             GameOver?.Invoke();
         }
@@ -94,6 +97,8 @@ public class GameManager : MonoBehaviour
     // Lo usa CompleteRound al acabar la última ronda, y los niveles que se juegan de una vez, como parejas.
     public void CompleteAct()
     {
+        BookmarkPlay.ActCompleted();
+
         // Recompensa de moneda según la vida que se ha perdido en el acto
         Economy.RewardActCompleted(run, life, economy);
 
@@ -118,6 +123,8 @@ public class GameManager : MonoBehaviour
         run.round = 1;
         run.lifeAtActStart = life;
         run.mistakesThisAct = 0;
+        if (economy.rerollReset == RerollReset.EachAct) run.rerolls = 0;
+        BookmarkPlay.ClearAct();
     }
 
     // Lo llaman los niveles cada vez que el jugador falla (pierda o no vida)

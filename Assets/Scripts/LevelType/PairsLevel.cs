@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -10,8 +11,10 @@ using UnityEngine.UI;
 //   - Con 2 grupos, cada página es un grupo (p. ej. romaji a la izquierda y kana a la derecha).
 //   - Con 3 grupos (hiragana, katakana y romaji), las cartas van mezcladas en las dos páginas.
 // Reutiliza los botones de AnswerRows (izquierda) y PairRows, una copia de AnswerRows (derecha).
+// Para los marcapáginas (IBookmarkLevel), cada intento (pareja hecha o fallada) es una ronda, la pregunta es la primera
+// carta seleccionada y las opciones son las parejas (o tríos) del tablero.
 // Va en un hijo de Tutorial; HUDManager activa este objeto o RandomKana según el nivel elegido.
-public class PairsLevel : MonoBehaviour
+public class PairsLevel : MonoBehaviour, IBookmarkLevel
 {
     public enum PairsMode
     {
@@ -52,6 +55,12 @@ public class PairsLevel : MonoBehaviour
     [SerializeField] private float matchedAlpha = 0.75f;    // opacidad de las parejas hechas
     [SerializeField] private float wrongShowTime = 0.5f;    // tiempo que se ve en rojo la carta pulsada antes de mostrar la correcta
     [SerializeField] private float endDelay = 0.8f;         // pausa al completar el tablero antes de pasar página
+    [Header("Temporizador (solo con marcapáginas)")]
+    [Tooltip("Segundos por intento, como el temporizador del test")]
+    [SerializeField] private float timerSeconds = 10f;
+    [SerializeField] private TextMeshProUGUI timerText;
+
+    [Header("Paso de página")]
     [SerializeField] private float rightPageFadeTime = 0.25f; // la página derecha se vacía antes de que la hoja empiece a girar
 
     class Card
@@ -61,7 +70,12 @@ public class PairsLevel : MonoBehaviour
         public CanvasGroup canvasGroup;
         public int group;   // hay que seleccionar una carta de cada grupo
         public int cod;
-        public bool matched;   // ya no se puede pulsar: pareja hecha o perdida por un fallo
+        public KanaFace face;
+        public bool matched;   // ya no se puede pulsar: pareja hecha, perdida por un fallo o borrada por un marcapáginas
+        public bool postponed; // aplazada por Falsa Elección
+        public bool lit;       // iluminada en este intento por Chōchin
+        public bool rejected;  // fallada en este intento con Repetidor: en rojo hasta que se resuelva
+        public bool Playable => !matched && !postponed && !rejected;
     }
 
     // Carta que hay que colocar: kana, cómo se ve y a qué grupo pertenece
@@ -79,6 +93,9 @@ public class PairsLevel : MonoBehaviour
     private int groupCount = 2;  // cartas que forman una pareja (2) o un trío (3)
     private bool busy;           // true mientras se muestra un fallo o se acaba el tablero: no se puede pulsar
     private float baseFontSize;  // tamaño normal del texto de los botones
+
+    void OnEnable() => BookmarkPlay.EnterLevel(this);
+    void OnDisable() => BookmarkPlay.LeaveLevel(this);
 
     void Update()
     {
@@ -144,6 +161,8 @@ public class PairsLevel : MonoBehaviour
         PlaceCards(rightContainer, right);
 
         busy = false;
+        BeginAttempt();
+        BookmarkPlay.OptionsShown(this);
         Debug.Log("Parejas: acto " + GameManager.Instance.run.act + ", " + kana.Count + " x " + groupCount + ", modo " + settings.mode);
     }
 
@@ -314,7 +333,13 @@ public class PairsLevel : MonoBehaviour
         List<int> result = new List<int>();
         HashSet<string> usedRomaji = new HashSet<string>();
 
-        foreach (int cod in Enumerable.Range(0, KanaDatabase.Count).OrderBy(_ => Random.value))
+        // Gyakuten: al azar, pero con más probabilidad los que mejor te sabes. Tanuki: los de más peso
+        IEnumerable<int> all = Enumerable.Range(0, KanaDatabase.Count);
+        if (BookmarkPlay.WeightsInverted) all = all.OrderByDescending(k => Mathf.Pow(Random.value, 1f / BoardWeight(k)));
+        else all = all.OrderBy(_ => Random.value);
+        if (BookmarkPlay.OnlyHeavy) all = all.OrderByDescending(BoardWeight);
+
+        foreach (int cod in all)
         {
             if (result.Count >= count) break;
             if (usedRomaji.Add(KanaDatabase.GetRomaji(cod)))
@@ -332,7 +357,8 @@ public class PairsLevel : MonoBehaviour
             text = button.GetComponentInChildren<TextMeshProUGUI>(true),
             canvasGroup = GetGroup(button.gameObject),
             group = spec.group,
-            cod = spec.cod
+            cod = spec.cod,
+            face = spec.face
         };
 
         if (baseFontSize <= 0f && card.text != null) baseFontSize = card.text.fontSize;
@@ -357,8 +383,23 @@ public class PairsLevel : MonoBehaviour
 
     void OnCardClicked(Card card)
     {
-        if (busy || card.matched)
+        if (busy || BookmarkPlay.Busy || !card.Playable)
             return;
+
+        // La pareja que ha vuelto con Repetidor no se puede cambiar por otra
+        if (locked && selected.Count > 0 && card.group == selected[0].group)
+        {
+            BookmarkPlay.Say("Repetidor: acaba esta pareja");
+            return;
+        }
+
+        // Con Doble Personalidad se puede cambiar de pregunta hasta elegir la primera de las dos respuestas
+        bool changesQuestion = firstOfTwo == null && (selected.Contains(card) || selected.Count == 1 && selected[0].group == card.group);
+        if (twoAnswers && selected.Count > 0 && !changesQuestion)
+        {
+            PickOneOfTwo(card);
+            return;
+        }
 
         // Volver a pulsar una seleccionada: deseleccionar
         if (selected.Contains(card))
@@ -383,11 +424,16 @@ public class PairsLevel : MonoBehaviour
         if (!mismatch && selected.Count < groupCount)
             return;
 
+        FinishSelection(false);
+    }
+
+    void FinishSelection(bool bothWrong)
+    {
         List<Card> chosen = new List<Card>(selected);
         selected.Clear();
 
-        if (mismatch)
-            StartCoroutine(Wrong(chosen));
+        if (chosen.Any(c => c.cod != chosen[0].cod))
+            StartCoroutine(Wrong(chosen, bothWrong));
         else
             Match(chosen);
     }
@@ -405,21 +451,26 @@ public class PairsLevel : MonoBehaviour
         foreach (Card c in chosen)
             Resolve(c, matchedColor);
 
-        CheckBoardComplete();
+        BookmarkPlay.Hit();
+        EndAttempt();
     }
 
     // Fallo: primero se ven en rojo las cartas pulsadas. Luego las demás vuelven a la normalidad y se pone en rojo
     // la pareja correcta de la primera (o su trío); esas cartas quedan apagadas y fuera del tablero.
     // Se pierde una vida por cada carta de la pareja o trío que faltaba por acertar:
     // en parejas siempre 1; en tríos 2 si falla la segunda y 1 si falla la tercera.
-    IEnumerator Wrong(List<Card> chosen)
+    IEnumerator Wrong(List<Card> chosen, bool bothWrong)
     {
+        StopTimer();
+        if (BookmarkPlay.Retry())
+        {
+            RetryPair(chosen);
+            yield break;
+        }
         busy = true;
 
         int correct = chosen.Count(c => c.cod == chosen[0].cod);
-        GameManager.Instance.RegisterMistake();
-        GameManager.Instance.life -= groupCount - correct;
-        HUDManager.Instance.UpdateLifeDisplay();
+        BookmarkPlay.Miss(groupCount - correct, chosen[0].cod, StoredWeight(chosen[0].cod), bothWrong);
 
         foreach (Card c in chosen)
         {
@@ -434,7 +485,6 @@ public class PairsLevel : MonoBehaviour
             yield break;
 
         Card first = chosen[0];
-
         foreach (Card c in chosen)
             if (c != first) ResetLook(c);
 
@@ -442,7 +492,24 @@ public class PairsLevel : MonoBehaviour
             Resolve(c, wrongColor);
 
         busy = false;
-        CheckBoardComplete();
+        EndAttempt();
+    }
+
+    // Repetidor: se queda seleccionada la primera carta (y las que ya iban bien) y las falladas, en rojo hasta que se resuelva
+    void RetryPair(List<Card> chosen)
+    {
+        twoAnswers = false;
+        firstOfTwo = null;
+        locked = true;
+        foreach (Card c in chosen)
+        {
+            if (c.cod == chosen[0].cod) { Select(c); continue; }
+            c.rejected = true;
+            c.button.interactable = false;
+            c.text.color = wrongColor;
+            c.text.fontStyle = FontStyles.Bold;
+        }
+        StartTimer();
     }
 
     // Carta fuera de juego: se queda con su color, apagada y sin poder pulsarse
@@ -456,11 +523,317 @@ public class PairsLevel : MonoBehaviour
         c.canvasGroup.alpha = matchedAlpha;
     }
 
-    void CheckBoardComplete()
+    // =========================
+    // INTENTOS (una ronda para los marcapáginas)
+    // =========================
+
+    void BeginAttempt()
     {
-        if (cards.All(c => c.matched))
-            StartCoroutine(FinishBoard());
+        BookmarkPlay.BeginRound();
+        StopTimer();
+        StartTimer();
     }
+
+    void StartTimer()
+    {
+        float seconds = BookmarkPlay.TimerSeconds(timerSeconds, false);
+        if (seconds > 0f) timerRoutine = StartCoroutine(TimerCountdown(seconds));
+    }
+
+    void EndAttempt()
+    {
+        StopTimer();
+        locked = twoAnswers = false;
+        firstOfTwo = null;
+
+        // Se apagan las cartas iluminadas
+        foreach (Card c in cards)
+        {
+            c.lit = c.rejected = false;
+            if (c.matched || c.postponed) continue;
+            c.text.DOKill();
+            c.canvasGroup.DOKill();
+            c.button.interactable = true;
+            ResetLook(c);
+        }
+
+        // La pareja aplazada vuelve cuando quedan pocas
+        if (postponedCod >= 0 && RemainingCods().Count <= PostponedReturnsAt)
+        {
+            foreach (Card c in cards.Where(c => c.cod == postponedCod))
+            {
+                c.postponed = false;
+                c.button.interactable = true;
+                c.canvasGroup.DOFade(1f, 0.3f);
+            }
+            postponedCod = -1;
+        }
+
+        if (cards.All(c => c.matched)) StartCoroutine(FinishBoard());
+        else BeginAttempt();
+    }
+
+    IEnumerator TimerCountdown(float remaining)
+    {
+        if (timerText != null) timerText.gameObject.SetActive(true);
+        while (remaining > 0f)
+        {
+            if (timerText != null) timerText.text = Mathf.CeilToInt(remaining).ToString();
+            if (!BookmarkPlay.Busy) remaining -= Time.deltaTime;   // en pausa mientras se elige algo de un marcapáginas
+            yield return null;
+        }
+
+        // Tiempo agotado: se pierde la pareja que se estaba buscando, o una al azar
+        timerRoutine = null;
+        if (selected.Count == 0) PrepareQuestion();
+        if (firstOfTwo != null) ResetLook(firstOfTwo);
+        List<Card> chosen = new List<Card>(selected);
+        selected.Clear();
+        StartCoroutine(Wrong(chosen, false));
+    }
+
+    void StopTimer()
+    {
+        if (timerRoutine != null) StopCoroutine(timerRoutine);
+        timerRoutine = null;
+        if (timerText != null) timerText.gameObject.SetActive(false);
+    }
+
+    // =========================
+    // MARCAPÁGINAS (IBookmarkLevel)
+    // =========================
+
+    private const int PostponedReturnsAt = 3;  // parejas que quedan cuando vuelve la aplazada
+    private static readonly Color LightColor = new Color(0.95f, 0.6f, 0.05f);
+
+    private Coroutine timerRoutine;
+    private bool locked;                 // Repetidor: la pregunta de este intento no se puede cambiar
+    private bool twoAnswers;             // Doble Personalidad
+    private Card firstOfTwo;
+    private int postponedCod = -1;       // Falsa Elección: fuera del tablero hasta que queden pocas
+    private int noBookmarksCod = -1;     // y al volver no admite marcapáginas
+    private int alternativeCod = -1;
+
+    // Kana con pareja que quedan por resolver, sin contar la aplazada
+    List<int> RemainingCods() => cards.Where(c => !c.matched && !c.postponed).Select(c => c.cod).Distinct().ToList();
+    List<int> AskableCods() => RemainingCods().Where(k => k != noBookmarksCod).ToList();
+    bool HasQuestion => selected.Count > 0;
+
+    public bool Ready => !busy && !GameManager.Instance.isGameOver && RemainingCods().Count > 0;
+    public bool QuestionBlocked => HasQuestion ? selected[0].cod == noBookmarksCod : AskableCods().Count == 0;
+
+    public void PrepareQuestion()
+    {
+        if (HasQuestion) return;
+        SelectQuestion(RandomQuestion());
+    }
+
+    int RandomQuestion()
+    {
+        List<int> cods = AskableCods();
+        if (cods.Count == 0) cods = RemainingCods();
+        return cods[Random.Range(0, cods.Count)];
+    }
+
+    void ClearSelection()
+    {
+        foreach (Card c in selected) ResetLook(c);
+        selected.Clear();
+    }
+
+    void SelectQuestion(int cod)
+    {
+        ClearSelection();
+        Select(cards.Where(c => c.cod == cod).OrderBy(_ => Random.value).First());
+    }
+
+    public int Kana => selected.Count > 0 ? selected[0].cod : -1;
+
+    // La pregunta se ve como la carta seleccionada, y la respuesta son las otras cartas de la pareja o del trío
+    KanaFace QuestionFace => selected.Count > 0 ? selected[0].face : KanaFace.Hiragana;
+    public string QuestionText(int kana) => KanaDatabase.Get(kana, QuestionFace);
+    public string AnswerText(int kana)
+    {
+        List<KanaFace> faces = cards.Where(c => c.cod == Kana && c.face != QuestionFace).Select(c => c.face).Distinct().ToList();
+        return string.Join(" ", faces.Select(face => KanaDatabase.Get(kana, face)));
+    }
+
+    public int OtherKana(int[] except)
+    {
+        HashSet<string> used = new HashSet<string>(except.Select(KanaDatabase.GetRomaji));
+        List<int> free = Enumerable.Range(0, KanaDatabase.Count).Where(k => !used.Contains(KanaDatabase.GetRomaji(k))).ToList();
+        return free.Count > 0 ? free[Random.Range(0, free.Count)] : -1;
+    }
+
+    // Cartas que se podrían pulsar por error con la carta seleccionada
+    List<Card> WrongCards() => cards.Where(c => c.Playable && !selected.Contains(c)
+        && (selected.Count == 0 || c.cod != selected[0].cod && selected.All(x => x.group != c.group))).ToList();
+
+    // Las opciones se cuentan y se borran por parejas o tríos completos. No cuenta la de una carta en rojo por Repetidor
+    List<int> WrongCods() => cards.Where(c => c.Playable && !selected.Contains(c) && c.cod != Kana)
+        .Select(c => c.cod).Distinct().Where(k => !cards.Any(c => c.rejected && c.cod == k)).ToList();
+
+    // Sin pregunta elegida, una de las parejas siempre se queda
+    public int WrongCount => Mathf.Max(0, WrongCods().Count - (HasQuestion ? 0 : 1));
+    public int OptionCount => WrongCount + 1;
+
+    public int WrongKana()
+    {
+        List<Card> wrong = WrongCards();
+        return wrong.Count > 0 ? wrong[Random.Range(0, wrong.Count)].cod : -1;
+    }
+
+    // Borra parejas o tríos completos hasta acabar el tablero: ya no hay que hacerlos y no cuentan como aciertos.
+    // No hace falta tener una carta seleccionada; si la hay, la suya no se borra
+    public List<int> RemoveWrong(int count)
+    {
+        int keep = HasQuestion ? Kana : RandomQuestion();
+        HashSet<int> removed = new HashSet<int>(WrongCods().Where(k => k != keep).OrderBy(_ => Random.value).Take(count));
+
+        foreach (Card c in cards.Where(c => c.Playable && removed.Contains(c.cod)).ToList())
+        {
+            if (firstOfTwo == c) firstOfTwo = null;
+            c.matched = true;
+            c.button.interactable = false;
+            c.canvasGroup.DOKill();
+            c.canvasGroup.DOFade(0f, 0.35f);
+        }
+        return removed.ToList();
+    }
+
+    // En la escritura (o las dos) con la que está en el tablero
+    public void AddWeight(int kana, int amount)
+    {
+        foreach (KanaFace face in cards.Where(c => c.cod == kana).Select(c => c.face).Distinct())
+            if (face != KanaFace.Romaji) KanaStats.AddWeight(face == KanaFace.Hiragana ? KanaScript.Hiragana : KanaScript.Katakana, kana, amount);
+    }
+
+    public void Light(bool correct)
+    {
+        List<Card> options = correct
+            ? cards.Where(c => c.Playable && !selected.Contains(c) && c.cod == Kana).ToList()
+            : WrongCards().Where(c => !c.lit).ToList();
+        if (options.Count == 0) return;
+
+        Card card = options[Random.Range(0, options.Count)];
+        card.lit = true;
+        ResetLook(card);
+        PunchText(card);
+    }
+
+    static void PunchText(Card card)
+    {
+        card.text.transform.DOComplete();
+        card.text.transform.DOPunchScale(card.text.transform.localScale * 0.3f, 0.5f, 4).SetLink(card.text.gameObject);
+    }
+
+    void SetKana(Card card, int cod)
+    {
+        card.cod = cod;
+        card.text.text = KanaDatabase.Get(cod, card.face);
+    }
+
+    public void AllowTwoAnswers()
+    {
+        twoAnswers = true;
+        firstOfTwo = null;
+    }
+
+    // Doble Personalidad: se pulsan dos cartas. Si una es la buena se queda; si no, fallo
+    void PickOneOfTwo(Card card)
+    {
+        if (selected.Contains(card) || selected.Any(c => c.group == card.group)) return;
+        if (firstOfTwo == card)
+        {
+            ResetLook(card);
+            firstOfTwo = null;
+            return;
+        }
+
+        card.text.color = selectedColor;
+        card.text.fontStyle = FontStyles.Bold;
+        if (firstOfTwo == null)
+        {
+            firstOfTwo = card;
+            return;
+        }
+
+        Card[] picks = { firstOfTwo, card };
+        firstOfTwo = null;
+        List<Card> right = picks.Where(c => c.cod == selected[0].cod).ToList();
+        if (right.Count == 0)
+        {
+            selected.AddRange(picks);
+            FinishSelection(true);
+            return;
+        }
+
+        twoAnswers = false;
+        foreach (Card c in picks)
+        {
+            ResetLook(c);
+            if (right.Contains(c)) Select(c);
+        }
+        if (selected.Count >= groupCount) FinishSelection(false);
+    }
+
+    // La pareja se retira sin acierto ni fallo
+    public void SkipQuestion()
+    {
+        int cod = Kana;
+        selected.Clear();
+        foreach (Card c in cards.Where(c => c.cod == cod)) Resolve(c, Color.gray);
+        EndAttempt();
+    }
+
+    public int AlternativeQuestion()
+    {
+        List<int> others = AskableCods().Where(k => k != Kana).ToList();
+        if (postponedCod >= 0 || others.Count < PostponedReturnsAt + 1) return -1;
+        if (!others.Contains(alternativeCod)) alternativeCod = others[Random.Range(0, others.Count)];
+        return alternativeCod;
+    }
+
+    public void ChooseQuestion(int chosen, int postponed, bool blockBookmarks)
+    {
+        if (chosen != Kana) SelectQuestion(chosen);
+        postponedCod = postponed;
+        if (blockBookmarks) noBookmarksCod = postponed;
+        foreach (Card c in cards.Where(c => c.cod == postponed))
+        {
+            c.postponed = true;
+            c.button.interactable = false;
+            c.canvasGroup.DOKill();
+            c.canvasGroup.DOFade(0f, 0.35f);
+        }
+    }
+
+    // Cambia el kana de la pareja por una vocal o, si ya están todas, por el que menos fallas
+    public void MakeEasier()
+    {
+        int old = Kana;
+        HashSet<string> used = new HashSet<string>(cards.Select(c => KanaDatabase.GetRomaji(c.cod)));
+        List<int> easy = Enumerable.Range(0, KanaDatabase.Count)
+            .Where(k => !used.Contains(KanaDatabase.GetRomaji(k)))
+            .OrderBy(k => k >= 66 ? 0 : KanaSimilarity.BaseIndex(k) == k ? 1 : 2)
+            .ThenBy(StoredWeight).ThenBy(_ => Random.value).ToList();
+        if (easy.Count == 0) return;
+        ChangePair(old, easy[0]);
+    }
+
+    void ChangePair(int from, int to)
+    {
+        foreach (Card c in cards.Where(c => c.cod == from).ToList())
+        {
+            SetKana(c, to);
+            PunchText(c);
+        }
+    }
+
+    // En parejas salen las dos escrituras: el peso es la media
+    static float StoredWeight(int kana) => (KanaStats.Weight(KanaScript.Hiragana, kana) + KanaStats.Weight(KanaScript.Katakana, kana)) * 0.5f;
+
+    static float BoardWeight(int kana) => LevelGenerator.InvertIfNeeded(StoredWeight(kana));
 
     // Tablero completo: el nivel de parejas cuenta como un acto entero. Se pasa al acto siguiente y se vuelve al selector.
     IEnumerator FinishBoard()
@@ -468,7 +841,7 @@ public class PairsLevel : MonoBehaviour
         busy = true;
         yield return new WaitForSeconds(endDelay);
 
-        if (GameManager.Instance.isGameOver)
+        if (GameManager.Instance.isGameOver || BookmarkPlay.FailsAct())
             yield break;
 
         // La hoja que gira sale de la página derecha: si las cartas siguen ahí, se ven por encima de la hoja.
@@ -486,8 +859,8 @@ public class PairsLevel : MonoBehaviour
 
     void ResetLook(Card card)
     {
-        card.text.color = normalColor;
-        card.text.fontStyle = FontStyles.Normal;
+        card.text.color = card.lit ? LightColor : normalColor;   // la luz de Chōchin sigue aunque se deseleccione
+        card.text.fontStyle = card.lit ? FontStyles.Bold : FontStyles.Normal;
         if (baseFontSize > 0f) card.text.fontSize = baseFontSize;
         card.text.maxVisibleCharacters = 99999;
         card.canvasGroup.alpha = 1f;
@@ -496,8 +869,16 @@ public class PairsLevel : MonoBehaviour
     // Deja los botones como los espera LevelGenerator: sin texto, sin colores, escondidos y sin listeners
     void ClearBoard()
     {
+        StopTimer();
+        locked = twoAnswers = false;
+        firstOfTwo = null;
+        postponedCod = noBookmarksCod = alternativeCod = -1;
+
         foreach (Card card in cards)
         {
+            card.canvasGroup.DOKill();
+            card.text.transform.DOComplete();
+            card.lit = card.rejected = false;
             ResetLook(card);
             card.text.text = "";
             card.button.interactable = true;

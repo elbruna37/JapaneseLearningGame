@@ -82,6 +82,14 @@ public static class KanaStats
         Save();
     }
 
+    // Sube el peso sin contar como fallo (Goma de borrar)
+    public static void AddWeight(KanaScript script, int kana, int amount)
+    {
+        Entry e = Get(script, kana);
+        e.weight = Mathf.Clamp(e.weight + amount, MinWeight, MaxWeight);
+        Save();
+    }
+
     // Kana con el que se confundió 'kana' la última vez (-1 si no hay)
     public static int Confusion(KanaScript script, int kana)
     {

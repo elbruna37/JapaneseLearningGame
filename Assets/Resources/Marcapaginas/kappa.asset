@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80d94822bc7845fe8117bdce177b0c4e, type: 3}
+  m_Name: kappa
+  m_EditorClassIdentifier: 
+  id: kappa
+  displayName: Kappa
+  rarity: 1
+  advantage: Todo lo que da yenes da el doble.
+  disadvantage: Si fallas, la vida baja a la mitad y se destruye.
+  givesMoney: 1
+  needsUnlock: 0
+  priceOverride: 3
+  icon: {fileID: 21300000, guid: ef3457db01e34f8aaf68450879cc0c4a, type: 3}
+  borde: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}
+  interiorAnverso: {fileID: 0}
+  interiorReverso: {fileID: 0}
+  borla: {fileID: 2100000, guid: 6e35333fae951f648b637d5bbbcb888e, type: 2}

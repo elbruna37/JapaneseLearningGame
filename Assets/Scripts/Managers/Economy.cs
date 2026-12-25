@@ -1,5 +1,8 @@
 using UnityEngine;
 
+// Cada cuánto vuelve a su precio inicial cambiar las ofertas de la tienda
+public enum RerollReset { EachAct, EachRun }
+
 // Ajustes de la moneda y de la tienda. Se editan en el inspector de GameManager.
 // La moneda son yenes: cada unidad es una moneda de 5 yenes (go-en) que se ve con CurrencyHUD.
 [System.Serializable]
@@ -29,6 +32,26 @@ public class EconomySettings
     [Tooltip("Peso de cada rareza al sortear las ofertas: común, poco común, raro y legendario")]
     public float[] rarityWeights = { 60f, 28f, 10f, 2f };
 
+    [Tooltip("Con Maneki-neko: probabilidad de que cada oferta sea de los que dan dinero (Gives Money en el marcapáginas)")]
+    [Range(0f, 1f)] public float manekiMoneyChance = 0.5f;
+
+    [Header("Cambiar las ofertas (reroll)")]
+    [Tooltip("Precio en yenes de la primera vez")]
+    public int rerollBaseCost = 0;
+    [Tooltip("Lo que sube el precio con cada uso")]
+    public int rerollCostIncrease = 0;
+    [Tooltip("Cuándo vuelve al precio inicial: en cada acto o solo al empezar otra partida")]
+    public RerollReset rerollReset = RerollReset.EachAct;
+    [Tooltip("Para probar: en la tienda salen también los marcapáginas que todavía no se han desbloqueado")]
+    public bool debugIncludeLocked = false;
+
+    [Header("Vender")]
+    [Tooltip("Parte del precio que se recupera al vender un marcapáginas (0.5 = la mitad). Redondea hacia abajo, con 1 yen como mínimo")]
+    [Range(0f, 1f)] public float sellRatio = 0.5f;
+
+    public int RerollCost(int timesUsed) => Mathf.Max(0, rerollBaseCost + rerollCostIncrease * timesUsed);
+    public int SellPrice(int price) => price > 0 ? Mathf.Max(1, Mathf.FloorToInt(price * sellRatio)) : 0;
+
     public int Price(BookmarkRarity r) => pricesByRarity != null && (int)r < pricesByRarity.Length ? pricesByRarity[(int)r] : 1;
     public float RarityWeight(BookmarkRarity r) => rarityWeights != null && (int)r < rarityWeights.Length ? Mathf.Max(0f, rarityWeights[(int)r]) : 0f;
 }
@@ -52,7 +75,7 @@ public static class Economy
             reward += settings.perfectActBonus;
             reason += " y sin fallos";
         }
-        Earn(run, reward, reason);
+        Earn(run, BookmarkPlay.ActReward(reward), reason);
     }
 
     // Se llama al vencer a un jefe
@@ -61,9 +84,11 @@ public static class Economy
         Earn(run, settings.bossReward, "jefe vencido");
     }
 
-    public static void Earn(RunState run, int amount, string reason)
+    // 'sale': es una venta. Kappa no la dobla, para no ganar yenes comprando y vendiendo
+    public static void Earn(RunState run, int amount, string reason, bool sale = false)
     {
         if (amount <= 0) return;
+        if (!sale && run.bookmarks.Contains("kappa")) amount *= 2;   // Kappa: todo lo que da yenes da el doble, menos vender
         run.currency += amount;
         Debug.Log("+" + amount + " yen (" + reason + "). Total: " + run.currency);
         CurrencyChanged?.Invoke(run.currency, amount);
@@ -73,6 +98,14 @@ public static class Economy
     public static void NotifyReset(RunState run)
     {
         CurrencyChanged?.Invoke(run.currency, 0);
+    }
+
+    public static void LoseAll(RunState run)
+    {
+        int lost = run.currency;
+        if (lost <= 0) return;
+        run.currency = 0;
+        CurrencyChanged?.Invoke(0, -lost);
     }
 
     public static bool CanAfford(RunState run, int price) => run.currency >= price;
