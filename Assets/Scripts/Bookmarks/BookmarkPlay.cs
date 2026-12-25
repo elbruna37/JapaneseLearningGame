@@ -98,11 +98,33 @@ public static class BookmarkPlay
 
     public static void Consume(string id)
     {
-        if (BookmarkInventory.Instance == null || !BookmarkInventory.Instance.Remove(id))
-            Run.bookmarks.Remove(id);
+        bool wasCopy = false;
+        if (BookmarkInventory.Instance == null || !BookmarkInventory.Instance.Remove(id, out wasCopy))
+        {
+            int index = Run.bookmarks.LastIndexOf(id);
+            if (index < 0) return;
+            wasCopy = IsCopyAt(index);
+            Run.bookmarks.RemoveAt(index);
+        }
+        if (!wasCopy) return;
 
-        // Con dos iguales da lo mismo cuál se gasta: la copia de Tanuki es la primera. Su desventaja dura hasta acabar el nivel
-        if (State.tanukiCopies.Remove(id) && Level != null) State.onlyHeavy = true;
+        // La desventaja que Tanuki suma a la copia dura hasta acabar el nivel en el que se gasta
+        State.tanukiCopies.Remove(id);
+        if (Level != null) State.onlyHeavy = true;
+    }
+
+    // ---------- Copias de Tanuki ----------
+
+    // Se escribe en la copia, debajo de su propia desventaja
+    public const string CopyDisadvantage = "Solo kana con más peso.";
+
+    // La copia siempre se consigue después que el original: de los iguales, las copias son los últimos
+    public static bool IsCopyAt(int index)
+    {
+        List<string> owned = Run.bookmarks;
+        if (index < 0 || index >= owned.Count) return false;
+        string id = owned[index];
+        return owned.Skip(index).Count(x => x == id) <= State.tanukiCopies.Count(x => x == id);
     }
 
     // 'copy': se puede llevar otro igual (Tanuki). Los pasivos iguales no suman su efecto

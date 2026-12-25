@@ -16,7 +16,7 @@ MonoBehaviour:
   displayName: Hamaya
   rarity: 1
   advantage: El primer fallo de cada acto no quita vida.
-  disadvantage: "El segundo fallo del acto quita el doble de vida y destruye el marcap\xE1ginas."
+  disadvantage: El segundo fallo del acto quita el doble de vida y se destruye.
   givesMoney: 0
   needsUnlock: 0
   priceOverride: 3

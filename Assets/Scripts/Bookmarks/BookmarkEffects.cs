@@ -307,8 +307,8 @@ class Sobrado : BookmarkEffect
     }
 }
 
-// Otro igual que uno de los comunes o poco comunes que se llevan. Mientras se lleva la copia, y hasta acabar el nivel
-// en el que se gasta, solo salen los kana con más peso
+// Otro igual que uno de los comunes o poco comunes que se llevan. La copia tiene su propia desventaja y además la de
+// Tanuki: mientras se lleva, y hasta acabar el nivel en el que se gasta, solo salen los kana con más peso
 class Tanuki : BookmarkEffect
 {
     static List<string> Options => GameManager.Instance.run.bookmarks.Where(id => BookmarkCatalog.Get(id)?.rarity < BookmarkRarity.Rare).ToList();
@@ -321,8 +321,8 @@ class Tanuki : BookmarkEffect
     public override void Activate(IBookmarkLevel level, int curses)
     {
         string id = BookmarkEffects.Random(Options);
+        if (curses > 0) State.tanukiCopies.Add(id);   // antes de darla: así la tarjeta ya sale con las dos desventajas
         BookmarkPlay.Give(BookmarkCatalog.Get(id), copy: true);
-        if (curses > 0) State.tanukiCopies.Add(id);
         Say("Tanuki copia " + BookmarkEffects.NameOf(id));
     }
     public override void Curse() => State.onlyHeavy = true;

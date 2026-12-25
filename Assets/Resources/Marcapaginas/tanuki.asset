@@ -16,7 +16,8 @@ MonoBehaviour:
   displayName: Tanuki
   rarity: 2
   advantage: "Copia uno de tus marcap\xE1ginas comunes o poco comunes y se esfuma."
-  disadvantage: "Con la copia solo salen los kana con m\xE1s peso."
+  disadvantage: "A la desventaja de la copia se le suma que solo salen los kana con
+    m\xE1s peso."
   givesMoney: 0
   needsUnlock: 0
   priceOverride: 3

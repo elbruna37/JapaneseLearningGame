@@ -124,7 +124,7 @@ public class BookmarkInventory : MonoBehaviour
     // Hay que llamarlo después de añadirlo a RunState.bookmarks. Con 'fromRope' la borla sigue como estaba en la tienda.
     public void Add(BookmarkDefinition definition, Vector3 fromPosition, Quaternion fromRotation, float fromScale, TasselRope fromRope = null)
     {
-        Item it = Create(definition);
+        Item it = Create(definition, BookmarkPlay.IsCopyAt(GameManager.Instance.run.bookmarks.Count - 1));
         it.hidden = 0f;
         it.flying = true;
         it.flight = 0f;
@@ -161,14 +161,16 @@ public class BookmarkInventory : MonoBehaviour
         return ready;
     }
 
-    // Quita un marcapáginas de la partida (al usarlo o venderlo). Si hay dos iguales (Tanuki), el que está sacado. Los de su derecha ocupan su hueco y el último queda libre.
-    public bool Remove(string id)
+    // Quita un marcapáginas de la partida (al usarlo o venderlo). Si hay dos iguales (Tanuki), el que está sacado o, si no, la copia. Los de su derecha ocupan su hueco y el último queda libre.
+    public bool Remove(string id, out bool wasCopy)
     {
-        int index = opened != null && opened.id == id ? items.IndexOf(opened) : items.FindIndex(i => i.id == id);
+        wasCopy = false;
+        int index = opened != null && opened.id == id ? items.IndexOf(opened) : items.FindLastIndex(i => i.id == id);
         if (index < 0) return false;
 
         Item it = items[index];
         List<string> owned = GameManager.Instance.run.bookmarks;
+        wasCopy = BookmarkPlay.IsCopyAt(index);
         if (index < owned.Count && owned[index] == id) owned.RemoveAt(index);
         else owned.Remove(id);
         items.RemoveAt(index);
@@ -193,11 +195,11 @@ public class BookmarkInventory : MonoBehaviour
 
     // ---------- Contenido y huecos ----------
 
-    Item Create(BookmarkDefinition definition)
+    Item Create(BookmarkDefinition definition, bool isCopy)
     {
         BookmarkView view = Instantiate(bookmarkPrefab, transform);
         view.name = "Comodin_" + definition.id;
-        view.Show(definition);
+        view.Show(definition, isCopy ? BookmarkPlay.CopyDisadvantage : "");
 
         var it = new Item { id = definition.id, view = view, height = 2.4f };
         if (view.TryGetLocalBounds(out Bounds b))
@@ -223,10 +225,11 @@ public class BookmarkInventory : MonoBehaviour
         opened = null;
         shown = false;
 
-        foreach (string id in GameManager.Instance.run.bookmarks)
+        List<string> owned = GameManager.Instance.run.bookmarks;
+        for (int i = 0; i < owned.Count; i++)
         {
-            BookmarkDefinition b = BookmarkCatalog.Get(id);
-            if (b != null) Create(b).view.gameObject.SetActive(false);
+            BookmarkDefinition b = BookmarkCatalog.Get(owned[i]);
+            if (b != null) Create(b, BookmarkPlay.IsCopyAt(i)).view.gameObject.SetActive(false);
         }
         Layout(false, null);
     }

@@ -46,6 +46,7 @@ public class BookmarkView : MonoBehaviour
     [SerializeField, HideInInspector] List<RendererMaterials> modelMaterials = new List<RendererMaterials>();
 
     public BookmarkDefinition Bookmark => bookmark;
+    string extra = "";
 
     void OnEnable()
     {
@@ -67,9 +68,11 @@ public class BookmarkView : MonoBehaviour
 #endif
 
     // Cambia el aspecto al de 'definition'. Con null vuelven los materiales del modelo.
-    public void Show(BookmarkDefinition definition)
+    // 'extraDisadvantage' se escribe debajo de la suya (copias de Tanuki).
+    public void Show(BookmarkDefinition definition, string extraDisadvantage = "")
     {
         bookmark = definition;
+        extra = extraDisadvantage;
         Apply();
     }
 
@@ -118,7 +121,7 @@ public class BookmarkView : MonoBehaviour
 
         if (nameText != null) nameText.text = bookmark.displayName;
         if (advantageText != null) advantageText.text = string.Format(advantageFormat, bookmark.advantage);
-        if (disadvantageText != null) disadvantageText.text = string.Format(disadvantageFormat, bookmark.disadvantage);
+        if (disadvantageText != null) disadvantageText.text = string.Format(disadvantageFormat, string.IsNullOrEmpty(extra) ? bookmark.disadvantage : bookmark.disadvantage + "\n+ " + extra);
         if (icon != null)
         {
             icon.sprite = bookmark.icon;
