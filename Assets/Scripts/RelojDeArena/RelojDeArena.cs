@@ -3,8 +3,8 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Reloj de arena que hace de temporizador. En reposo está de pie en el escritorio; al usarlo se
-// acerca a la cámara, se da la vuelta y la arena cae grano a grano durante los segundos pedidos.
+// Reloj de arena que hace de temporizador. Está de pie en el escritorio, detrás del libro; al usarlo
+// se da la vuelta en su sitio y la arena cae grano a grano durante los segundos pedidos.
 //
 // Uso: Flip(), esperar a que IsFlipping sea false, StartSand(segundos) y Finish() al terminar.
 // Los granos no son GameObjects: los calcula ArenaSim en otro hilo y se dibujan por lotes.
@@ -15,13 +15,6 @@ public class RelojDeArena : MonoBehaviour
 
     [Header("Movimiento")]
     [SerializeField] private float flipTime = 0.9f;
-    [SerializeField] private float returnTime = 0.6f;
-    [Tooltip("Dónde se coloca en pantalla mientras cuenta (0-1): x hacia la derecha, y hacia arriba")]
-    [SerializeField] private Vector2 screenPosition = new Vector2(0.895f, 0.5f);
-    [Tooltip("Distancia a la cámara mientras cuenta: cuanto menos, más grande se ve")]
-    [SerializeField] private float cameraDistance = 1.4f;
-    [Tooltip("Grados que se inclina respecto a la cámara, para que se vea la tapa")]
-    [SerializeField] private float tilt = 12f;
 
     [Header("Arena")]
     [SerializeField] private Material sandMaterial;
@@ -36,6 +29,8 @@ public class RelojDeArena : MonoBehaviour
 
     const int BatchSize = 1023;      // máximo de Graphics.DrawMeshInstanced
     const int Orientations = 16;     // giros distintos del dibujo de un grano, para que no se note que se repite
+    const float HalfHeight = 0.15f;  // medidas del modelo a escala 1, para que al girar no atraviese la mesa
+    const float BaseRadius = 0.068f;
     const float SleepSpeed = 0.0005f;
     const float SleepDelay = 0.5f;
 
@@ -54,17 +49,16 @@ public class RelojDeArena : MonoBehaviour
     private Matrix4x4[][] matrices;
     private MaterialPropertyBlock[] blocks;
 
-    private Vector3 restPosition;
-    private Quaternion restRotation;
+    private Vector3 bodyPosition;
     private Quaternion bodyRotation;
     private float angle;             // giro acumulado del cuerpo: 0 o 180
-    private bool raised;
+    private bool inUse;              // entre Flip y Finish
+    private bool drainAfterFlip;
 
     void Awake()
     {
         if (body == null) body = transform.GetChild(0);
-        restPosition = transform.position;
-        restRotation = transform.rotation;
+        bodyPosition = body.localPosition;
         bodyRotation = body.localRotation;
 
         // El cristal no debe dar sombra a la arena de dentro
@@ -92,27 +86,18 @@ public class RelojDeArena : MonoBehaviour
     // TEMPORIZADOR
     // =========================
 
-    // Se acerca a la cámara y se da la vuelta. La arena queda arriba, sin caer todavía
+    // Se da la vuelta en su sitio. La arena queda arriba, sin caer todavía
     public void Flip()
     {
         WaitForSim();
         sim.StopFlow();
-        raised = true;
+        inUse = true;
+        drainAfterFlip = false;
         IsFlipping = true;
-        KillTweens();
+        DOTween.Kill(body);
 
         // Si se cortó un giro a medias, este sigue hasta la siguiente posición vertical
         float target = (Mathf.Round(angle / 180f) + 1f) * 180f;
-
-        Camera cam = Camera.main;
-        if (cam != null)
-        {
-            Vector3 point = cam.ViewportToWorldPoint(new Vector3(screenPosition.x, screenPosition.y, cameraDistance));
-            // De frente a la cámara aunque esté a un lado de la pantalla
-            Quaternion facing = Quaternion.LookRotation(point - cam.transform.position, cam.transform.up);
-            MoveTo(point, facing * Quaternion.Euler(-tilt, 0f, 0f), flipTime);
-        }
-
         DOTween.To(() => angle, SetAngle, target, flipTime)
             .SetEase(Ease.InOutCubic)
             .SetTarget(body)
@@ -121,6 +106,7 @@ public class RelojDeArena : MonoBehaviour
             {
                 SetAngle(target % 360f);
                 IsFlipping = false;
+                if (drainAfterFlip) StartSand(drainTime);
             });
     }
 
@@ -134,43 +120,25 @@ public class RelojDeArena : MonoBehaviour
         stillTime = 0f;
     }
 
-    // Vuelve al escritorio. Si queda arena arriba, termina de caer deprisa para la próxima vez
+    // Ya no hace falta el temporizador: la arena que quede arriba cae deprisa, lista para la próxima vez
     public void Finish()
     {
-        if (!raised) return;
-        raised = false;
-        IsFlipping = false;
-        KillTweens();
+        if (!inUse) return;
+        inUse = false;
 
-        // Si se respondió en pleno giro, acaba en la posición vertical más cercana mientras baja
-        float upright = Mathf.Round(angle / 180f) * 180f;
-        DOTween.To(() => angle, SetAngle, upright, returnTime)
-            .SetTarget(body)
-            .SetLink(gameObject)
-            .OnComplete(() =>
-            {
-                SetAngle(upright % 360f);
-                StartSand(drainTime);
-            });
-        MoveTo(restPosition, restRotation, returnTime);
-    }
-
-    void MoveTo(Vector3 position, Quaternion rotation, float time)
-    {
-        transform.DOMove(position, time).SetEase(Ease.InOutCubic).SetLink(gameObject);
-        transform.DORotateQuaternion(rotation, time).SetEase(Ease.InOutCubic).SetLink(gameObject);
-    }
-
-    void KillTweens()
-    {
-        transform.DOKill();
-        DOTween.Kill(body);
+        if (IsFlipping) drainAfterFlip = true;   // respondida en pleno giro: primero termina la vuelta
+        else StartSand(drainTime);
     }
 
     void SetAngle(float value)
     {
         angle = value;
         body.localRotation = Quaternion.AngleAxis(angle, Vector3.forward) * bodyRotation;
+
+        // Se levanta lo justo para que el canto de la tapa roce la mesa sin atravesarla
+        float rad = angle * Mathf.Deg2Rad;
+        float height = HalfHeight * Mathf.Abs(Mathf.Cos(rad)) + BaseRadius * Mathf.Abs(Mathf.Sin(rad));
+        body.localPosition = bodyPosition + Vector3.up * Mathf.Max(0f, height - HalfHeight);
     }
 
     // =========================
