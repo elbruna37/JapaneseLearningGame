@@ -62,6 +62,7 @@ public class LevelGenerator : MonoBehaviour
     [Header("Temporizador")]
     [SerializeField] private float timerSeconds = 5f;   // tiempo para responder, desde que el kana termina de dibujarse
     [SerializeField] private TextMeshProUGUI timerText; // opcional: TextMeshPro donde se ve la cuenta atrás
+    [SerializeField] private RelojDeArena hourglass;    // opcional: reloj de arena; si se deja vacío, se busca en la escena
     private Coroutine timerRoutine;
 
     //Answer method variables
@@ -124,6 +125,7 @@ public class LevelGenerator : MonoBehaviour
     {
         XMLloader();
         CreateEraser();
+        if (hourglass == null) hourglass = FindObjectOfType<RelojDeArena>();
         HideTimer();
         CacheRows();
         ClearAllRows();
@@ -394,6 +396,15 @@ public class LevelGenerator : MonoBehaviour
 
     IEnumerator TimerCountdown()
     {
+        // El reloj de arena se da la vuelta y, en cuanto queda de pie, empieza a contar.
+        // Mientras gira ya se puede responder: ese tiempo no se descuenta.
+        if (hourglass != null)
+        {
+            hourglass.Flip();
+            while (hourglass.IsFlipping) yield return null;
+            hourglass.StartSand(timerSeconds);
+        }
+
         float remaining = timerSeconds;
         if (timerText != null) timerText.gameObject.SetActive(true);
 
@@ -423,6 +434,7 @@ public class LevelGenerator : MonoBehaviour
     void HideTimer()
     {
         if (timerText != null) timerText.gameObject.SetActive(false);
+        if (hourglass != null) hourglass.Finish();
     }
 
     // Se acaba el tiempo: cuenta como fallo y se marca cuál era la correcta
