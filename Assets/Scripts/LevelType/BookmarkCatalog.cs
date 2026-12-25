@@ -57,7 +57,8 @@ public static class BookmarkCatalog
         {
             // Maneki-neko: a veces solo se sortea entre los que dan dinero
             List<BookmarkDefinition> all = pool;
-            if (owned.Contains("maneki_neko") && Random.value < settings.manekiMoneyChance)
+            int manekis = owned.Count(id => id == "maneki_neko");
+            if (Random.value < 1f - Mathf.Pow(1f - settings.manekiMoneyChance, manekis))
             {
                 List<BookmarkDefinition> money = all.Where(b => b.givesMoney).ToList();
                 if (money.Count > 0) pool = money;

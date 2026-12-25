@@ -223,7 +223,7 @@ class Koban : BookmarkEffect
 {
     public override bool IsActive => false;
     public override int SellValue(BookmarkDefinition b, EconomySettings settings) => 3 + State.kobanActs;
-    public override void Sold() => State.kobanActs = 0;
+    public override void Sold() { if (!BookmarkPlay.Owns("koban")) State.kobanActs = 0; }   // con dos, los dos valen lo mismo
 }
 
 class NoMeLaJuego : BookmarkEffect

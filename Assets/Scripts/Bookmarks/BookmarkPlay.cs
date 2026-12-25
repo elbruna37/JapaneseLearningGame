@@ -22,6 +22,8 @@ public static class BookmarkPlay
     public static bool Busy => BookmarkUI.Instance != null && BookmarkUI.Instance.IsPopupOpen;
 
     public static bool Owns(string id) => Run.bookmarks.Contains(id);
+    // Cuántos iguales se llevan (con copias de Tanuki). Los pasivos que no se gastan suman su ventaja y su desventaja
+    public static int Count(string id) => Run.bookmarks.Count(x => x == id);
 
     public static void EnterLevel(IBookmarkLevel level) => Level = level;
     public static void LeaveLevel(IBookmarkLevel level) { if (Level == level) Level = null; }
@@ -130,7 +132,7 @@ public static class BookmarkPlay
         return owned.Skip(index).Count(x => x == id) <= State.tanukiCopies.Count(x => x == id);
     }
 
-    // 'copy': se puede llevar otro igual (Tanuki). Los pasivos iguales no suman su efecto
+    // 'copy': se puede llevar otro igual (Tanuki)
     public static void Give(BookmarkDefinition b, bool copy = false)
     {
         if (b == null || !copy && Owns(b.id)) return;
@@ -174,7 +176,9 @@ public static class BookmarkPlay
     // Las opciones ya están a la vista: en el test, en cada pregunta; en parejas, al repartir el tablero
     public static void OptionsShown(IBookmarkLevel level)
     {
-        if (Owns("no_lo_tengo_claro") && level.WrongCount > 0) level.RemoveWrong(Mathf.Max(1, level.OptionCount / 2));
+        // El segundo quita la mitad de lo que ha dejado el primero, pero siempre deja una incorrecta
+        for (int i = 0; i < Count("no_lo_tengo_claro"); i++)
+            if (level.WrongCount > (i == 0 ? 0 : 1)) level.RemoveWrong(Mathf.Max(1, level.OptionCount / 2));
     }
 
     // Gyakuten: salen más los kana que mejor te sabes
@@ -196,8 +200,11 @@ public static class BookmarkPlay
         s.hits++;
         s.streak++;
 
-        if (Owns("hachimaki") && s.streak % 5 == 0 && Heal(1) > 0)
-            Say("Hachimaki: 5 seguidas, +1 de vida");
+        if (Owns("hachimaki") && s.streak % 5 == 0)
+        {
+            int healed = Heal(Count("hachimaki"));
+            if (healed > 0) Say("Hachimaki: 5 seguidas, +" + healed + " de vida");
+        }
 
         if (Owns("raijin")) Heal(1);
 
@@ -252,13 +259,13 @@ public static class BookmarkPlay
         bool forgiven = HamayaForgives;
         bool hamayaBreaks = hamaya && Run.mistakesThisAct == 1;
         if (hamayaBreaks) multiplier *= 2;
-        if (Owns("no_lo_tengo_claro")) multiplier *= 2;
+        multiplier <<= Count("no_lo_tengo_claro");
 
-        int loss = (damage + s.extraDamageAct + (Owns("hachimaki") ? 1 : 0)) * multiplier;
+        int loss = (damage + s.extraDamageAct + Count("hachimaki")) * multiplier;
         float half = s.halfLife;
         if (Owns("favor_del_profe") && !forgiven)
         {
-            half += loss * 0.5f;
+            half += loss * Mathf.Pow(0.5f, Count("favor_del_profe"));
             loss = Mathf.FloorToInt(half);
             half -= loss;
         }
@@ -313,7 +320,7 @@ public static class BookmarkPlay
             Consume("gyakuten");
             Say("Gyakuten: ese te lo sabías. Pierdes la mitad de la vida y se rompe");
         }
-        if (Owns("favor_del_profe") && Level != null) Level.AddWeight(kana, KanaStats.FailIncrease);
+        if (Owns("favor_del_profe") && Level != null) Level.AddWeight(kana, KanaStats.FailIncrease * Count("favor_del_profe"));
 
         SetLifeAfterLoss(before - loss);
         return true;
@@ -368,7 +375,7 @@ public static class BookmarkPlay
     }
 
     // Precio en la tienda. Maneki-neko lo dobla (no cambia lo que dan al vender)
-    public static int ShopPrice(BookmarkDefinition b) => b.GetPrice(GameManager.Instance.economy) * (Owns("maneki_neko") ? 2 : 1);
+    public static int ShopPrice(BookmarkDefinition b) => b.GetPrice(GameManager.Instance.economy) * (1 << Count("maneki_neko"));
 
     // Antes de pagar los yenes del acto
     public static void ActCompleted()
@@ -397,7 +404,8 @@ public static class BookmarkPlay
         amount <<= s.doubleYen;
         s.doubleYen = 0;
         // Favor del Profe: con algún fallo, la mitad (1 yen se queda en nada)
-        if (s.halfYen || Owns("favor_del_profe") && Run.mistakesThisAct > 0) amount /= 2;
+        if (s.halfYen) amount /= 2;
+        if (Run.mistakesThisAct > 0) amount >>= Count("favor_del_profe");
         return amount;
     }
 
