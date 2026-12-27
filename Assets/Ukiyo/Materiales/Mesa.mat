@@ -38,7 +38,7 @@ Material:
     m_Colors:
     - _BokashiColor: {r: 0.1647, g: 0.3922, b: 0.5882, a: 0}
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _Escala: {r: 0.142167, g: 0.348068, b: 0.768553, a: 2.23147}
+    - _Escala: {r: 0.142167, g: 0.348068, b: 0.768553, a: 2.2593154}
     - _Sombra: {r: 0.702, g: 0.702, b: 0.7412, a: 1}
     - _Veta: {r: 1, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
