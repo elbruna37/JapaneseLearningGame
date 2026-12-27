@@ -10,7 +10,7 @@ public enum TipoDePagina
 
 public static class TiposDePagina
 {
-    // Página izquierda de cada tipo de nivel. En los tests es donde se dibuja el kana
+    // Página izquierda de cada tipo de nivel: las respuestas de los tests, o la mitad de las parejas
     public static TipoDePagina PaginaIzquierda(this LevelType nivel)
     {
         switch (nivel)
@@ -18,7 +18,6 @@ public static class TiposDePagina
             case LevelType.HiraganaTest:
             case LevelType.KatakanaTest:
             case LevelType.Writing:
-                return TipoDePagina.Dibujo;
             case LevelType.Pairs:
                 return TipoDePagina.Genkouyoshi;
             default:
@@ -26,7 +25,7 @@ public static class TiposDePagina
         }
     }
 
-    // Página derecha: las respuestas, o la otra mitad de las parejas
+    // Página derecha de cada tipo de nivel. En los tests es donde se dibuja el kana
     public static TipoDePagina PaginaDerecha(this LevelType nivel)
     {
         switch (nivel)
@@ -34,6 +33,7 @@ public static class TiposDePagina
             case LevelType.HiraganaTest:
             case LevelType.KatakanaTest:
             case LevelType.Writing:
+                return TipoDePagina.Dibujo;
             case LevelType.Pairs:
                 return TipoDePagina.Genkouyoshi;
             default:
