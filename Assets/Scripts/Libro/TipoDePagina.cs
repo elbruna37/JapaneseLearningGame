@@ -1,0 +1,43 @@
+// Lo que lleva impreso una página. El número es el hueco del material Hoja (Assets/Ukiyo/Materiales/Hoja.mat)
+// con su textura y su tinte: "Pagina 0", "Pagina 1"...
+// Para añadir un tipo: poner su textura en un hueco libre del material y darle nombre aquí.
+public enum TipoDePagina
+{
+    Blanca = 0,       // provisional: menú, selector de nivel, tienda, repaso y jefe
+    Genkouyoshi = 1,  // cuadrícula: respuestas de los tests de kana y parejas
+    Dibujo = 2,       // donde se dibuja el kana en los tests. Todavía sin textura: se ve igual que la blanca
+}
+
+public static class TiposDePagina
+{
+    // Página izquierda de cada tipo de nivel: las respuestas de los tests, o la mitad de las parejas
+    public static TipoDePagina PaginaIzquierda(this LevelType nivel)
+    {
+        switch (nivel)
+        {
+            case LevelType.HiraganaTest:
+            case LevelType.KatakanaTest:
+            case LevelType.Writing:
+            case LevelType.Pairs:
+                return TipoDePagina.Genkouyoshi;
+            default:
+                return TipoDePagina.Blanca;
+        }
+    }
+
+    // Página derecha de cada tipo de nivel. En los tests es donde se dibuja el kana
+    public static TipoDePagina PaginaDerecha(this LevelType nivel)
+    {
+        switch (nivel)
+        {
+            case LevelType.HiraganaTest:
+            case LevelType.KatakanaTest:
+            case LevelType.Writing:
+                return TipoDePagina.Dibujo;
+            case LevelType.Pairs:
+                return TipoDePagina.Genkouyoshi;
+            default:
+                return TipoDePagina.Blanca;
+        }
+    }
+}

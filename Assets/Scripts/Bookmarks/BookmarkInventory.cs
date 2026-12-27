@@ -120,6 +120,9 @@ public class BookmarkInventory : MonoBehaviour
 
     // ---------- API ----------
 
+    // true mientras algún marcapáginas comprado va volando a su sitio
+    public bool IsAnyFlying => items.Exists(it => it.flying);
+
     // Coloca un marcapáginas recién comprado en el siguiente hueco, volando desde una posición del mundo.
     // Hay que llamarlo después de añadirlo a RunState.bookmarks. Con 'fromRope' la borla sigue como estaba en la tienda.
     public void Add(BookmarkDefinition definition, Vector3 fromPosition, Quaternion fromRotation, float fromScale, TasselRope fromRope = null)
@@ -297,11 +300,12 @@ public class BookmarkInventory : MonoBehaviour
 
     static bool IsOnButtons() => BookmarkUI.Instance != null && BookmarkUI.Instance.IsPointerOnButtons(Input.mousePosition);
 
-    // Solo se ven con la partida en curso y las hojas ya pasadas a la izquierda
+    // Solo se ven con la partida en curso y las hojas ya pasadas a la izquierda.
+    // Al volver una hoja atrás se quedan: van por debajo de la que se levanta
     void UpdateShown()
     {
         AnimatorController book = AnimatorController.Instance;
-        bool show = !GameManager.Instance.isGameOver && (book == null || !book.IsTurningOtherPages);
+        bool show = !GameManager.Instance.isGameOver && (book == null || !book.IsTurningOtherPages || book.IsTurningBack);
         if (show == shown) return;
         shown = show;
 
