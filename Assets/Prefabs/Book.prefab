@@ -54,7 +54,7 @@ MonoBehaviour:
   esquina: 0.05
   cubreIzquierda: 0.62
   hojasSeguidas: 8
-  duracionSeguidas: 0.8
+  duracionSeguidas: 1.2
   intervaloSeguidas: 0.08
   duracionAbrir: 1.2
 --- !u!1001 &4016381876539972085

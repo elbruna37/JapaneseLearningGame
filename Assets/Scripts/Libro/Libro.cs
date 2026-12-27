@@ -30,7 +30,7 @@ public class Libro : MonoBehaviour
 
     [Header("Pasar varias")]
     [SerializeField] private int hojasSeguidas = 8;
-    [SerializeField] private float duracionSeguidas = 0.8f;
+    [SerializeField] private float duracionSeguidas = 1.2f;
     [Tooltip("Segundos entre que empieza a girar una hoja y la siguiente. Si es muy corto y no quedan hojas en la reserva, espera a que vuelva una")]
     [SerializeField, Range(0.02f, 0.5f)] private float intervaloSeguidas = 0.08f;
 
