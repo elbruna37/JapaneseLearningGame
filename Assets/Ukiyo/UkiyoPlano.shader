@@ -99,9 +99,9 @@ Shader "Ukiyo/Plano"
             {
                 float2 uv = 0.5 - p.xz / _RelieveTam;
                 float2 lines = tex2D(_Relieve, uv).rg;
-                // De lejos la línea ocupa menos de un píxel: se refuerza para que no se pierda
+                // De lejos la línea ocupa menos de un píxel: se refuerza para que no se pierda, sin llegar a empastar el rayado
                 float pixel = max(length(ddx(uv)), length(ddy(uv)));
-                return saturate((p.y > 0 ? lines.r : lines.g) * clamp(pixel / _RelieveLinea, 1, 2.5));
+                return saturate((p.y > 0 ? lines.r : lines.g) * clamp(pixel / _RelieveLinea, 1, 1.6));
             }
 
             fixed4 frag(v2f i, fixed facing : VFACE) : SV_Target

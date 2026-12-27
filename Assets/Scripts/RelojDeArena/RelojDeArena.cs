@@ -43,6 +43,7 @@ public class RelojDeArena : MonoBehaviour
     const float StreamSpeed = 110f;
     const float SpringStep = 1f / 120f;
     const int SampleCount = 2048;
+    const float TipRounding = 6.4e-5f; // punta redonda del montón (8 mm al cuadrado), igual que en Arena.shader
 
     // Radio de la arena cada 5 mm de altura desde el cuello: el interior del cristal, un poco más estrecho
     static readonly float[] Profile =
@@ -291,7 +292,7 @@ public class RelojDeArena : MonoBehaviour
             {
                 Vector3 p = samples[i];
                 p.y *= side;
-                h[i] = Vector3.Dot(p, up) + cone * Mathf.Sqrt(p.x * p.x + p.z * p.z + 9e-6f);
+                h[i] = Vector3.Dot(p, up) + cone * Mathf.Sqrt(p.x * p.x + p.z * p.z + TipRounding);
             }
             System.Array.Sort(h);
         }

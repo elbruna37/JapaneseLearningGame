@@ -24,13 +24,17 @@ Shader "Custom/Arena" {
     float4 _Chorro;            // x: principio, y: final (distancia al cuello), z: ampolla en la que cae, w: radio
     float2 _Fase;              // x: surcos, y: chorro
 
+    static bool conChorro = true;
+
     float Radio(float y) {
         float k = clamp(abs(y) / PASO, 0, PERFIL - 1.001);
         int i = (int)k;
         return lerp(_Perfil[i], _Perfil[i + 1], k - i);
     }
 
-    float Distancia(float3 p) { return sqrt(dot(p.xz, p.xz) + 9e-6); }   // al eje, con la punta redondeada
+    // Al eje, con la punta redondeada: más afilada, la línea de tinta la toma por una arista y la mancha.
+    // El mismo redondeo que en RelojDeArena.LevelFor
+    float Distancia(float3 p) { return sqrt(dot(p.xz, p.xz) + 6.4e-5); }
 
     // Lo que le falta a p para tocar la superficie de su ampolla (negativo: dentro de la arena)
     float Altura(float3 p, float nivel, float cono) { return dot(p, _Arriba.xyz) + cono * Distancia(p) - nivel; }
@@ -46,7 +50,7 @@ Shader "Custom/Arena" {
         float y = p.y * _Chorro.z;
         float onda = 0.92 + 0.08 * sin(y * 130 - _Fase.y * 0.5);
         float chorro = max((r - _Chorro.w * onda) * 0.6, max(_Chorro.x - y, y - _Chorro.y));
-        return min(d, chorro);
+        return conChorro ? min(d, chorro) : d;
     }
 
     bool Buscar(float3 o, float3 dir, out float3 p) {
@@ -102,7 +106,7 @@ Shader "Custom/Arena" {
                 if (!Buscar(i.local, Rayo(i.local), p)) discard;
 
                 float r = length(p.xz);
-                float onda = cos((Distancia(p) * _Anillos - _Fase.x) * 6.2831853);
+                float onda = cos((r * _Anillos - _Fase.x) * 6.2831853);
                 float ancho = max(fwidth(onda), 0.02);
 
                 bool positiva = p.y > 0;
@@ -133,7 +137,16 @@ Shader "Custom/Arena" {
             #pragma target 3.0
             #pragma multi_compile_shadowcaster
 
+            // Ancho del chorro en la pantalla, en píxeles
+            float AnchoChorro(float3 local) {
+                float lejos = distance(mul(unity_ObjectToWorld, float4(local, 1)).xyz, _WorldSpaceCameraPos);
+                float escala = length(unity_ObjectToWorld._m01_m11_m21);
+                return _Chorro.w * escala * abs(UNITY_MATRIX_P._m11) * _ScreenParams.y / lejos;
+            }
+
             float4 frag(v2f i, out float depth : SV_Depth) : SV_Target {
+                // De lejos la línea de tinta taparía el chorro entero: se deja sin contorno
+                if (UNITY_MATRIX_P._m33 < 0.5 && AnchoChorro(i.local) < 10) conChorro = false;
                 float3 p;
                 if (!Buscar(i.local, Rayo(i.local), p)) discard;
                 float4 clipPos = UnityObjectToClipPos(p);
