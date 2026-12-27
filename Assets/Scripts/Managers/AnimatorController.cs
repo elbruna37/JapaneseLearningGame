@@ -12,6 +12,9 @@ public class AnimatorController : MonoBehaviour
     private int turnsInProgress = 0;
     public bool IsTurningPages => turnsInProgress > 0;
 
+    [Tooltip("Al volver una página atrás, lo que se espera antes de levantar la hoja, para que se borre la vida")]
+    [SerializeField] private float previousPageDelay = 0.25f;
+
     private int nextRoundTurns = 0;
     private bool leftPageCovered = false;
 
@@ -40,6 +43,7 @@ public class AnimatorController : MonoBehaviour
     //      AnimatorController.Instance.PasarPagina();
     //      AnimatorController.Instance.PasarVariasPaginas();
     //      AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Genkouyoshi);
+    //      AnimatorController.Instance.PreviousPage(TipoDePagina.Blanca, TipoDePagina.Blanca);
     //      AnimatorController.Instance.VolverAlMenu();
     // =========================
 
@@ -83,6 +87,15 @@ public class AnimatorController : MonoBehaviour
         }));
     }
 
+    // Devuelve una hoja hacia atrás. La que se levanta es la página izquierda: lo que haya en ella tiene que borrarse
+    // en 'previousPageDelay' (la vida se esconde sola). onRightPageCovered se llama cuando la hoja tapa la derecha.
+    public void PreviousPage(TipoDePagina izquierda, TipoDePagina derecha, System.Action onComplete = null, System.Action onRightPageCovered = null)
+    {
+        izquierdaActual = izquierda;
+        derechaActual = derecha;
+        StartCoroutine(TrackTurn(DelayThen(previousPageDelay, libro.Volver(izquierda, derecha, onRightPageCovered)), onComplete));
+    }
+
     public void PasarVariasPaginas(System.Action onComplete = null, System.Action onLeftPageCovered = null)
     {
         izquierdaActual = derechaActual = TipoDePagina.Blanca;
@@ -116,6 +129,12 @@ public class AnimatorController : MonoBehaviour
             turnsInProgress--; // también si se para la corrutina a medias
         }
         onComplete?.Invoke();
+    }
+
+    IEnumerator DelayThen(float delay, IEnumerator turn)
+    {
+        yield return new WaitForSeconds(delay);
+        yield return turn;
     }
 
     IEnumerator WaitThen(IEnumerator wait, System.Action onComplete)

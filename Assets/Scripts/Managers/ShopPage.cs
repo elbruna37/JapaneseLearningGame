@@ -4,8 +4,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Tienda siempre disponible en el selector de nivel (antes de cada acto). Va en el LevelSelector.
-// Al pulsar "Tienda" se esconden los tipos de nivel, los yenes y el botón, y aparecen los dos paneles
-// de la tienda (ShopHUD), uno en cada página. El botón de volver hace lo contrario.
+// La tienda está en la página siguiente a la del selector: al pulsar "Tienda" se pasa una hoja y aparecen los dos
+// paneles (ShopHUD), uno en cada página. El botón de volver devuelve la hoja atrás.
+// Lo que hay en la página que se levanta se borra antes de girarla, y lo de la otra se quita cuando la hoja lo tapa.
 // Todo está hecho en la escena y se asigna en el inspector. La vida y el acto los pone HUDManager.
 //
 // Ofertas: cada hueco (ShopOffer) es un modelo de marcapáginas (prefab Marcapaginas) con su botón de compra.
@@ -48,6 +49,9 @@ public class ShopPage : MonoBehaviour
     [SerializeField] private TMP_Text shopYenText;
     [SerializeField] private Button backButton;
 
+    [Tooltip("Lo que tarda en borrarse la página que se va a levantar")]
+    [SerializeField] private float fadeTime = 0.2f;
+
     [Header("Ofertas")]
     [SerializeField] private ShopOffer[] offers;
     [SerializeField] private string priceFormat = "{0} yen";
@@ -86,6 +90,7 @@ public class ShopPage : MonoBehaviour
     [SerializeField] private Ease shrinkEase = Ease.OutQuad;
 
     int hovered = -1, selected = -1;
+    bool turning;           // mientras gira la hoja no se puede pulsar nada
     Sequence rerollTween;   // mientras dura, no se puede tocar ningún marcapáginas
 
     void Awake()
@@ -103,7 +108,8 @@ public class ShopPage : MonoBehaviour
     void OnEnable()
     {
         Economy.CurrencyChanged += OnCurrencyChanged;
-        CloseShop();
+        turning = false;
+        ShowSelector();   // al llegar a esta página siempre se ve el selector
         ShowCurrency(GameManager.Instance.run.currency);
     }
 
@@ -114,6 +120,41 @@ public class ShopPage : MonoBehaviour
 
     public void OpenShop()
     {
+        if (!CanTurn()) return;
+        turning = true;
+
+        // Se levanta la página derecha, la de los tipos de nivel
+        FadeOut(levelOptions).OnComplete(() =>
+            AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
+            {
+                turning = false;
+                ShowShop();
+            },
+            HideSelector));
+    }
+
+    public void CloseShop()
+    {
+        if (!CanTurn()) return;
+        turning = true;
+
+        ResetSelection();
+        RefreshOffers();
+
+        // Se levanta la página izquierda, la de las opciones
+        FadeOut(leftPanel);
+        AnimatorController.Instance.PreviousPage(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
+        {
+            turning = false;
+            ShowSelector();
+        },
+        () => rightPanel.SetActive(false));
+    }
+
+    bool CanTurn() => !turning && !AnimatorController.Instance.IsTurningPages;
+
+    void ShowShop()
+    {
         ResetSelection();
         SetOpen(true);
         RollOffersIfNewAct();
@@ -121,14 +162,43 @@ public class ShopPage : MonoBehaviour
         for (int i = 0; i < offers.Length; i++) PrepareOffer(i);   // tamaño de tienda desde el primer frame
     }
 
-    public void CloseShop()
+    void ShowSelector()
     {
         ResetSelection();
         SetOpen(false);
     }
 
+    void HideSelector()
+    {
+        levelOptions.SetActive(false);
+        yenText.gameObject.SetActive(false);
+        shopButton.gameObject.SetActive(false);
+    }
+
+    // Borra un panel poco a poco; desde el principio ya no se puede pulsar
+    Tween FadeOut(GameObject panel)
+    {
+        CanvasGroup group = GetGroup(panel);
+        group.blocksRaycasts = false;
+        group.DOKill();
+        return group.DOFade(0f, fadeTime).SetLink(panel);
+    }
+
+    static void ResetFade(GameObject panel)
+    {
+        CanvasGroup group = GetGroup(panel);
+        group.DOKill();
+        group.alpha = 1f;
+        group.blocksRaycasts = true;
+    }
+
+    static CanvasGroup GetGroup(GameObject panel) =>
+        panel.TryGetComponent(out CanvasGroup group) ? group : panel.AddComponent<CanvasGroup>();
+
     void SetOpen(bool open)
     {
+        ResetFade(levelOptions);
+        ResetFade(leftPanel);
         leftPanel.SetActive(open);
         rightPanel.SetActive(open);
 
@@ -225,7 +295,7 @@ public class ShopPage : MonoBehaviour
     {
         RunState run = GameManager.Instance.run;
         EconomySettings settings = GameManager.Instance.economy;
-        if (rerollTween != null) return;
+        if (rerollTween != null || turning) return;
         if (!Economy.TrySpend(run, settings.RerollCost(run.rerolls))) return;
 
         run.rerolls++;
@@ -282,7 +352,7 @@ public class ShopPage : MonoBehaviour
 
     void Update()
     {
-        if (!rightPanel.activeInHierarchy || rerollTween != null) return;
+        if (!rightPanel.activeInHierarchy || rerollTween != null || turning) return;
         Camera cam = Camera.main;
         if (cam == null) return;
 

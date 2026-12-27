@@ -25,7 +25,7 @@ public class Libro : MonoBehaviour
     [SerializeField, Range(0f, 1.5f)] private float curvatura = 0.75f;
     [Tooltip("Cuánto se adelanta la esquina de abajo, de donde se tira")]
     [SerializeField, Range(0f, 0.15f)] private float esquina = 0.05f;
-    [Tooltip("Momento del giro (0-1) en que la hoja ya tapa toda la página izquierda")]
+    [Tooltip("Momento del giro (0-1) en que la hoja ya tapa toda la página izquierda (o la derecha, si vuelve atrás)")]
     [SerializeField, Range(0f, 1f)] private float cubreIzquierda = 0.62f;
 
     [Header("Pasar varias")]
@@ -373,6 +373,12 @@ public class Libro : MonoBehaviour
     public IEnumerator Pasar(TipoDePagina izquierda, TipoDePagina derecha, System.Action alCubrir = null)
     {
         return Girar(izquierda, derecha, true, duracion, alCubrir);
+    }
+
+    // Devuelve una hoja a la derecha. 'alCubrir' se llama cuando ya tapa la página derecha.
+    public IEnumerator Volver(TipoDePagina izquierda, TipoDePagina derecha, System.Action alCubrir = null)
+    {
+        return Girar(izquierda, derecha, false, duracion, alCubrir);
     }
 
     // Pasa varias hojas seguidas, hacia delante (del menú al juego) o hacia atrás. Al terminar se ve 'tipo'.
