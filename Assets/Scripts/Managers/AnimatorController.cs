@@ -16,12 +16,15 @@ public class AnimatorController : MonoBehaviour
     [SerializeField] private float previousPageDelay = 0.25f;
 
     private int nextRoundTurns = 0;
+    private int previousPageTurns = 0;
     private bool leftPageCovered = false;
 
     // true desde que la hoja de NextRound tapa la página izquierda hasta que termina de girar
     public bool IsLeftPageCovered => leftPageCovered;
     // true si hay en marcha algún giro que no es de NextRound (pasar varias páginas, volver al menú)
     public bool IsTurningOtherPages => turnsInProgress > nextRoundTurns;
+    // true mientras una hoja vuelve atrás (PreviousPage)
+    public bool IsTurningBack => previousPageTurns > 0;
 
     // Tipo de las páginas que se ven (o que se verán cuando acabe el giro en marcha)
     private TipoDePagina izquierdaActual = TipoDePagina.Blanca;
@@ -93,7 +96,12 @@ public class AnimatorController : MonoBehaviour
     {
         izquierdaActual = izquierda;
         derechaActual = derecha;
-        StartCoroutine(TrackTurn(DelayThen(previousPageDelay, libro.Volver(izquierda, derecha, onRightPageCovered)), onComplete));
+        previousPageTurns++;
+        StartCoroutine(TrackTurn(DelayThen(previousPageDelay, libro.Volver(izquierda, derecha, onRightPageCovered)), () =>
+        {
+            previousPageTurns--;
+            onComplete?.Invoke();
+        }));
     }
 
     public void PasarVariasPaginas(System.Action onComplete = null, System.Action onLeftPageCovered = null)

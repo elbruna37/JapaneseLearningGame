@@ -1,3 +1,4 @@
+using System.Collections;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -140,6 +141,15 @@ public class ShopPage : MonoBehaviour
 
         ResetSelection();
         RefreshOffers();
+
+        StartCoroutine(TurnBack());
+    }
+
+    IEnumerator TurnBack()
+    {
+        // Si uno recién comprado va volando, la hoja lo cortaría: primero llega a su sitio
+        while (BookmarkInventory.Instance != null && BookmarkInventory.Instance.IsAnyFlying)
+            yield return null;
 
         // Se levanta la página izquierda, la de las opciones
         FadeOut(leftPanel);
