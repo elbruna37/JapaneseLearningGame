@@ -305,7 +305,7 @@ public class BookmarkInventory : MonoBehaviour
     void UpdateShown()
     {
         AnimatorController book = AnimatorController.Instance;
-        bool show = !GameManager.Instance.isGameOver && (book == null || !book.IsTurningOtherPages || book.IsTurningBack);
+        bool show = !GameManager.Instance.isGameOver && (book == null || !book.IsTurningManyPages);
         if (show == shown) return;
         shown = show;
 

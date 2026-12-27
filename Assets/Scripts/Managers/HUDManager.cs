@@ -1,6 +1,7 @@
 ﻿using DG.Tweening;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,9 +30,6 @@ public class HUDManager : MonoBehaviour
     // {0} es la vida y {1} la vida máxima: se lee como la nota de un examen
     [SerializeField] private string lifeFormat = "{0}/{1}";
     private int lastLifeShown = -1; // para no reescribir el texto en cada frame
-    [SerializeField] private float lifeFadeTime = 0.25f; // fundido de la vida al pasar página
-    private CanvasGroup lifeGroup;
-    private float lifeTargetAlpha = 1f;
 
     [Header("Game over")]
     // Opcionales: si los dejas vacíos se crean por código en las páginas del tutorial.
@@ -43,7 +41,7 @@ public class HUDManager : MonoBehaviour
     private bool showingGameOver = false;
 
     [Header("Progreso")]
-    // El acto va dentro de LifeHUD: se ve, se esconde y se desvanece junto con la vida.
+    // El acto va dentro de LifeHUD: se ve y se esconde junto con la vida.
     // La ronda va en la página de preguntas. Pueden quedar vacíos.
     // {0} es el número; en la ronda, {1} es el total de rondas del acto.
     [SerializeField] private TextMeshProUGUI actText;
@@ -60,9 +58,8 @@ public class HUDManager : MonoBehaviour
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
-    // El texto de la página derecha se borra antes de levantar la primera hoja: si no, asoma por encima de ella
-    [SerializeField] private float startMenuHideTime = 0.25f;
- 
+
+    private GraphicRaycaster[] pageRaycasters; // los clics de los Canvas de las páginas
     private bool startingTutorial = false; // evita empezar dos veces con un doble clic
     private Vector4 originalPadding = new Vector4(0, 0, 1.3f, 0);
 
@@ -74,8 +71,8 @@ public class HUDManager : MonoBehaviour
 
     private void Start()
     {
-        lifeGroup = LifeHUD.GetComponent<CanvasGroup>();
-        if (lifeGroup == null) lifeGroup = LifeHUD.AddComponent<CanvasGroup>();
+        pageRaycasters = new[] { canvasMenu, canvasTutorial, canvasLife, canvasLevelSelector }
+            .SelectMany(canvas => canvas.GetComponentsInChildren<GraphicRaycaster>(true)).ToArray();
 
         GameManager.Instance.GameOver += OnGameOver;
     }
@@ -115,25 +112,17 @@ public class HUDManager : MonoBehaviour
         if (run.round != lastRoundShown || run.act != lastRoundActShown)
             UpdateRoundDisplay();
 
-        // Mientras gira una hoja la vida se desvanece, y vuelve a aparecer al terminar
-        // En NextRound se esconde cuando la hoja tapa la página izquierda; en los demás giros, desde el principio
+        // Mientras gira una hoja, lo que se ve en las páginas es una foto: no se puede pulsar
         AnimatorController ac = AnimatorController.Instance;
+        bool turningPage = ac != null && ac.IsTurningPages;
+        foreach (GraphicRaycaster raycaster in pageRaycasters)
+            raycaster.enabled = !turningPage;
 
         // run.act cambia al responder la última pregunta, con la página todavía a la vista:
-        // el número se cambia cuando la hoja ya lo tapa (o cuando no hay ninguna hoja girando)
-        bool turningPage = ac != null && ac.IsTurningPages;
-        if (run.act != lastActShown && (!showLife || lifeGroup.alpha <= 0.01f || (!inQuestions && !turningPage)))
+        // el número nuevo sale ya en la página siguiente (o cuando no hay ninguna hoja girando)
+        bool oldPage = turningPage && !ac.IsPageChanged;
+        if (run.act != lastActShown && (!showLife || (!inQuestions && !oldPage)))
             UpdateActDisplay();
-
-        bool turning = ac != null && (ac.IsLeftPageCovered || ac.IsTurningOtherPages);
-        float targetAlpha = turning ? 0f : 1f;
-
-        if (targetAlpha != lifeTargetAlpha)
-        {
-            lifeTargetAlpha = targetAlpha;
-            lifeGroup.DOKill();
-            lifeGroup.DOFade(targetAlpha, lifeFadeTime).SetEase(Ease.InOutSine).SetLink(LifeHUD);
-        }
     }
 
     static void SetActiveIfAssigned(TextMeshProUGUI text, bool active)
@@ -225,12 +214,6 @@ public class HUDManager : MonoBehaviour
         if (startingTutorial) return;
         startingTutorial = true;
 
-        AnimateMasks(masksStartMenu, 0f, 0f, startMenuHideTime, true);
-        DOVirtual.DelayedCall(startMenuHideTime, TurnToLevelSelector).SetLink(gameObject);
-    }
-
-    void TurnToLevelSelector()
-    {
         inQuestions = false;
         GameManager.Instance.isGameOver = false;
         GameManager.Instance.isInMenu = false;
@@ -238,40 +221,35 @@ public class HUDManager : MonoBehaviour
 
         AnimatorController.Instance.PasarVariasPaginas(() =>
         {
-            Debug.Log("Animación terminada");
-            startingTutorial = false;
+            HideMasks(masksMainMenu);
+            HideMasks(masksStartMenu);
+            canvasMenu.SetActive(false);
             canvasLife.SetActive(true);
             canvasLevelSelector.SetActive(true);
         },
-        () =>
-        {
-            // El menú de la página izquierda no se borra: lo tapa la primera hoja, y ahí se quita
-            HideMasks(masksMainMenu);
-            canvasMenu.SetActive(false);
-        });
+        () => startingTutorial = false);
     }
     // Abre la página de nivel (Tutorial) con el modo del tipo de nivel elegido.
     // El test de kana usa LevelManager.currentScript para saber si es hiragana o katakana.
     public void ShowLevel(LevelType type)
     {
-        // Ocultar el selector antes de girar, para que la hoja no pase por encima de los botones
-        canvasLevelSelector.SetActive(false);
-
         bool kanaTest = type == LevelType.HiraganaTest || type == LevelType.KatakanaTest || type == LevelType.Writing;
-        showRound = kanaTest;
-        if (kanaTestMode != null) kanaTestMode.SetActive(kanaTest);
-        SetMode(pairsMode, type == LevelType.Pairs, "Pairs Mode");
-        SetMode(reviewMode, type == LevelType.Review, "Review Mode");
-        SetMode(bossMode, type == LevelType.Boss, "Boss Mode");
 
         AnimatorController.Instance.NextRound(type.PaginaIzquierda(), type.PaginaDerecha(), () =>
         {
+            canvasLevelSelector.SetActive(false);
+
+            showRound = kanaTest;
+            if (kanaTestMode != null) kanaTestMode.SetActive(kanaTest);
+            SetMode(pairsMode, type == LevelType.Pairs, "Pairs Mode");
+            SetMode(reviewMode, type == LevelType.Review, "Review Mode");
+            SetMode(bossMode, type == LevelType.Boss, "Boss Mode");
+
             canvasTutorial.SetActive(true);
             inQuestions = true;
-
-            // Empezar cuando la página ya está pasada
-            GameManager.Instance.StartQuestions();
-        });
+        },
+        // Empezar cuando la página ya está pasada
+        () => GameManager.Instance.StartQuestions());
     }
 
     static void SetMode(GameObject mode, bool active, string fieldName)
@@ -281,23 +259,15 @@ public class HUDManager : MonoBehaviour
     }
 
     // Al acabar un acto sin perder toda la vida: pasar página hacia delante y volver al selector de nivel
-    // La página de preguntas desaparece cuando la hoja tapa la página izquierda ("Cubre Izquierda" en
-    // el componente Libro), igual que las filas al pasar página a mitad de acto. 'onPageCovered' se llama en ese momento.
-    public void ShowLevelSelectorAfterAct(System.Action onPageCovered)
+    // 'clearPage' vacía la página de preguntas. Se llama antes de quitarla, cuando la hoja ya la lleva impresa.
+    public void ShowLevelSelectorAfterAct(System.Action clearPage)
     {
-        // La ronda está en la página derecha, que es la que gira:
-        // se esconde antes de empezar, si no se ve por encima de la hoja
-        inQuestions = false;
-
         AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
         {
-            if (GameManager.Instance.isGameOver) return;
-            canvasLevelSelector.SetActive(true);
-        },
-        () =>
-        {
-            onPageCovered?.Invoke();
+            clearPage?.Invoke();
+            inQuestions = false;
             canvasTutorial.SetActive(false);
+            canvasLevelSelector.SetActive(!GameManager.Instance.isGameOver);
         });
     }
 
@@ -327,19 +297,17 @@ public class HUDManager : MonoBehaviour
         while (!Input.GetMouseButtonDown(0) && !(Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
             yield return null;
 
-        // 3) Quitar el game over y la página de preguntas
-        gameOverLeftText.gameObject.SetActive(false);
-        gameOverRightText.gameObject.SetActive(false);
-        canvasTutorial.SetActive(false);
-        canvasLife.SetActive(false);
-
-        // 4) Pasar las páginas hacia atrás y, al terminar, volver a mostrar el menú.
+        // 3) Pasar las páginas hacia atrás hasta el menú, que llega sin escribir.
         //    VolverAlMenu pone menuIsReady = true, y Update anima las máscaras del menú principal.
         AnimatorController.Instance.VolverAlMenu(() =>
         {
+            gameOverLeftText.gameObject.SetActive(false);
+            gameOverRightText.gameObject.SetActive(false);
+            canvasTutorial.SetActive(false);
+            canvasLife.SetActive(false);
             canvasMenu.SetActive(true);
-            showingGameOver = false;
-        });
+        },
+        () => showingGameOver = false);
     }
 
     void EnsureGameOverTexts()

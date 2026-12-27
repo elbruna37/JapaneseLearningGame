@@ -45,6 +45,21 @@ public class Libro : MonoBehaviour
     static readonly int DetrasId = Shader.PropertyToID("_Detras");
     static readonly int MarcaId = Shader.PropertyToID("_Marca");
     static readonly int SombraId = Shader.PropertyToID("_RecibeSombra");
+    static readonly int FotoDelanteId = Shader.PropertyToID("_FotoDelante");
+    static readonly int FotoDetrasId = Shader.PropertyToID("_FotoDetras");
+
+    // Lo que lleva una cara: el papel y, mientras se pasa página, la foto de lo que hay escrito en ella
+    struct Pagina
+    {
+        public TipoDePagina tipo;
+        public FotoDePagina foto;
+
+        public Pagina(TipoDePagina tipo, FotoDePagina foto = null)
+        {
+            this.tipo = tipo;
+            this.foto = foto;
+        }
+    }
 
     class Hoja
     {
@@ -60,7 +75,7 @@ public class Libro : MonoBehaviour
         public Transform transform;
         public MeshRenderer renderer;
         public Mesh mesh;
-        public TipoDePagina tipo;
+        public Pagina pagina;
     }
 
     private Transform lomo, portada;
@@ -80,6 +95,11 @@ public class Libro : MonoBehaviour
     private readonly Vector2[] curva = new Vector2[LibroForma.Tramos + 1];
     private readonly Vector3[] verticesHoja = new Vector3[(LibroForma.Tramos + 1) * (Filas + 1)];
     private readonly List<Vector3> verticesTaco = new List<Vector3>();
+    private readonly List<Vector4> uvFoto = new List<Vector4>();
+
+    private CamaraDeFotos fotos;
+    private Texture2D sinFoto;
+    private bool pasando;       // hay un paso de página en marcha: el siguiente espera
 
     // =========================
     // MONTAJE
@@ -100,6 +120,10 @@ public class Libro : MonoBehaviour
         escalaLomo = lomo.localScale;
 
         bloque = new MaterialPropertyBlock();
+        fotos = new CamaraDeFotos();
+        sinFoto = new Texture2D(1, 1) { hideFlags = HideFlags.DontSave };
+        sinFoto.SetPixel(0, 0, Color.clear);
+        sinFoto.Apply();
         papel = Crear("Papel", cubierta).transform;
         izquierdo = CrearTaco("TacoIzquierdo");
         derecho = CrearTaco("TacoDerecho");
@@ -111,14 +135,18 @@ public class Libro : MonoBehaviour
         }
 
         Colocar();
-        PonerTipo(izquierdo, TipoDePagina.Blanca);
-        PonerTipo(derecho, TipoDePagina.Blanca);
+        Poner(izquierdo, new Pagina(TipoDePagina.Blanca));
+        Poner(derecho, new Pagina(TipoDePagina.Blanca));
     }
 
     void OnDisable()
     {
         StopAllCoroutines();
         if (papel == null) return;
+
+        fotos.Destruir();
+        Destruir(sinFoto);
+        pasando = false;
 
         portada.localRotation = portadaCerrada;
         portada.localPosition = new Vector3(LibroForma.LomoX, LibroForma.LomoCerrado, 0f);
@@ -309,26 +337,56 @@ public class Libro : MonoBehaviour
         else t.AddRange(new[] { a, b, c, c, b, d });
     }
 
-    // Tipo de página de la cara de arriba de un taco. Los dos usan la cara "de delante" del material
-    void PonerTipo(Taco taco, TipoDePagina tipo)
+    // Página de la cara de arriba de un taco. Los dos usan la cara "de delante" del material
+    void Poner(Taco taco, Pagina pagina)
     {
-        taco.tipo = tipo;
+        taco.pagina = pagina;
         bloque.Clear();
-        bloque.SetFloat(DelanteId, (float)tipo);
+        bloque.SetFloat(DelanteId, (float)pagina.tipo);
         bloque.SetFloat(SombraId, 1f);
         // El lomo queda a la izquierda de la página derecha y a la derecha de la izquierda
         bloque.SetFloat("_LomoDerecha", taco == izquierdo ? 1f : 0f);
+        PonerFotos(pagina.foto, null);
         taco.renderer.SetPropertyBlock(bloque, 0);
+
+        if (pagina.foto == null) return;
+        uvFoto.Clear();
+        for (int lado = -1; lado <= 1; lado += 2)
+            for (int i = 0; i <= LibroForma.Tramos; i++)
+                uvFoto.Add(pagina.foto.Uv(i, lado * LibroForma.MedioAlto));
+        while (uvFoto.Count < taco.mesh.vertexCount) uvFoto.Add(Vector4.zero); // los cantos no llevan foto
+        taco.mesh.SetUVs(1, uvFoto);
     }
 
-    void PonerTipo(Hoja hoja, TipoDePagina delante, TipoDePagina detras)
+    void Poner(Hoja hoja, Pagina delante, Pagina detras)
     {
         bloque.Clear();
-        bloque.SetFloat(DelanteId, (float)delante);
-        bloque.SetFloat(DetrasId, (float)detras);
+        bloque.SetFloat(DelanteId, (float)delante.tipo);
+        bloque.SetFloat(DetrasId, (float)detras.tipo);
         bloque.SetFloat(SombraId, 0f);
         bloque.SetFloat(MarcaId, hoja.marca);
+        PonerFotos(delante.foto, detras.foto);
         hoja.renderer.SetPropertyBlock(bloque);
+
+        if (delante.foto == null && detras.foto == null) return;
+        uvFoto.Clear();
+        for (int f = 0; f <= Filas; f++)
+        {
+            float z = Mathf.Lerp(-LibroForma.MedioAlto, LibroForma.MedioAlto, (float)f / Filas);
+            for (int c = 0; c <= LibroForma.Tramos; c++)
+            {
+                Vector2 a = delante.foto != null ? delante.foto.Uv(c, z) : Vector2.zero;
+                Vector2 b = detras.foto != null ? detras.foto.Uv(c, z) : Vector2.zero;
+                uvFoto.Add(new Vector4(a.x, a.y, b.x, b.y));
+            }
+        }
+        hoja.mesh.SetUVs(1, uvFoto);
+    }
+
+    void PonerFotos(FotoDePagina delante, FotoDePagina detras)
+    {
+        bloque.SetTexture(FotoDelanteId, delante != null ? delante.textura : (Texture)sinFoto);
+        bloque.SetTexture(FotoDetrasId, detras != null ? detras.textura : (Texture)sinFoto);
     }
 
     void ModelarHoja(Hoja hoja, float giro, float alturaDerecha, float alturaIzquierda)
@@ -368,22 +426,67 @@ public class Libro : MonoBehaviour
         Colocar();
     }
 
-    // Pasa una hoja hacia delante y deja a la vista páginas de los tipos 'izquierda' y 'derecha';
-    // 'alCubrir' se llama cuando la hoja ya tapa la página izquierda.
-    public IEnumerator Pasar(TipoDePagina izquierda, TipoDePagina derecha, System.Action alCubrir = null)
+    // Todos los pasos de página van igual:
+    // - 'cambiar' pone los Canvas de las páginas nuevas (activa unos, quita otros). Se llama antes de girar, sin que se vea.
+    // - Durante el giro los Canvas están escondidos y el papel lleva impresa su foto: la que había y la que habrá.
+    // - 'alCubrir' se llama cuando la hoja ya tapa la página a la que va.
+    // - Al terminar se quitan las fotos y se ven los Canvas de verdad.
+
+    // Pasa una hoja hacia delante y deja a la vista páginas de los tipos 'izquierda' y 'derecha'
+    public IEnumerator Pasar(TipoDePagina izquierda, TipoDePagina derecha, System.Action cambiar = null, System.Action alCubrir = null)
     {
-        return Girar(izquierda, derecha, true, duracion, alCubrir);
+        return ConFotos(izquierda, derecha, menu, cambiar, (i, d) => Girar(i, d, true, duracion, alCubrir));
     }
 
-    // Devuelve una hoja a la derecha. 'alCubrir' se llama cuando ya tapa la página derecha.
-    public IEnumerator Volver(TipoDePagina izquierda, TipoDePagina derecha, System.Action alCubrir = null)
+    // Devuelve una hoja a la derecha
+    public IEnumerator Volver(TipoDePagina izquierda, TipoDePagina derecha, System.Action cambiar = null, System.Action alCubrir = null)
     {
-        return Girar(izquierda, derecha, false, duracion, alCubrir);
+        return ConFotos(izquierda, derecha, menu, cambiar, (i, d) => Girar(i, d, false, duracion, alCubrir));
     }
 
     // Pasa varias hojas seguidas, hacia delante (del menú al juego) o hacia atrás. Al terminar se ve 'tipo'.
-    // 'alCubrir' se llama cuando la primera hoja ya tapa la página izquierda (solo hacia delante).
-    public IEnumerator PasarVarias(TipoDePagina tipo, bool adelante, System.Action alCubrir = null)
+    // Las de en medio van en blanco: la primera se lleva lo que había y la última trae lo nuevo.
+    public IEnumerator PasarVarias(TipoDePagina tipo, bool adelante, System.Action cambiar = null)
+    {
+        return ConFotos(tipo, tipo, adelante ? 0f : 1f, cambiar, (i, d) => GirarVarias(i, d, adelante));
+    }
+
+    // 'menuFinal' es lo repartidas que quedan las hojas al terminar: de ello depende la altura de las páginas
+    IEnumerator ConFotos(TipoDePagina izquierda, TipoDePagina derecha, float menuFinal, System.Action cambiar,
+        System.Func<Pagina, Pagina, IEnumerator> girar)
+    {
+        while (pasando) yield return null;
+        pasando = true;
+
+        // Lo que se haya cambiado en este fotograma llega a los Canvas al final de él
+        yield return null;
+        Poner(izquierdo, new Pagina(izquierdo.pagina.tipo, Fotografiar(true, menu)));
+        Poner(derecho, new Pagina(derecho.pagina.tipo, Fotografiar(false, menu)));
+        fotos.EsconderCanvas();
+
+        // Los Canvas nuevos necesitan un fotograma entero para colocarse
+        cambiar?.Invoke();
+        yield return null;
+        yield return null;
+        Pagina nuevaIzquierda = new Pagina(izquierda, Fotografiar(true, menuFinal));
+        Pagina nuevaDerecha = new Pagina(derecha, Fotografiar(false, menuFinal));
+
+        yield return girar(nuevaIzquierda, nuevaDerecha);
+
+        Poner(izquierdo, new Pagina(izquierda));
+        Poner(derecho, new Pagina(derecha));
+        fotos.MostrarCanvas();
+        fotos.SoltarFotos();
+        pasando = false;
+    }
+
+    FotoDePagina Fotografiar(bool izquierda, float conMenu)
+    {
+        LibroForma.Reposo(izquierda, conMenu, abierto, curva);
+        return fotos.Fotografiar(papel, curva, izquierda);
+    }
+
+    IEnumerator GirarVarias(Pagina izquierda, Pagina derecha, bool adelante)
     {
         float total = intervaloSeguidas * (hojasSeguidas - 1) + duracionSeguidas;
         float desde = menu;
@@ -397,8 +500,10 @@ public class Libro : MonoBehaviour
             {
                 salidas++;
                 enMarcha++;
-                System.Action aviso = adelante && salidas == 1 ? alCubrir : null;
-                StartCoroutine(Contar(Girar(tipo, tipo, adelante, duracionSeguidas, aviso), () => enMarcha--));
+                bool ultima = salidas == hojasSeguidas;
+                Pagina i = ultima ? izquierda : new Pagina(izquierda.tipo);
+                Pagina d = ultima ? derecha : new Pagina(derecha.tipo);
+                StartCoroutine(Contar(Girar(i, d, adelante, duracionSeguidas, null), () => enMarcha--));
             }
             menu = Mathf.Lerp(desde, hasta, t / total);
             Colocar();
@@ -414,7 +519,7 @@ public class Libro : MonoBehaviour
         alAcabar();
     }
 
-    IEnumerator Girar(TipoDePagina izquierda, TipoDePagina derecha, bool adelante, float segundos, System.Action alCubrir)
+    IEnumerator Girar(Pagina izquierda, Pagina derecha, bool adelante, float segundos, System.Action alCubrir)
     {
         Hoja hoja;
         while ((hoja = hojas.Find(h => !h.enUso)) == null) yield return null;
@@ -425,9 +530,9 @@ public class Libro : MonoBehaviour
         Taco destino = adelante ? izquierdo : derecho;
 
         // La hoja se lleva la página que se veía y debajo aparece la siguiente
-        if (adelante) PonerTipo(hoja, origen.tipo, izquierda);
-        else PonerTipo(hoja, derecha, origen.tipo);
-        PonerTipo(origen, adelante ? derecha : izquierda);
+        if (adelante) Poner(hoja, origen.pagina, izquierda);
+        else Poner(hoja, derecha, origen.pagina);
+        Poner(origen, adelante ? derecha : izquierda);
 
         // Varias en el aire: la que salió antes va por encima en el lado de salida y por debajo en el de llegada
         int turno = lanzadas++ % hojasEnReserva;
@@ -454,7 +559,7 @@ public class Libro : MonoBehaviour
         }
 
         alCubrir?.Invoke();
-        PonerTipo(destino, adelante ? izquierda : derecha);
+        Poner(destino, adelante ? izquierda : derecha);
         hoja.go.SetActive(false);
         hoja.enUso = false;
     }
