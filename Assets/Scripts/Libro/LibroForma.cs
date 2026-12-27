@@ -7,7 +7,7 @@ using UnityEngine;
 // hay que recolocar los textos.
 public static class LibroForma
 {
-    public const int Tramos = 36;              // divisiones de una hoja a lo ancho
+    public const int Tramos = 72;              // divisiones de una hoja a lo ancho
     public const float Ancho = 2.795f;         // del lomo al borde
     public const float MedioAlto = 1.955f;     // de la mitad de la hoja al borde de arriba
 
@@ -23,9 +23,10 @@ public static class LibroForma
     const float DerechaMenu = 0.305f;          // casi todas las hojas siguen a la derecha
     const float DerechaJuego = 0.24f;
     const float CurvaDerecha = 0.5f;           // ancho de la curva junto al lomo
-    // Página izquierda: una recta que baja hacia la mesa
-    const float IzquierdaAlto = 0.4306f;
-    const float IzquierdaPendiente = 0.138f;
+    // Página izquierda: una recta que baja hacia la mesa, paralela a los Canvas de la izquierda (inclinados 7.6 grados)
+    // y un poco por debajo de ellos: si sube, el papel tapa los textos
+    const float IzquierdaAlto = 0.4086f;
+    const float IzquierdaPendiente = 0.133f;
     const float CurvaIzquierda = 0.22f;
     // Con el libro cerrado el papel cabe entre las tapas
     const float DerechaCerrado = 0.29f;

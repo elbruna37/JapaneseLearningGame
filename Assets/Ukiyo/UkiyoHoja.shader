@@ -78,10 +78,12 @@ Shader "Ukiyo/Hoja"
             fixed3 Page(float tipo, float2 uv)
             {
                 float2 dx = ddx(uv), dy = ddy(uv);
-                if (tipo < 0.5) return tex2Dgrad(_Pagina0, uv, dx, dy).rgb * _Tinte0.rgb;
-                if (tipo < 1.5) return tex2Dgrad(_Pagina1, uv, dx, dy).rgb * _Tinte1.rgb;
-                if (tipo < 2.5) return tex2Dgrad(_Pagina2, uv, dx, dy).rgb * _Tinte2.rgb;
-                return tex2Dgrad(_Pagina3, uv, dx, dy).rgb * _Tinte3.rgb;
+                fixed3 col;
+                if (tipo < 0.5) col = tex2Dgrad(_Pagina0, uv, dx, dy).rgb * _Tinte0.rgb;
+                else if (tipo < 1.5) col = tex2Dgrad(_Pagina1, uv, dx, dy).rgb * _Tinte1.rgb;
+                else if (tipo < 2.5) col = tex2Dgrad(_Pagina2, uv, dx, dy).rgb * _Tinte2.rgb;
+                else col = tex2Dgrad(_Pagina3, uv, dx, dy).rgb * _Tinte3.rgb;
+                return col;
             }
 
             // El alfa no se ve: le dice a UkiyoContorno que esto es una hoja, para que no marque sus dobleces
