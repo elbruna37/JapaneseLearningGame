@@ -40,6 +40,7 @@ public class Libro : MonoBehaviour
 
     static readonly int DelanteId = Shader.PropertyToID("_Delante");
     static readonly int DetrasId = Shader.PropertyToID("_Detras");
+    static readonly int MarcaId = Shader.PropertyToID("_Marca");
     static readonly int SombraId = Shader.PropertyToID("_RecibeSombra");
 
     class Hoja
@@ -48,6 +49,7 @@ public class Libro : MonoBehaviour
         public MeshRenderer renderer;
         public Mesh mesh;
         public bool enUso;
+        public float marca;   // número propio, para que el contorno distinga una hoja de otra
     }
 
     class Taco
@@ -98,7 +100,12 @@ public class Libro : MonoBehaviour
         papel = Crear("Papel", cubierta).transform;
         izquierdo = CrearTaco("TacoIzquierdo");
         derecho = CrearTaco("TacoDerecho");
-        for (int i = 0; i < hojasEnReserva; i++) hojas.Add(CrearHoja("Hoja" + (i + 1)));
+        for (int i = 0; i < hojasEnReserva; i++)
+        {
+            Hoja hoja = CrearHoja("Hoja" + (i + 1));
+            hoja.marca = 0.08f * (1 + i % 4);
+            hojas.Add(hoja);
+        }
 
         Colocar();
         PonerTipo(izquierdo, TipoDePagina.Blanca);
@@ -317,6 +324,7 @@ public class Libro : MonoBehaviour
         bloque.SetFloat(DelanteId, (float)delante);
         bloque.SetFloat(DetrasId, (float)detras);
         bloque.SetFloat(SombraId, 0f);
+        bloque.SetFloat(MarcaId, hoja.marca);
         hoja.renderer.SetPropertyBlock(bloque);
     }
 

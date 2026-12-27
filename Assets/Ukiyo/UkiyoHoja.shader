@@ -26,6 +26,7 @@ Shader "Ukiyo/Hoja"
         [HideInInspector] _Detras ("Tipo de la cara de detras", Float) = 0
         [HideInInspector] _LomoDerecha ("Lomo a la derecha", Float) = 0
         [HideInInspector] _RecibeSombra ("Recibe sombra", Float) = 0
+        [HideInInspector] _Marca ("Marca para el contorno", Float) = 0.5
     }
 
     SubShader
@@ -61,7 +62,7 @@ Shader "Ukiyo/Hoja"
 
             sampler2D _Pagina0, _Pagina1, _Pagina2, _Pagina3;
             fixed4 _Tinte0, _Tinte1, _Tinte2, _Tinte3, _Sombra, _SombraLomo;
-            float _AnchoLomo, _Delante, _Detras, _LomoDerecha, _RecibeSombra;
+            float _AnchoLomo, _Delante, _Detras, _LomoDerecha, _RecibeSombra, _Marca;
 
             v2f vert(appdata v)
             {
@@ -86,9 +87,8 @@ Shader "Ukiyo/Hoja"
                 return col;
             }
 
-            // El alfa no se ve: le dice a UkiyoContorno que esto es una hoja, para que no marque sus dobleces
-            #define HOJA 0.5
-
+            // El alfa no se ve, es para UkiyoContorno: 0.5 es una página del cuaderno, y no marca sus dobleces;
+            // las hojas en el aire llevan cada una un número menor, y solo se marca la línea entre dos distintas.
             fixed4 frag(v2f i, fixed facing : VFACE) : SV_Target
             {
                 bool front = facing > 0;
@@ -105,7 +105,7 @@ Shader "Ukiyo/Hoja"
                 float light = max(smoothstep(0.3, 0.7, atten), 1 - _RecibeSombra);
                 col *= lerp(_Sombra.rgb, 1, light);
 
-                return fixed4(col, HOJA);
+                return fixed4(col, _Marca);
             }
             ENDCG
         }

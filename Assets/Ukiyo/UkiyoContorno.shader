@@ -42,15 +42,25 @@ Shader "Hidden/Ukiyo/Contorno"
                 return uv;
             }
 
-            // Las hojas del libro (Custom/DoubleSided) dejan un 0.5 en el alfa
+            // Las páginas del libro (Ukiyo/Hoja) dejan un 0.5 en el alfa
             bool IsPage(float2 uv)
             {
                 return abs(tex2Dlod(_MainTex, float4(Flip(uv), 0, 0)).a - 0.5) < 0.1;
             }
 
+            // Cada hoja que se está pasando deja su propio número en el alfa, por debajo de 0.4 (Ukiyo/Hoja)
+            float Alpha(float2 uv)
+            {
+                return tex2Dlod(_MainTex, float4(Flip(uv), 0, 0)).a;
+            }
+
             float Edge(float2 uv, float2 d, float center, bool page)
             {
                 float bend = (Inverse(uv + d) + Inverse(uv - d) - 2 * center) / center;
+                // Dentro de una hoja en el aire no hay aristas: vista casi de canto, sus divisiones saldrían como un rayado.
+                // Entre dos hojas distintas el número cambia y la línea se queda.
+                float sheet = Alpha(uv);
+                if (sheet > 0.04 && sheet < 0.38 && abs(Alpha(uv + d) - sheet) < 0.03 && abs(Alpha(uv - d) - sheet) < 0.03) return 0;
                 // Una hoja se dobla sin arista: junto al lomo el modelo tiene pocas divisiones y saldría una línea de más.
                 // El pliegue entre las dos páginas (hacia dentro) y el borde de una hoja levantada sí la llevan.
                 if (page && bend < 0 && IsPage(uv + d) && IsPage(uv - d)) bend *= 0.05;
