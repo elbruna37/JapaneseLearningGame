@@ -13,7 +13,7 @@ public class CameraManager : MonoBehaviour
     public float moveDuration = 3f;
     public float delayBeforeScene = 0f;
 
-    private Vector3 endPosition = new Vector3(-1.9f, 4.87f, -5.8f);
+    private Vector3 endPosition = new Vector3(-1.9f, 4.87f, -5.88f);
     private Quaternion endRotation = Quaternion.Euler(72f, 0, 0);
 
     private GameManager gameManager;

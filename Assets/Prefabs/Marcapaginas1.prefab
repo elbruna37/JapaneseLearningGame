@@ -93,11 +93,11 @@ MonoBehaviour:
   modelMaterials:
   - renderer: {fileID: 6419272326354625980}
     materials:
-    - {fileID: 3707987082130688401, guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc, type: 3}
-    - {fileID: 5990459006343225074, guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc, type: 3}
-    - {fileID: 6588150567737259815, guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc, type: 3}
-    - {fileID: 6468518901798622954, guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc, type: 3}
-    - {fileID: -3671322174903295566, guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc, type: 3}
+    - {fileID: 2100000, guid: 21a08d861cc41a066434811f7147f6ed, type: 2}
+    - {fileID: 2100000, guid: 4d78e1ff550ff9ea7329bbf7ed407c52, type: 2}
+    - {fileID: 2100000, guid: 9e22c523d07a9108e1c8c81453ebbd3b, type: 2}
+    - {fileID: 2100000, guid: 5765f46b6b32acb2cd25f3d7d30d35d4, type: 2}
+    - {fileID: 2100000, guid: 1d26f9a7495cac4e6005f3b5391b135f, type: 2}
 --- !u!137 &6419272326354625980 stripped
 SkinnedMeshRenderer:
   m_CorrespondingSourceObject: {fileID: 485312697250447280, guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc, type: 3}

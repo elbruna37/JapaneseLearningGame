@@ -47,10 +47,10 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     };
 
     [Header("Aspecto")]
-    [SerializeField] private Color normalColor = Color.black;
-    [SerializeField] private Color selectedColor = new Color(0.15f, 0.35f, 0.85f);
-    [SerializeField] private Color matchedColor = new Color(0.1f, 0.6f, 0.1f);
-    [SerializeField] private Color wrongColor = Color.red;
+    [SerializeField] private Color normalColor = new Color(0.11f, 0.153f, 0.2f);
+    [SerializeField] private Color selectedColor = new Color(0.153f, 0.42f, 0.62f);
+    [SerializeField] private Color matchedColor = new Color(0.29f, 0.45f, 0.24f);
+    [SerializeField] private Color wrongColor = new Color(0.77f, 0.2f, 0.13f);
     [SerializeField] private float selectedScale = 1.15f;   // cuánto crece la carta seleccionada
     [SerializeField] private float matchedAlpha = 0.75f;    // opacidad de las parejas hechas
     [SerializeField] private float wrongShowTime = 0.5f;    // tiempo que se ve en rojo la carta pulsada antes de mostrar la correcta

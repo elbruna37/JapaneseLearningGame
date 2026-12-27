@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Moneda
+  m_Shader: {fileID: 4800000, guid: 3fa2fe9a293c8131d3a638e995803bc2, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Relieve:
+        m_Texture: {fileID: 2800000, guid: 8e5817e2691e03d8e5ac569eed8875e9, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BokashiAbajo: 0
+    - _BokashiArriba: 1
+    - _Cull: 2
+    - _Mundo: 0
+    - _RelieveLinea: 0.0039
+    - _RelieveTam: 0.023
+    - _SinLuz: 0
+    - _Umbral: 0.1
+    m_Colors:
+    - _BokashiColor: {r: 0.1647, g: 0.3922, b: 0.5882, a: 0}
+    - _Color: {r: 0.8627, g: 0.6471, b: 0.2275, a: 1}
+    - _Escala: {r: 1, g: 1, b: 0, a: 0}
+    - _RelieveTinta: {r: 0.07, g: 0.08, b: 0.1, a: 1}
+    - _Sombra: {r: 0.702, g: 0.702, b: 0.7412, a: 1}
+    - _Veta: {r: 1, g: 0, b: 0, a: 0}
+  m_BuildTextureStacks: []
