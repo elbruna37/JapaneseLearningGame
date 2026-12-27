@@ -23,6 +23,12 @@ Shader "Ukiyo/Plano"
         _BokashiAbajo ("Altura donde empieza", Float) = 0
         _BokashiArriba ("Altura donde es total", Float) = 1
 
+        [Header(Lineas de relieve)]
+        [NoScaleOffset] _Relieve ("Lineas vistas desde Y (R: cara de arriba, G: la de abajo)", 2D) = "black" {}
+        _RelieveTinta ("Tinta", Color) = (0.07,0.08,0.1,1)
+        _RelieveTam ("Lado de la textura, en medidas del modelo", Float) = 1
+        _RelieveLinea ("Ancho de la linea, en partes de la textura", Float) = 0.004
+
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Caras ocultas", Float) = 2
     }
 
@@ -57,11 +63,13 @@ Shader "Ukiyo/Plano"
                 float3 worldPos : TEXCOORD1;
                 float3 normal : TEXCOORD2;
                 UNITY_SHADOW_COORDS(3)
+                float3 local : TEXCOORD4;
             };
 
-            sampler2D _MainTex;
+            sampler2D _MainTex, _Relieve;
             float4 _MainTex_ST, _Veta, _Escala;
-            fixed4 _Color, _Sombra, _BokashiColor;
+            fixed4 _Color, _Sombra, _BokashiColor, _RelieveTinta;
+            float _RelieveTam, _RelieveLinea;
             float _Mundo, _SinLuz, _Umbral, _BokashiAbajo, _BokashiArriba;
 
             v2f vert(appdata v)
@@ -70,6 +78,7 @@ Shader "Ukiyo/Plano"
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
+                o.local = v.vertex.xyz;
                 o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 UNITY_TRANSFER_SHADOW(o, v.uv);
@@ -85,6 +94,16 @@ Shader "Ukiyo/Plano"
                 return float2(dot(p, _Veta.xyz), dot(p, across)) * _Escala.xy + _Escala.zw;
             }
 
+            // Las dos caras se miran desde arriba, así que comparten coordenadas
+            float Relief(float3 p)
+            {
+                float2 uv = 0.5 - p.xz / _RelieveTam;
+                float2 lines = tex2D(_Relieve, uv).rg;
+                // De lejos la línea ocupa menos de un píxel: se refuerza para que no se pierda
+                float pixel = max(length(ddx(uv)), length(ddy(uv)));
+                return saturate((p.y > 0 ? lines.r : lines.g) * clamp(pixel / _RelieveLinea, 1, 2.5));
+            }
+
             fixed4 frag(v2f i, fixed facing : VFACE) : SV_Target
             {
                 float3 n = normalize(i.normal) * (facing > 0 ? 1 : -1);
@@ -95,6 +114,8 @@ Shader "Ukiyo/Plano"
                 float light = saturate(dot(n, _WorldSpaceLightPos0.xyz)) * atten;
                 light = max(smoothstep(_Umbral * 0.8, _Umbral * 1.2, light), _SinLuz);
                 col *= lerp(_Sombra.rgb, 1, light);
+
+                col = lerp(col, _RelieveTinta.rgb, Relief(i.local) * _RelieveTinta.a);
 
                 float ink = smoothstep(_BokashiAbajo, _BokashiArriba, i.worldPos.y) * _BokashiColor.a;
                 return fixed4(lerp(col, _BokashiColor.rgb, ink), 1);
