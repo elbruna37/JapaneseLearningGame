@@ -21,7 +21,8 @@ public class AnimatorController : MonoBehaviour
     public bool IsTurningOtherPages => turnsInProgress > nextRoundTurns;
 
     // Tipo de las páginas que se ven (o que se verán cuando acabe el giro en marcha)
-    private TipoDePagina paginaActual = TipoDePagina.Blanca;
+    private TipoDePagina izquierdaActual = TipoDePagina.Blanca;
+    private TipoDePagina derechaActual = TipoDePagina.Blanca;
 
     private void Awake()
     {
@@ -38,7 +39,7 @@ public class AnimatorController : MonoBehaviour
     //      AnimatorController.Instance.AbrirLibro(true);
     //      AnimatorController.Instance.PasarPagina();
     //      AnimatorController.Instance.PasarVariasPaginas();
-    //      AnimatorController.Instance.NextRound(TipoDePagina.Genkouyoshi);
+    //      AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Genkouyoshi);
     //      AnimatorController.Instance.VolverAlMenu();
     // =========================
 
@@ -49,25 +50,26 @@ public class AnimatorController : MonoBehaviour
 
     public void PasarPagina()
     {
-        StartCoroutine(libro.Pasar(paginaActual));
+        StartCoroutine(libro.Pasar(izquierdaActual, derechaActual));
     }
 
     // Pasa una hoja y deja a la vista páginas del mismo tipo que las que había
     public void NextRound(System.Action onComplete = null, System.Action onLeftPageCovered = null)
     {
-        NextRound(paginaActual, onComplete, onLeftPageCovered);
+        NextRound(izquierdaActual, derechaActual, onComplete, onLeftPageCovered);
     }
 
-    // Pasa una hoja y deja a la vista páginas del tipo 'pagina'.
+    // Pasa una hoja y deja a la vista páginas de los tipos 'izquierda' y 'derecha'.
     // onLeftPageCovered se llama cuando la hoja tapa la página izquierda ("Cubre Izquierda" en el componente Libro):
     // sirve para cambiar lo que hay en la página justo en ese momento.
-    public void NextRound(TipoDePagina pagina, System.Action onComplete = null, System.Action onLeftPageCovered = null)
+    public void NextRound(TipoDePagina izquierda, TipoDePagina derecha, System.Action onComplete = null, System.Action onLeftPageCovered = null)
     {
-        paginaActual = pagina;
+        izquierdaActual = izquierda;
+        derechaActual = derecha;
         nextRoundTurns++;
         leftPageCovered = false;
 
-        IEnumerator turn = libro.Pasar(pagina, () =>
+        IEnumerator turn = libro.Pasar(izquierda, derecha, () =>
         {
             leftPageCovered = true;
             onLeftPageCovered?.Invoke();
@@ -83,14 +85,14 @@ public class AnimatorController : MonoBehaviour
 
     public void PasarVariasPaginas(System.Action onComplete = null)
     {
-        paginaActual = TipoDePagina.Blanca;
-        StartCoroutine(TrackTurn(libro.PasarVarias(paginaActual, true), onComplete));
+        izquierdaActual = derechaActual = TipoDePagina.Blanca;
+        StartCoroutine(TrackTurn(libro.PasarVarias(TipoDePagina.Blanca, true), onComplete));
     }
 
     public void VolverAlMenu(System.Action onComplete = null)
     {
-        paginaActual = TipoDePagina.Blanca;
-        StartCoroutine(TrackTurn(libro.PasarVarias(paginaActual, false), () =>
+        izquierdaActual = derechaActual = TipoDePagina.Blanca;
+        StartCoroutine(TrackTurn(libro.PasarVarias(TipoDePagina.Blanca, false), () =>
         {
             GameManager.Instance.menuIsReady = true;
             onComplete?.Invoke();

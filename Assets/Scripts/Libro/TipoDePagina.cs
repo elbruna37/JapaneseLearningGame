@@ -4,13 +4,19 @@
 public enum TipoDePagina
 {
     Blanca = 0,       // provisional: menú, selector de nivel, tienda, repaso y jefe
-    Genkouyoshi = 1,  // cuadrícula: tests de kana y parejas
+    Genkouyoshi = 1,  // cuadrícula: respuestas de los tests de kana y parejas
 }
 
 public static class TiposDePagina
 {
-    // Página con la que se juega cada tipo de nivel
-    public static TipoDePagina Pagina(this LevelType nivel)
+    // Página izquierda de cada tipo de nivel. En los tests es donde se dibuja el kana
+    public static TipoDePagina PaginaIzquierda(this LevelType nivel)
+    {
+        return nivel == LevelType.Pairs ? TipoDePagina.Genkouyoshi : TipoDePagina.Blanca;
+    }
+
+    // Página derecha: las respuestas, o la otra mitad de las parejas
+    public static TipoDePagina PaginaDerecha(this LevelType nivel)
     {
         switch (nivel)
         {

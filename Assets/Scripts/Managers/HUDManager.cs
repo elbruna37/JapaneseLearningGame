@@ -236,7 +236,7 @@ public class HUDManager : MonoBehaviour
         SetMode(reviewMode, type == LevelType.Review, "Review Mode");
         SetMode(bossMode, type == LevelType.Boss, "Boss Mode");
 
-        AnimatorController.Instance.NextRound(type.Pagina(), () =>
+        AnimatorController.Instance.NextRound(type.PaginaIzquierda(), type.PaginaDerecha(), () =>
         {
             canvasTutorial.SetActive(true);
             inQuestions = true;
@@ -261,7 +261,7 @@ public class HUDManager : MonoBehaviour
         // se esconde antes de empezar, si no se ve por encima de la hoja
         inQuestions = false;
 
-        AnimatorController.Instance.NextRound(TipoDePagina.Blanca, () =>
+        AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
         {
             if (GameManager.Instance.isGameOver) return;
             canvasLevelSelector.SetActive(true);

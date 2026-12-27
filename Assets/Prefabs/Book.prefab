@@ -48,13 +48,14 @@ MonoBehaviour:
   cubierta: {fileID: 3474447346514148894}
   materialHoja: {fileID: 2100000, guid: 7fcd08a16710d1aa5162ea70fa6725b3, type: 2}
   materialCanto: {fileID: 2100000, guid: 95ea73123836224c46697ec613c775e1, type: 2}
-  hojasEnReserva: 4
+  hojasEnReserva: 8
   duracion: 1.1
   curvatura: 0.75
   esquina: 0.05
   cubreIzquierda: 0.62
   hojasSeguidas: 8
   duracionSeguidas: 0.8
+  intervaloSeguidas: 0.08
   duracionAbrir: 1.2
 --- !u!1001 &4016381876539972085
 PrefabInstance:

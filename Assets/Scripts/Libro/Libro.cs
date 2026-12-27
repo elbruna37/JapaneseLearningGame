@@ -18,7 +18,8 @@ public class Libro : MonoBehaviour
     [SerializeField] private Material materialCanto;
 
     [Header("Paso de página")]
-    [SerializeField, Range(1, 8)] private int hojasEnReserva = 4;
+    [Tooltip("Hojas que puede haber en el aire a la vez")]
+    [SerializeField, Range(1, 8)] private int hojasEnReserva = 8;
     [SerializeField] private float duracion = 1.1f;
     [Tooltip("Cuánto se dobla la hoja al pasarla (radianes)")]
     [SerializeField, Range(0f, 1.5f)] private float curvatura = 0.75f;
@@ -30,12 +31,14 @@ public class Libro : MonoBehaviour
     [Header("Pasar varias")]
     [SerializeField] private int hojasSeguidas = 8;
     [SerializeField] private float duracionSeguidas = 0.8f;
+    [Tooltip("Segundos entre que empieza a girar una hoja y la siguiente. Si es muy corto y no quedan hojas en la reserva, espera a que vuelva una")]
+    [SerializeField, Range(0.02f, 0.5f)] private float intervaloSeguidas = 0.08f;
 
     [Header("Abrir")]
     [SerializeField] private float duracionAbrir = 1.2f;
 
     const int Filas = 10;                 // divisiones de una hoja a lo alto
-    const float Separacion = 0.004f;      // entre hojas que van casi juntas, para que no se mezclen
+    const float Separacion = 0.0025f;      // entre hojas que van casi juntas, para que no se mezclen
     const float VueloCanto = 0.045f;      // lo que asoman las hojas de abajo del taco
 
     static readonly int DelanteId = Shader.PropertyToID("_Delante");
@@ -103,7 +106,7 @@ public class Libro : MonoBehaviour
         for (int i = 0; i < hojasEnReserva; i++)
         {
             Hoja hoja = CrearHoja("Hoja" + (i + 1));
-            hoja.marca = 0.08f * (1 + i % 4);
+            hoja.marca = 0.045f * (1 + i);
             hojas.Add(hoja);
         }
 
@@ -365,18 +368,17 @@ public class Libro : MonoBehaviour
         Colocar();
     }
 
-    // Pasa una hoja hacia delante. Las dos páginas que quedan a la vista son del tipo 'tipo';
+    // Pasa una hoja hacia delante y deja a la vista páginas de los tipos 'izquierda' y 'derecha';
     // 'alCubrir' se llama cuando la hoja ya tapa la página izquierda.
-    public IEnumerator Pasar(TipoDePagina tipo, System.Action alCubrir = null)
+    public IEnumerator Pasar(TipoDePagina izquierda, TipoDePagina derecha, System.Action alCubrir = null)
     {
-        return Girar(tipo, true, duracion, alCubrir);
+        return Girar(izquierda, derecha, true, duracion, alCubrir);
     }
 
     // Pasa varias hojas seguidas, hacia delante (del menú al juego) o hacia atrás. Al terminar se ve 'tipo'.
     public IEnumerator PasarVarias(TipoDePagina tipo, bool adelante)
     {
-        float intervalo = duracionSeguidas / Mathf.Max(1, hojasEnReserva);
-        float total = intervalo * (hojasSeguidas - 1) + duracionSeguidas;
+        float total = intervaloSeguidas * (hojasSeguidas - 1) + duracionSeguidas;
         float desde = menu;
         float hasta = adelante ? 0f : 1f;
         int salidas = 0;
@@ -384,11 +386,11 @@ public class Libro : MonoBehaviour
 
         for (float t = 0f; t < total || enMarcha > 0 || salidas < hojasSeguidas; t += Time.deltaTime)
         {
-            if (salidas < hojasSeguidas && t >= salidas * intervalo)
+            if (salidas < hojasSeguidas && t >= salidas * intervaloSeguidas)
             {
                 salidas++;
                 enMarcha++;
-                StartCoroutine(Contar(Girar(tipo, adelante, duracionSeguidas, null), () => enMarcha--));
+                StartCoroutine(Contar(Girar(tipo, tipo, adelante, duracionSeguidas, null), () => enMarcha--));
             }
             menu = Mathf.Lerp(desde, hasta, t / total);
             Colocar();
@@ -404,19 +406,20 @@ public class Libro : MonoBehaviour
         alAcabar();
     }
 
-    IEnumerator Girar(TipoDePagina tipo, bool adelante, float segundos, System.Action alCubrir)
+    IEnumerator Girar(TipoDePagina izquierda, TipoDePagina derecha, bool adelante, float segundos, System.Action alCubrir)
     {
         Hoja hoja;
         while ((hoja = hojas.Find(h => !h.enUso)) == null) yield return null;
+        if (!hojas.Exists(h => h.enUso)) lanzadas = 0;
         hoja.enUso = true;
 
         Taco origen = adelante ? derecho : izquierdo;
         Taco destino = adelante ? izquierdo : derecho;
 
         // La hoja se lleva la página que se veía y debajo aparece la siguiente
-        if (adelante) PonerTipo(hoja, origen.tipo, tipo);
-        else PonerTipo(hoja, tipo, origen.tipo);
-        PonerTipo(origen, tipo);
+        if (adelante) PonerTipo(hoja, origen.tipo, izquierda);
+        else PonerTipo(hoja, derecha, origen.tipo);
+        PonerTipo(origen, adelante ? derecha : izquierda);
 
         // Varias en el aire: la que salió antes va por encima en el lado de salida y por debajo en el de llegada
         int turno = lanzadas++ % hojasEnReserva;
@@ -443,7 +446,7 @@ public class Libro : MonoBehaviour
         }
 
         alCubrir?.Invoke();
-        PonerTipo(destino, tipo);
+        PonerTipo(destino, adelante ? izquierda : derecha);
         hoja.go.SetActive(false);
         hoja.enUso = false;
     }

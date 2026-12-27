@@ -60,7 +60,7 @@ Shader "Hidden/Ukiyo/Contorno"
                 // Dentro de una hoja en el aire no hay aristas: vista casi de canto, sus divisiones saldrían como un rayado.
                 // Entre dos hojas distintas el número cambia y la línea se queda.
                 float sheet = Alpha(uv);
-                if (sheet > 0.04 && sheet < 0.38 && abs(Alpha(uv + d) - sheet) < 0.03 && abs(Alpha(uv - d) - sheet) < 0.03) return 0;
+                if (sheet > 0.03 && sheet < 0.38 && abs(Alpha(uv + d) - sheet) < 0.02 && abs(Alpha(uv - d) - sheet) < 0.02) return 0;
                 // Una hoja se dobla sin arista: junto al lomo el modelo tiene pocas divisiones y saldría una línea de más.
                 // El pliegue entre las dos páginas (hacia dentro) y el borde de una hoja levantada sí la llevan.
                 if (page && bend < 0 && IsPage(uv + d) && IsPage(uv - d)) bend *= 0.05;
