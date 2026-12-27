@@ -45,9 +45,12 @@ Shader "Custom/DoubleSided" {
                 return o;
             }
 
+            // El alfa no se ve: le dice a UkiyoContorno que esto es una hoja, para que no marque sus dobleces
+            #define HOJA 0.5
+
             fixed4 frag (v2f i, fixed facing : VFACE) : SV_Target {
                 if (facing > 0) {
-                    return tex2D(_MainTex, TRANSFORM_TEX(i.uv, _MainTex)) * _Color;
+                    return fixed4(tex2D(_MainTex, TRANSFORM_TEX(i.uv, _MainTex)).rgb * _Color.rgb, HOJA);
                 }
 
                 float2 uv = i.uv;
@@ -56,7 +59,7 @@ Shader "Custom/DoubleSided" {
                 fixed4 col = _UseBackTex > 0.5
                     ? tex2D(_BackTex, TRANSFORM_TEX(uv, _BackTex))
                     : tex2D(_MainTex, TRANSFORM_TEX(uv, _MainTex));
-                return col * _Color;
+                return fixed4(col.rgb * _Color.rgb, HOJA);
             }
             ENDCG
         }

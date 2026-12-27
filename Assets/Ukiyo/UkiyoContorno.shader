@@ -34,19 +34,35 @@ Shader "Hidden/Ukiyo/Contorno"
                 return 1 / LinearEyeDepth(SAMPLE_DEPTH_TEXTURE_LOD(_CameraDepthTexture, float4(uv, 0, 0)));
             }
 
-            float Edge(float2 uv, float2 d, float center)
+            float2 Flip(float2 uv)
             {
-                return abs(Inverse(uv + d) + Inverse(uv - d) - 2 * center) / center;
+                #if UNITY_UV_STARTS_AT_TOP
+                if (_MainTex_TexelSize.y < 0) uv.y = 1 - uv.y;
+                #endif
+                return uv;
+            }
+
+            // Las hojas del libro (Custom/DoubleSided) dejan un 0.5 en el alfa
+            bool IsPage(float2 uv)
+            {
+                return abs(tex2Dlod(_MainTex, float4(Flip(uv), 0, 0)).a - 0.5) < 0.1;
+            }
+
+            float Edge(float2 uv, float2 d, float center, bool page)
+            {
+                float bend = (Inverse(uv + d) + Inverse(uv - d) - 2 * center) / center;
+                // Una hoja se dobla sin arista: junto al lomo el modelo tiene pocas divisiones y saldría una línea de más.
+                // El pliegue entre las dos páginas (hacia dentro) y el borde de una hoja levantada sí la llevan.
+                if (page && bend < 0 && IsPage(uv + d) && IsPage(uv - d)) bend *= 0.05;
+                return abs(bend);
             }
 
             fixed4 frag(v2f_img i) : SV_Target
             {
                 fixed4 col = tex2D(_MainTex, i.uv);
 
-                float2 uv = i.uv;
-                #if UNITY_UV_STARTS_AT_TOP
-                if (_MainTex_TexelSize.y < 0) uv.y = 1 - uv.y;
-                #endif
+                float2 uv = Flip(i.uv);
+                bool page = IsPage(uv);
 
                 // La tinta no pinta igual en todas partes: el grosor cambia un poco con el papel
                 float2 paperUV = i.uv * _ScreenParams.xy * _Papel_TexelSize.xy;
@@ -58,8 +74,8 @@ Shader "Hidden/Ukiyo/Contorno"
                 float2 px = radius / _ScreenParams.xy;
 
                 float e = max(
-                    max(Edge(uv, float2(px.x, 0), c), Edge(uv, float2(0, px.y), c)),
-                    max(Edge(uv, px * 0.7071, c), Edge(uv, float2(px.x, -px.y) * 0.7071, c)));
+                    max(Edge(uv, float2(px.x, 0), c, page), Edge(uv, float2(0, px.y), c, page)),
+                    max(Edge(uv, px * 0.7071, c, page), Edge(uv, float2(px.x, -px.y) * 0.7071, c, page)));
 
                 // Ángulo que abarca el radio: una arista de 90 grados vista de frente da el doble
                 float angle = radius * 2 * _TanFov / _ScreenParams.y;
@@ -67,7 +83,7 @@ Shader "Hidden/Ukiyo/Contorno"
 
                 col.rgb = lerp(col.rgb, _Tinta.rgb, edge * _Tinta.a);
                 col.rgb *= lerp(1, tex2D(_Papel, paperUV).r, _FuerzaPapel);
-                return col;
+                return fixed4(col.rgb, 1);
             }
             ENDCG
         }
