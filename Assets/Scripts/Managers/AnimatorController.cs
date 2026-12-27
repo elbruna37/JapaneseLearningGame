@@ -8,23 +8,14 @@ public class AnimatorController : MonoBehaviour
 
     private Libro libro;
 
-    // Cuántos pasos de página hay en marcha. El HUD lo usa para esconder la vida mientras gira la hoja.
+    // Cuántos pasos de página hay en marcha. Mientras tanto no se puede pulsar nada de las páginas.
     private int turnsInProgress = 0;
     public bool IsTurningPages => turnsInProgress > 0;
 
-    [Tooltip("Al volver una página atrás, lo que se espera antes de levantar la hoja, para que se borre la vida")]
-    [SerializeField] private float previousPageDelay = 0.25f;
-
-    private int nextRoundTurns = 0;
-    private int previousPageTurns = 0;
-    private bool leftPageCovered = false;
-
-    // true desde que la hoja de NextRound tapa la página izquierda hasta que termina de girar
-    public bool IsLeftPageCovered => leftPageCovered;
-    // true si hay en marcha algún giro que no es de NextRound (pasar varias páginas, volver al menú)
-    public bool IsTurningOtherPages => turnsInProgress > nextRoundTurns;
-    // true mientras una hoja vuelve atrás (PreviousPage)
-    public bool IsTurningBack => previousPageTurns > 0;
+    // true desde que los Canvas ya son los de las páginas nuevas (todavía sin verse) hasta que termina el giro
+    public bool IsPageChanged { get; private set; }
+    // true mientras se pasan muchas hojas: del menú al juego o al revés
+    public bool IsTurningManyPages { get; private set; }
 
     // Tipo de las páginas que se ven (o que se verán cuando acabe el giro en marcha)
     private TipoDePagina izquierdaActual = TipoDePagina.Blanca;
@@ -44,10 +35,10 @@ public class AnimatorController : MonoBehaviour
     //  Llamadas:
     //      AnimatorController.Instance.AbrirLibro(true);
     //      AnimatorController.Instance.PasarPagina();
-    //      AnimatorController.Instance.PasarVariasPaginas();
-    //      AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Genkouyoshi);
-    //      AnimatorController.Instance.PreviousPage(TipoDePagina.Blanca, TipoDePagina.Blanca);
-    //      AnimatorController.Instance.VolverAlMenu();
+    //      AnimatorController.Instance.PasarVariasPaginas(CambiarPaginas);
+    //      AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Genkouyoshi, CambiarPaginas);
+    //      AnimatorController.Instance.PreviousPage(TipoDePagina.Blanca, TipoDePagina.Blanca, CambiarPaginas);
+    //      AnimatorController.Instance.VolverAlMenu(CambiarPaginas);
     // =========================
 
     public void AbrirLibro(bool value, System.Action onComplete = null)
@@ -55,74 +46,77 @@ public class AnimatorController : MonoBehaviour
         StartCoroutine(WaitThen(libro.Abrir(value), onComplete));
     }
 
+    // En todos los giros:
+    // - 'changePages' pone el contenido de las páginas nuevas (activa sus Canvas y quita los de antes). Se llama antes de
+    //   girar y no se ve: el papel lleva impreso lo que había y lo que habrá, así que no hace falta borrar nada antes.
+    // - 'onComplete' se llama al terminar, cuando ya se ven los Canvas de verdad y se pueden pulsar.
+    // Para los objetos 3D de la página derecha, que no van impresos:
+    // - 'onLift' (NextRound) se llama cuando la hoja empieza a levantarse de encima de ellos.
+    // - 'onCovered' (PreviousPage) se llama cuando la hoja ya los tapa ("Cubre Izquierda" en el componente Libro).
+
     public void PasarPagina()
     {
-        StartCoroutine(libro.Pasar(izquierdaActual, derechaActual));
+        Turn(libro.Pasar(izquierdaActual, derechaActual));
     }
 
     // Pasa una hoja y deja a la vista páginas del mismo tipo que las que había
-    public void NextRound(System.Action onComplete = null, System.Action onLeftPageCovered = null)
+    public void NextRound(System.Action changePages, System.Action onComplete = null, System.Action onLift = null)
     {
-        NextRound(izquierdaActual, derechaActual, onComplete, onLeftPageCovered);
+        NextRound(izquierdaActual, derechaActual, changePages, onComplete, onLift);
     }
 
-    // Pasa una hoja y deja a la vista páginas de los tipos 'izquierda' y 'derecha'.
-    // onLeftPageCovered se llama cuando la hoja tapa la página izquierda ("Cubre Izquierda" en el componente Libro):
-    // sirve para cambiar lo que hay en la página justo en ese momento.
-    public void NextRound(TipoDePagina izquierda, TipoDePagina derecha, System.Action onComplete = null, System.Action onLeftPageCovered = null)
+    // Pasa una hoja y deja a la vista páginas de los tipos 'izquierda' y 'derecha'
+    public void NextRound(TipoDePagina izquierda, TipoDePagina derecha, System.Action changePages, System.Action onComplete = null, System.Action onLift = null)
     {
         izquierdaActual = izquierda;
         derechaActual = derecha;
-        nextRoundTurns++;
-        leftPageCovered = false;
-
-        IEnumerator turn = libro.Pasar(izquierda, derecha, () =>
-        {
-            leftPageCovered = true;
-            onLeftPageCovered?.Invoke();
-        });
-
-        StartCoroutine(TrackTurn(turn, () =>
-        {
-            nextRoundTurns--;
-            if (nextRoundTurns == 0) leftPageCovered = false;
-            onComplete?.Invoke();
-        }));
+        Turn(libro.Pasar(izquierda, derecha, Changing(changePages), onLift), onComplete);
     }
 
-    // Devuelve una hoja hacia atrás. La que se levanta es la página izquierda: lo que haya en ella tiene que borrarse
-    // en 'previousPageDelay' (la vida se esconde sola). onRightPageCovered se llama cuando la hoja tapa la derecha.
-    public void PreviousPage(TipoDePagina izquierda, TipoDePagina derecha, System.Action onComplete = null, System.Action onRightPageCovered = null)
+    // Devuelve una hoja hacia atrás: se levanta la página izquierda y cae sobre la derecha
+    public void PreviousPage(TipoDePagina izquierda, TipoDePagina derecha, System.Action changePages, System.Action onComplete = null, System.Action onCovered = null)
     {
         izquierdaActual = izquierda;
         derechaActual = derecha;
-        previousPageTurns++;
-        StartCoroutine(TrackTurn(DelayThen(previousPageDelay, libro.Volver(izquierda, derecha, onRightPageCovered)), () =>
-        {
-            previousPageTurns--;
-            onComplete?.Invoke();
-        }));
+        Turn(libro.Volver(izquierda, derecha, Changing(changePages), onCovered), onComplete);
     }
 
-    public void PasarVariasPaginas(System.Action onComplete = null, System.Action onLeftPageCovered = null)
+    public void PasarVariasPaginas(System.Action changePages, System.Action onComplete = null)
     {
-        izquierdaActual = derechaActual = TipoDePagina.Blanca;
-        StartCoroutine(TrackTurn(libro.PasarVarias(TipoDePagina.Blanca, true, onLeftPageCovered), onComplete));
+        TurnMany(true, changePages, onComplete);
     }
 
-    public void VolverAlMenu(System.Action onComplete = null)
+    public void VolverAlMenu(System.Action changePages, System.Action onComplete = null)
     {
-        izquierdaActual = derechaActual = TipoDePagina.Blanca;
-        StartCoroutine(TrackTurn(libro.PasarVarias(TipoDePagina.Blanca, false), () =>
+        TurnMany(false, changePages, () =>
         {
             GameManager.Instance.menuIsReady = true;
             onComplete?.Invoke();
-        }));
+        });
     }
+
+    void TurnMany(bool adelante, System.Action changePages, System.Action onComplete)
+    {
+        izquierdaActual = derechaActual = TipoDePagina.Blanca;
+        IsTurningManyPages = true;
+        Turn(libro.PasarVarias(TipoDePagina.Blanca, adelante, Changing(changePages)), () =>
+        {
+            IsTurningManyPages = false;
+            onComplete?.Invoke();
+        });
+    }
+
+    System.Action Changing(System.Action changePages) => () =>
+    {
+        IsPageChanged = true;
+        changePages?.Invoke();
+    };
 
     // =========================
     // COROUTINAS
     // =========================
+
+    void Turn(IEnumerator turn, System.Action onComplete = null) => StartCoroutine(TrackTurn(turn, onComplete));
 
     // Marca que hay una hoja girando mientras dura 'turn'
     IEnumerator TrackTurn(IEnumerator turn, System.Action onComplete)
@@ -135,14 +129,9 @@ public class AnimatorController : MonoBehaviour
         finally
         {
             turnsInProgress--; // también si se para la corrutina a medias
+            IsPageChanged = false;
         }
         onComplete?.Invoke();
-    }
-
-    IEnumerator DelayThen(float delay, IEnumerator turn)
-    {
-        yield return new WaitForSeconds(delay);
-        yield return turn;
     }
 
     IEnumerator WaitThen(IEnumerator wait, System.Action onComplete)

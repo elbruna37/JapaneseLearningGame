@@ -7,7 +7,7 @@ using UnityEngine.UI;
 // Tienda siempre disponible en el selector de nivel (antes de cada acto). Va en el LevelSelector.
 // La tienda está en la página siguiente a la del selector: al pulsar "Tienda" se pasa una hoja y aparecen los dos
 // paneles (ShopHUD), uno en cada página. El botón de volver devuelve la hoja atrás.
-// Lo que hay en la página que se levanta se borra antes de girarla, y lo de la otra se quita cuando la hoja lo tapa.
+// Los marcapáginas en venta son modelos 3D y no van en la foto de la página: la hoja los destapa al abrir y los tapa al volver.
 // Todo está hecho en la escena y se asigna en el inspector. La vida y el acto los pone HUDManager.
 //
 // Ofertas: cada hueco (ShopOffer) es un modelo de marcapáginas (prefab Marcapaginas) con su botón de compra.
@@ -49,9 +49,6 @@ public class ShopPage : MonoBehaviour
     [Tooltip("Número de yenes junto a la moneda")]
     [SerializeField] private TMP_Text shopYenText;
     [SerializeField] private Button backButton;
-
-    [Tooltip("Lo que tarda en borrarse la página que se va a levantar")]
-    [SerializeField] private float fadeTime = 0.2f;
 
     [Header("Ofertas")]
     [SerializeField] private ShopOffer[] offers;
@@ -106,6 +103,14 @@ public class ShopPage : MonoBehaviour
         }
     }
 
+    void Start()
+    {
+        // La moneda y lo demás de la página izquierda siempre va en la foto: es la página que se levanta y la que cae
+        int layer = LayerMask.NameToLayer("UI");
+        foreach (Renderer r in leftPanel.GetComponentsInChildren<Renderer>(true))
+            r.gameObject.layer = layer;
+    }
+
     void OnEnable()
     {
         Economy.CurrencyChanged += OnCurrencyChanged;
@@ -124,14 +129,14 @@ public class ShopPage : MonoBehaviour
         if (!CanTurn()) return;
         turning = true;
 
-        // Se levanta la página derecha, la de los tipos de nivel
-        FadeOut(levelOptions).OnComplete(() =>
-            AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
-            {
-                turning = false;
-                ShowShop();
-            },
-            HideSelector));
+        // Se levanta la página derecha, la de los tipos de nivel. Cuando cae a la izquierda, la tienda ya está despejada
+        AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
+        {
+            ShowShop();
+            ShowModels(false);
+        },
+        () => turning = false,
+        () => ShowModels(true));
     }
 
     public void CloseShop()
@@ -151,14 +156,19 @@ public class ShopPage : MonoBehaviour
         while (BookmarkInventory.Instance != null && BookmarkInventory.Instance.IsAnyFlying)
             yield return null;
 
-        // Se levanta la página izquierda, la de las opciones
-        FadeOut(leftPanel);
+        // Se levanta la página izquierda, la de las opciones. Los marcapáginas siguen a la vista hasta que la hoja los tapa:
+        // su panel sigue activo, pero sin textos ni botones, para que no salgan en la página nueva.
         AnimatorController.Instance.PreviousPage(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
         {
-            turning = false;
-            ShowSelector();
+            ShowLeftAndOptions(false);
+            GetGroup(rightPanel).alpha = 0f;
         },
-        () => rightPanel.SetActive(false));
+        () => turning = false,
+        () =>
+        {
+            rightPanel.SetActive(false);
+            GetGroup(rightPanel).alpha = 1f;
+        });
     }
 
     bool CanTurn() => !turning && !AnimatorController.Instance.IsTurningPages;
@@ -178,28 +188,11 @@ public class ShopPage : MonoBehaviour
         SetOpen(false);
     }
 
-    void HideSelector()
+    // Los marcapáginas en venta ya están puestos, pero no se ven hasta que la hoja empieza a destaparlos
+    void ShowModels(bool visible)
     {
-        levelOptions.SetActive(false);
-        yenText.gameObject.SetActive(false);
-        shopButton.gameObject.SetActive(false);
-    }
-
-    // Borra un panel poco a poco; desde el principio ya no se puede pulsar
-    Tween FadeOut(GameObject panel)
-    {
-        CanvasGroup group = GetGroup(panel);
-        group.blocksRaycasts = false;
-        group.DOKill();
-        return group.DOFade(0f, fadeTime).SetLink(panel);
-    }
-
-    static void ResetFade(GameObject panel)
-    {
-        CanvasGroup group = GetGroup(panel);
-        group.DOKill();
-        group.alpha = 1f;
-        group.blocksRaycasts = true;
+        foreach (Renderer r in rightPanel.GetComponentsInChildren<Renderer>(true))
+            r.forceRenderingOff = !visible;
     }
 
     static CanvasGroup GetGroup(GameObject panel) =>
@@ -207,11 +200,14 @@ public class ShopPage : MonoBehaviour
 
     void SetOpen(bool open)
     {
-        ResetFade(levelOptions);
-        ResetFade(leftPanel);
-        leftPanel.SetActive(open);
         rightPanel.SetActive(open);
+        ShowLeftAndOptions(open);
+    }
 
+    // Todo menos el panel de los marcapáginas
+    void ShowLeftAndOptions(bool open)
+    {
+        leftPanel.SetActive(open);
         levelOptions.SetActive(!open);
         yenText.gameObject.SetActive(!open);
         shopButton.gameObject.SetActive(!open);

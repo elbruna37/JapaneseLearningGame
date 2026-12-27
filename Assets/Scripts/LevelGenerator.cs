@@ -675,11 +675,11 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         isTyping = false;
     }
 
-    // Pasa página a mitad de acto y borra las filas cuando la hoja llega a la página izquierda
+    // Pasa página a mitad de acto: la siguiente tiene las filas vacías
     IEnumerator TurnPageForRows()
     {
         bool done = false;
-        AnimatorController.Instance.NextRound(() => done = true, ClearAllRows);
+        AnimatorController.Instance.NextRound(ClearAllRows, () => done = true);
 
         while (!done)
             yield return null;
@@ -1330,12 +1330,10 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     }
 
     // Acto superado: volver al selector de nivel con un paso de página.
-    // La página de preguntas se oculta a mitad del giro (ShowLevelSelectorAfterAct), no antes de empezar.
     void EndAct()
     {
         ForgetBookmarkQuestions();
 
-        // Mismo momento que el paso de página entre filas: se borra cuando la hoja tapa la página izquierda
         HUDManager.Instance.ShowLevelSelectorAfterAct(() =>
         {
             ClearAllRows();

@@ -60,9 +60,6 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     [SerializeField] private float timerSeconds = 10f;
     [SerializeField] private TextMeshProUGUI timerText;
 
-    [Header("Paso de página")]
-    [SerializeField] private float rightPageFadeTime = 0.25f; // la página derecha se vacía antes de que la hoja empiece a girar
-
     class Card
     {
         public Button button;
@@ -844,10 +841,6 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         if (GameManager.Instance.isGameOver || BookmarkPlay.FailsAct())
             yield break;
 
-        // La hoja que gira sale de la página derecha: si las cartas siguen ahí, se ven por encima de la hoja.
-        // Se vacía antes de girar; la izquierda se borra cuando la hoja la tapa, como en el test de kana.
-        yield return FadeOut(rightContainer, rightPageFadeTime);
-
         GameManager.Instance.CompleteAct();
 
         HUDManager.Instance.ShowLevelSelectorAfterAct(ClearBoard);
@@ -893,21 +886,6 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
 
         if (leftContainer != null) leftContainer.gameObject.SetActive(false);
         if (rightContainer != null) rightContainer.gameObject.SetActive(false);
-    }
-
-    IEnumerator FadeOut(Transform container, float time)
-    {
-        CanvasGroup group = GetGroup(container.gameObject);
-        float start = group.alpha;
-
-        for (float t = 0f; t < time; t += Time.deltaTime)
-        {
-            group.alpha = Mathf.Lerp(start, 0f, t / time);
-            yield return null;
-        }
-
-        container.gameObject.SetActive(false);
-        group.alpha = 1f;
     }
 
     // Los kana salen de la fuente de reserva (KleeOne), que es dinámica: va añadiendo cada carácter a su textura
