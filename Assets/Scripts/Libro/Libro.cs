@@ -376,7 +376,8 @@ public class Libro : MonoBehaviour
     }
 
     // Pasa varias hojas seguidas, hacia delante (del menú al juego) o hacia atrás. Al terminar se ve 'tipo'.
-    public IEnumerator PasarVarias(TipoDePagina tipo, bool adelante)
+    // 'alCubrir' se llama cuando la primera hoja ya tapa la página izquierda (solo hacia delante).
+    public IEnumerator PasarVarias(TipoDePagina tipo, bool adelante, System.Action alCubrir = null)
     {
         float total = intervaloSeguidas * (hojasSeguidas - 1) + duracionSeguidas;
         float desde = menu;
@@ -390,7 +391,8 @@ public class Libro : MonoBehaviour
             {
                 salidas++;
                 enMarcha++;
-                StartCoroutine(Contar(Girar(tipo, tipo, adelante, duracionSeguidas, null), () => enMarcha--));
+                System.Action aviso = adelante && salidas == 1 ? alCubrir : null;
+                StartCoroutine(Contar(Girar(tipo, tipo, adelante, duracionSeguidas, aviso), () => enMarcha--));
             }
             menu = Mathf.Lerp(desde, hasta, t / total);
             Colocar();

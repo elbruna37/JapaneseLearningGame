@@ -60,7 +60,10 @@ public class HUDManager : MonoBehaviour
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
+    // El texto de la página derecha se borra antes de levantar la primera hoja: si no, asoma por encima de ella
+    [SerializeField] private float startMenuHideTime = 0.25f;
  
+    private bool startingTutorial = false; // evita empezar dos veces con un doble clic
     private Vector4 originalPadding = new Vector4(0, 0, 1.3f, 0);
 
     private void Awake()
@@ -178,7 +181,8 @@ public class HUDManager : MonoBehaviour
 
             float totalDelay = delayBeforeStart + (i * delayBetweenEach);
 
-            float startValue = reverse ? 0f : originalPadding.z;
+            DOTween.Kill(mask); // si todavía se estaba escribiendo o borrando
+            float startValue = reverse ? mask.padding.z : originalPadding.z;
             float endValue = reverse ? originalPadding.z : 0f;
 
             DOVirtual.Float(startValue, endValue, duration, value =>
@@ -195,7 +199,19 @@ public class HUDManager : MonoBehaviour
             })
             .SetDelay(totalDelay)
             .SetEase(Ease.InOutCubic)
+            .SetTarget(mask)
             .SetLink(mask.gameObject); // se mata si la máscara se destruye
+        }
+    }
+
+    // Deja los textos sin escribir, listos para la próxima vez que se abra el menú
+    void HideMasks(RectMask2D[] masks)
+    {
+        foreach (RectMask2D mask in masks)
+        {
+            if (mask == null) continue;
+            DOTween.Kill(mask);
+            mask.padding = originalPadding;
         }
     }
 
@@ -206,9 +222,15 @@ public class HUDManager : MonoBehaviour
 
     public void StartTutorial()
     {
-        AnimateMasks(masksMainMenu, 0.5f, 0.5f, 0.5f, true);
-        AnimateMasks(masksStartMenu, 0.5f, 0.5f, 0.5f, true);
+        if (startingTutorial) return;
+        startingTutorial = true;
 
+        AnimateMasks(masksStartMenu, 0f, 0f, startMenuHideTime, true);
+        DOVirtual.DelayedCall(startMenuHideTime, TurnToLevelSelector).SetLink(gameObject);
+    }
+
+    void TurnToLevelSelector()
+    {
         inQuestions = false;
         GameManager.Instance.isGameOver = false;
         GameManager.Instance.isInMenu = false;
@@ -217,9 +239,15 @@ public class HUDManager : MonoBehaviour
         AnimatorController.Instance.PasarVariasPaginas(() =>
         {
             Debug.Log("Animación terminada");
-            canvasMenu.SetActive(false);
+            startingTutorial = false;
             canvasLife.SetActive(true);
             canvasLevelSelector.SetActive(true);
+        },
+        () =>
+        {
+            // El menú de la página izquierda no se borra: lo tapa la primera hoja, y ahí se quita
+            HideMasks(masksMainMenu);
+            canvasMenu.SetActive(false);
         });
     }
     // Abre la página de nivel (Tutorial) con el modo del tipo de nivel elegido.

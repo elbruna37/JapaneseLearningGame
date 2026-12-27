@@ -83,10 +83,10 @@ public class AnimatorController : MonoBehaviour
         }));
     }
 
-    public void PasarVariasPaginas(System.Action onComplete = null)
+    public void PasarVariasPaginas(System.Action onComplete = null, System.Action onLeftPageCovered = null)
     {
         izquierdaActual = derechaActual = TipoDePagina.Blanca;
-        StartCoroutine(TrackTurn(libro.PasarVarias(TipoDePagina.Blanca, true), onComplete));
+        StartCoroutine(TrackTurn(libro.PasarVarias(TipoDePagina.Blanca, true, onLeftPageCovered), onComplete));
     }
 
     public void VolverAlMenu(System.Action onComplete = null)
