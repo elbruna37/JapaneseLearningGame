@@ -28,5 +28,6 @@ Shader "Custom/Arena" {
         }
         ENDCG
     }
-    FallBack "Diffuse"
+    // Sin FallBack a propósito: así los granos no entran en la profundidad y el contorno ukiyo-e no los rodea uno a uno
+    FallBack Off
 }

@@ -3,7 +3,32 @@ guid: 9d6bbf1ef5e754948918e1c7f0cc3dbc
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Anilla
+    second: {fileID: 2100000, guid: 5765f46b6b32acb2cd25f3d7d30d35d4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Borde
+    second: {fileID: 2100000, guid: 21a08d861cc41a066434811f7147f6ed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Borla
+    second: {fileID: 2100000, guid: 1d26f9a7495cac4e6005f3b5391b135f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Interior_Anverso
+    second: {fileID: 2100000, guid: 4d78e1ff550ff9ea7329bbf7ed407c52, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Interior_Reverso
+    second: {fileID: 2100000, guid: 9e22c523d07a9108e1c8c81453ebbd3b, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

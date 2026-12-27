@@ -604,7 +604,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             {
                 tmp.DOKill();
                 tmp.text = "";
-                tmp.color = Color.black;
+                tmp.color = InkColor;
                 tmp.fontStyle = FontStyles.Normal;
                 if (baseFontSize > 0f) tmp.fontSize = baseFontSize;
                 tmp.maxVisibleCharacters = 99999;
@@ -1073,7 +1073,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         else if (firstChoice == index)
         {
             firstChoice = -1;
-            tmp.color = Color.black;
+            tmp.color = InkColor;
             tmp.fontStyle = FontStyles.Normal;
         }
         else ResolveQuestion(firstChoice, index);
@@ -1089,7 +1089,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             CurrentRow.GetChild(i).GetComponent<Button>().interactable = false;
             TextMeshProUGUI tmp = OptionText(i);
             tmp.DOKill();
-            tmp.color = Color.red;
+            tmp.color = WrongColor;
         }
         twoAnswers = false;
         firstChoice = -1;
@@ -1144,7 +1144,9 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     // MARCAPÁGINAS (IBookmarkLevel)
     // =========================
 
-    static readonly Color ChosenColor = new Color(0.15f, 0.35f, 0.85f);
+    static readonly Color InkColor = new Color(0.11f, 0.153f, 0.2f);
+    static readonly Color WrongColor = new Color(0.77f, 0.2f, 0.13f);
+    static readonly Color ChosenColor = new Color(0.153f, 0.42f, 0.62f);
     static readonly Color LightColor = new Color(0.95f, 0.6f, 0.05f);
 
     private readonly HashSet<int> removedOptions = new HashSet<int>();

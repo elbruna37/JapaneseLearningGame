@@ -189,7 +189,7 @@ public class BookmarkUI : MonoBehaviour
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
         rt.offsetMin = rt.offsetMax = Vector2.zero;
-        popup.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.65f);
+        popup.GetComponent<Image>().color = new Color(0.11f, 0.153f, 0.2f, 0.85f);
 
         var size = new Vector2(280f, 360f);
         float step = size.x + 30f;
