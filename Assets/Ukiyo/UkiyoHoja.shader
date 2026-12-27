@@ -28,6 +28,7 @@ Shader "Ukiyo/Hoja"
         [HideInInspector] _RecibeSombra ("Recibe sombra", Float) = 0
         [HideInInspector] [NoScaleOffset] _FotoDelante ("Foto de la cara de delante", 2D) = "black" {}
         [HideInInspector] [NoScaleOffset] _FotoDetras ("Foto de la cara de detras", 2D) = "black" {}
+        [HideInInspector] _Adelanto ("Cuanto se adelanta hacia la camara", Float) = 0
         [HideInInspector] _Marca ("Marca para el contorno", Float) = 0.5
     }
 
@@ -66,16 +67,17 @@ Shader "Ukiyo/Hoja"
 
             sampler2D _Pagina0, _Pagina1, _Pagina2, _Pagina3, _FotoDelante, _FotoDetras;
             fixed4 _Tinte0, _Tinte1, _Tinte2, _Tinte3, _Sombra, _SombraLomo;
-            float _AnchoLomo, _Delante, _Detras, _LomoDerecha, _RecibeSombra, _Marca;
+            float _AnchoLomo, _Delante, _Detras, _LomoDerecha, _RecibeSombra, _Marca, _Adelanto;
 
             v2f vert(appdata v)
             {
                 v2f o;
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
-                o.pos = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
                 o.foto = v.foto;
                 o.worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
+                // Más cerca de la cámara, pero en el mismo sitio de la pantalla: tapa lo que asomaría por poco
+                o.pos = UnityWorldToClipPos(lerp(o.worldPos, _WorldSpaceCameraPos, _Adelanto));
                 UNITY_TRANSFER_SHADOW(o, v.uv);
                 return o;
             }
@@ -134,9 +136,18 @@ Shader "Ukiyo/Hoja"
 
             struct v2f { V2F_SHADOW_CASTER; };
 
+            float _Adelanto;
+
             v2f vert(appdata_base v)
             {
                 v2f o;
+                // Mismo adelanto que arriba, solo en la profundidad: en las sombras hay desplazamiento (bias)
+                if (unity_LightShadowBias.z == 0)
+                {
+                    float3 world = mul(unity_ObjectToWorld, v.vertex).xyz;
+                    world = lerp(world, _WorldSpaceCameraPos, _Adelanto);
+                    v.vertex = mul(unity_WorldToObject, float4(world, 1));
+                }
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
                 return o;
             }

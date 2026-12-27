@@ -7,8 +7,7 @@ using UnityEngine.UI;
 // Tienda siempre disponible en el selector de nivel (antes de cada acto). Va en el LevelSelector.
 // La tienda está en la página siguiente a la del selector: al pulsar "Tienda" se pasa una hoja y aparecen los dos
 // paneles (ShopHUD), uno en cada página. El botón de volver devuelve la hoja atrás.
-// Los marcapáginas en venta son modelos 3D: en reposo se ven en 3D, y solo al abrir la tienda empiezan en la foto de la
-// página, para no atravesar la hoja que se levanta de encima.
+// Los marcapáginas en venta son modelos 3D y no van en la foto de la página: la hoja los destapa al abrir y los tapa al volver.
 // Todo está hecho en la escena y se asigna en el inspector. La vida y el acto los pone HUDManager.
 //
 // Ofertas: cada hueco (ShopOffer) es un modelo de marcapáginas (prefab Marcapaginas) con su botón de compra.
@@ -107,7 +106,9 @@ public class ShopPage : MonoBehaviour
     void Start()
     {
         // La moneda y lo demás de la página izquierda siempre va en la foto: es la página que se levanta y la que cae
-        SetPrinted(leftPanel, true);
+        int layer = LayerMask.NameToLayer("UI");
+        foreach (Renderer r in leftPanel.GetComponentsInChildren<Renderer>(true))
+            r.gameObject.layer = layer;
     }
 
     void OnEnable()
@@ -132,10 +133,10 @@ public class ShopPage : MonoBehaviour
         AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
         {
             ShowShop();
-            SetPrinted(rightPanel, true);
+            ShowModels(false);
         },
         () => turning = false,
-        () => SetPrinted(rightPanel, false));
+        () => ShowModels(true));
     }
 
     public void CloseShop()
@@ -187,13 +188,11 @@ public class ShopPage : MonoBehaviour
         SetOpen(false);
     }
 
-    // Con 'printed', los objetos 3D de un panel pasan a la capa de los Canvas: salen en la foto de la página
-    // y se esconden mientras gira la hoja, como los textos
-    static void SetPrinted(GameObject panel, bool printed)
+    // Los marcapáginas en venta ya están puestos, pero no se ven hasta que la hoja empieza a destaparlos
+    void ShowModels(bool visible)
     {
-        int layer = LayerMask.NameToLayer(printed ? "UI" : "Default");
-        foreach (Renderer r in panel.GetComponentsInChildren<Renderer>(true))
-            r.gameObject.layer = layer;
+        foreach (Renderer r in rightPanel.GetComponentsInChildren<Renderer>(true))
+            r.forceRenderingOff = !visible;
     }
 
     static CanvasGroup GetGroup(GameObject panel) =>

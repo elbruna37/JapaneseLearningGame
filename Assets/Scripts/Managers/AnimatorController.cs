@@ -50,8 +50,9 @@ public class AnimatorController : MonoBehaviour
     // - 'changePages' pone el contenido de las páginas nuevas (activa sus Canvas y quita los de antes). Se llama antes de
     //   girar y no se ve: el papel lleva impreso lo que había y lo que habrá, así que no hace falta borrar nada antes.
     // - 'onComplete' se llama al terminar, cuando ya se ven los Canvas de verdad y se pueden pulsar.
-    // - 'onCovered' se llama cuando la hoja ya tapa la página a la que va ("Cubre Izquierda" en el componente Libro).
-    //   Solo hace falta para lo que no sale en la foto, como los objetos 3D.
+    // Para los objetos 3D de la página derecha, que no van impresos:
+    // - 'onLift' (NextRound) se llama cuando la hoja empieza a levantarse de encima de ellos.
+    // - 'onCovered' (PreviousPage) se llama cuando la hoja ya los tapa ("Cubre Izquierda" en el componente Libro).
 
     public void PasarPagina()
     {
@@ -59,17 +60,17 @@ public class AnimatorController : MonoBehaviour
     }
 
     // Pasa una hoja y deja a la vista páginas del mismo tipo que las que había
-    public void NextRound(System.Action changePages, System.Action onComplete = null, System.Action onCovered = null)
+    public void NextRound(System.Action changePages, System.Action onComplete = null, System.Action onLift = null)
     {
-        NextRound(izquierdaActual, derechaActual, changePages, onComplete, onCovered);
+        NextRound(izquierdaActual, derechaActual, changePages, onComplete, onLift);
     }
 
     // Pasa una hoja y deja a la vista páginas de los tipos 'izquierda' y 'derecha'
-    public void NextRound(TipoDePagina izquierda, TipoDePagina derecha, System.Action changePages, System.Action onComplete = null, System.Action onCovered = null)
+    public void NextRound(TipoDePagina izquierda, TipoDePagina derecha, System.Action changePages, System.Action onComplete = null, System.Action onLift = null)
     {
         izquierdaActual = izquierda;
         derechaActual = derecha;
-        Turn(libro.Pasar(izquierda, derecha, Changing(changePages), onCovered), onComplete);
+        Turn(libro.Pasar(izquierda, derecha, Changing(changePages), onLift), onComplete);
     }
 
     // Devuelve una hoja hacia atrás: se levanta la página izquierda y cae sobre la derecha

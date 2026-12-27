@@ -39,12 +39,14 @@ public class Libro : MonoBehaviour
 
     const int Filas = 10;                 // divisiones de una hoja a lo alto
     const float Separacion = 0.0025f;      // entre hojas que van casi juntas, para que no se mezclen
+    const float PorEncima = 0.04f;        // lo que se adelanta hacia la cámara (en partes de la distancia) para tapar lo 3D
     const float VueloCanto = 0.045f;      // lo que asoman las hojas de abajo del taco
 
     static readonly int DelanteId = Shader.PropertyToID("_Delante");
     static readonly int DetrasId = Shader.PropertyToID("_Detras");
     static readonly int MarcaId = Shader.PropertyToID("_Marca");
     static readonly int SombraId = Shader.PropertyToID("_RecibeSombra");
+    static readonly int AdelantoId = Shader.PropertyToID("_Adelanto");
     static readonly int FotoDelanteId = Shader.PropertyToID("_FotoDelante");
     static readonly int FotoDetrasId = Shader.PropertyToID("_FotoDetras");
 
@@ -67,6 +69,7 @@ public class Libro : MonoBehaviour
         public MeshRenderer renderer;
         public Mesh mesh;
         public bool enUso;
+        public int turno;     // orden en que ha salido
         public float marca;   // número propio, para que el contorno distinga una hoja de otra
     }
 
@@ -429,16 +432,21 @@ public class Libro : MonoBehaviour
     // Todos los pasos de página van igual:
     // - 'cambiar' pone los Canvas de las páginas nuevas (activa unos, quita otros). Se llama antes de girar, sin que se vea.
     // - Durante el giro los Canvas están escondidos y el papel lleva impresa su foto: la que había y la que habrá.
-    // - 'alCubrir' se llama cuando la hoja ya tapa la página a la que va.
     // - Al terminar se quitan las fotos y se ven los Canvas de verdad.
 
-    // Pasa una hoja hacia delante y deja a la vista páginas de los tipos 'izquierda' y 'derecha'
-    public IEnumerator Pasar(TipoDePagina izquierda, TipoDePagina derecha, System.Action cambiar = null, System.Action alCubrir = null)
+    // Pasa una hoja hacia delante y deja a la vista páginas de los tipos 'izquierda' y 'derecha'.
+    // 'alLevantar' se llama cuando la hoja empieza a levantarse: es el momento de enseñar los objetos 3D de la página de
+    // debajo. Con él, la hoja se dibuja por delante de ellos aunque sean más gruesos que el hueco que hay.
+    public IEnumerator Pasar(TipoDePagina izquierda, TipoDePagina derecha, System.Action cambiar = null, System.Action alLevantar = null)
     {
-        return ConFotos(izquierda, derecha, menu, cambiar, (i, d) => Girar(i, d, true, duracion, alCubrir));
+        return ConFotos(izquierda, derecha, menu, cambiar, (i, d) =>
+        {
+            alLevantar?.Invoke();
+            return Girar(i, d, true, duracion, null, alLevantar != null);
+        });
     }
 
-    // Devuelve una hoja a la derecha
+    // Devuelve una hoja a la derecha. 'alCubrir' se llama cuando ya tapa la página derecha
     public IEnumerator Volver(TipoDePagina izquierda, TipoDePagina derecha, System.Action cambiar = null, System.Action alCubrir = null)
     {
         return ConFotos(izquierda, derecha, menu, cambiar, (i, d) => Girar(i, d, false, duracion, alCubrir));
@@ -519,7 +527,7 @@ public class Libro : MonoBehaviour
         alAcabar();
     }
 
-    IEnumerator Girar(Pagina izquierda, Pagina derecha, bool adelante, float segundos, System.Action alCubrir)
+    IEnumerator Girar(Pagina izquierda, Pagina derecha, bool adelante, float segundos, System.Action alCubrir, bool porEncima = false)
     {
         Hoja hoja;
         while ((hoja = hojas.Find(h => !h.enUso)) == null) yield return null;
@@ -535,13 +543,7 @@ public class Libro : MonoBehaviour
         Poner(origen, adelante ? derecha : izquierda);
 
         // Varias en el aire: la que salió antes va por encima en el lado de salida y por debajo en el de llegada
-        int turno = lanzadas++ % hojasEnReserva;
-        float sale = Separacion * (hojasEnReserva - turno);
-        float llega = Separacion * (1 + turno);
-        float alturaDerecha = adelante ? sale : llega;
-        float alturaIzquierda = adelante ? llega : sale;
-
-        ModelarHoja(hoja, adelante ? 0f : 1f, alturaDerecha, alturaIzquierda);
+        hoja.turno = lanzadas++;
         hoja.go.SetActive(true);
 
         for (float t = 0f; t < segundos; t += Time.deltaTime)
@@ -549,7 +551,21 @@ public class Libro : MonoBehaviour
             float parte = t / segundos;
             // Sale y llega despacio, pero sin pararse
             float giro = Mathf.Lerp(parte, Mathf.SmoothStep(0f, 1f, parte), 0.35f);
-            ModelarHoja(hoja, adelante ? giro : 1f - giro, alturaDerecha, alturaIzquierda);
+
+            int primera = hoja.turno;   // la más antigua de las que siguen en el aire
+            foreach (Hoja otra in hojas)
+                if (otra.enUso) primera = Mathf.Min(primera, otra.turno);
+            float sale = Separacion * (lanzadas - hoja.turno);
+            float llega = Separacion * (1 + hoja.turno - primera);
+            ModelarHoja(hoja, adelante ? giro : 1f - giro, adelante ? sale : llega, adelante ? llega : sale);
+
+            if (porEncima)
+            {
+                hoja.renderer.GetPropertyBlock(bloque);
+                bloque.SetFloat(AdelantoId, PorEncima * (1f - Mathf.SmoothStep(0f, 1f, giro / cubreIzquierda)));
+                hoja.renderer.SetPropertyBlock(bloque);
+            }
+
             if (alCubrir != null && giro >= cubreIzquierda)
             {
                 alCubrir();

@@ -109,7 +109,9 @@ public class HUDManager : MonoBehaviour
         SetActiveIfAssigned(roundText, showLife && inQuestions && showRound);
 
         RunState run = GameManager.Instance.run;
-        if (run.round != lastRoundShown || run.act != lastRoundActShown)
+        // Al acabar el acto la ronda vuelve a 1, pero la página de preguntas se queda con la última hasta que se pasa
+        bool actFinished = inQuestions && run.act != lastRoundActShown;
+        if (!actFinished && (run.round != lastRoundShown || run.act != lastRoundActShown))
             UpdateRoundDisplay();
 
         // Mientras gira una hoja, lo que se ve en las páginas es una foto: no se puede pulsar
