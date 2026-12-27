@@ -1125,7 +1125,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             if (!wasChosen && !(isAnswer && !isCorrect)) continue;
 
             tmp.DOKill();
-            tmp.color = !wasChosen ? Color.gray : isCorrect ? Color.green : Color.red;   // en gris, cuál era la correcta
+            tmp.color = !wasChosen ? Color.gray : isCorrect ? RightColor : WrongColor;   // en gris, cuál era la correcta
             if (wasChosen && !isCorrect) continue;
             tmp.fontStyle = FontStyles.Bold;
             tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
@@ -1145,6 +1145,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     // =========================
 
     static readonly Color InkColor = new Color(0.11f, 0.153f, 0.2f);
+    static readonly Color RightColor = new Color(0.29f, 0.45f, 0.24f);
     static readonly Color WrongColor = new Color(0.77f, 0.2f, 0.13f);
     static readonly Color ChosenColor = new Color(0.153f, 0.42f, 0.62f);
     static readonly Color LightColor = new Color(0.95f, 0.6f, 0.05f);

@@ -22039,7 +22039,7 @@ MonoBehaviour:
   ink: {r: 0.106, g: 0.145, b: 0.188, a: 0.92}
   lineWidth: 3
   threshold: 0.6
-  paperStrength: 1
+  paperStrength: 0.35
 --- !u!20 &1438489801
 Camera:
   m_ObjectHideFlags: 0
@@ -22146,7 +22146,7 @@ Light:
     m_CustomResolution: -1
     m_Strength: 1
     m_Bias: 0.05
-    m_NormalBias: 0.4
+    m_NormalBias: 0
     m_NearPlane: 0.2
     m_CullingMatrixOverride:
       e00: 1

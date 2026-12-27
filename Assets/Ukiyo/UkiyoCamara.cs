@@ -14,7 +14,7 @@ public class UkiyoCamara : MonoBehaviour
     [SerializeField, Range(0.5f, 8f)] private float lineWidth = 3f;
     [Tooltip("Cuánto tiene que doblarse la superficie para llevar línea. Más bajo: más líneas")]
     [SerializeField, Range(0.1f, 4f)] private float threshold = 0.6f;
-    [SerializeField, Range(0f, 1f)] private float paperStrength = 1f;
+    [SerializeField, Range(0f, 1f)] private float paperStrength = 0.35f;
 
     private static readonly int PaperId = Shader.PropertyToID("_Papel");
     private static readonly int InkId = Shader.PropertyToID("_Tinta");

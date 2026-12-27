@@ -7,6 +7,7 @@ Shader "Hidden/Ukiyo/Contorno"
     {
         _MainTex ("", 2D) = "white" {}
         _Papel ("", 2D) = "white" {}
+        _Tinta ("", Color) = (0,0,0,1)
     }
 
     SubShader
@@ -50,10 +51,12 @@ Shader "Hidden/Ukiyo/Contorno"
                 // La tinta no pinta igual en todas partes: el grosor cambia un poco con el papel
                 float2 paperUV = i.uv * _ScreenParams.xy * _Papel_TexelSize.xy;
                 float ink = tex2Dlod(_Papel, float4(paperUV * 0.13, 0, 0)).r;
-                float radius = max(_Grosor * _ScreenParams.y / 1080 * lerp(0.8, 1.2, ink) * 0.5, 0.75);
+                float c = Inverse(uv);
+                // De lejos la línea se afina, para no tapar lo pequeño de la mesa: entera a 3 m, algo más de la mitad a 7 m
+                float far = lerp(1, 0.6, saturate((1 / c - 3) / 4));
+                float radius = max(_Grosor * far * _ScreenParams.y / 1080 * lerp(0.8, 1.2, ink) * 0.5, 0.75);
                 float2 px = radius / _ScreenParams.xy;
 
-                float c = Inverse(uv);
                 float e = max(
                     max(Edge(uv, float2(px.x, 0), c), Edge(uv, float2(0, px.y), c)),
                     max(Edge(uv, px * 0.7071, c), Edge(uv, float2(px.x, -px.y) * 0.7071, c)));
