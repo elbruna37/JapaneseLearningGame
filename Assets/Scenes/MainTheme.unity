@@ -931,9 +931,7 @@ PrefabInstance:
       propertyPath: m_Name
       value: Book
       objectReference: {fileID: 0}
-    m_RemovedComponents:
-    - {fileID: 4536654759089105566, guid: 7d3575eeee96bd14380514a7f662740f, type: 3}
-    - {fileID: 4634624427177764554, guid: 7d3575eeee96bd14380514a7f662740f, type: 3}
+    m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

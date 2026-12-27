@@ -1,91 +1,79 @@
 using System.Collections;
 using UnityEngine;
 
+// Da las √≥rdenes de animaci√≥n al libro (componente Libro) y lleva la cuenta de lo que est√° girando.
 public class AnimatorController : MonoBehaviour
 {
     public static AnimatorController Instance { get; private set; }
 
-    private Animator PageAnimator;
-    private Animator BookAnimator;
+    private Libro libro;
 
-    // Cu·ntos pasos de p·gina hay en marcha. El HUD lo usa para esconder la vida mientras gira la hoja.
+    // Cu√°ntos pasos de p√°gina hay en marcha. El HUD lo usa para esconder la vida mientras gira la hoja.
     private int turnsInProgress = 0;
     public bool IsTurningPages => turnsInProgress > 0;
 
-    // Momento del giro de NextRound (0-1) en que la hoja tapa la p·gina izquierda.
-    // AhÌ se borran las filas, se oculta la p·gina de preguntas y se esconde la vida.
-    [SerializeField, Range(0f, 1f)] private float leftPageCoveredAt = 0.5f;
     private int nextRoundTurns = 0;
     private bool leftPageCovered = false;
 
-    // true desde que la hoja de NextRound tapa la p·gina izquierda hasta que termina de girar
+    // true desde que la hoja de NextRound tapa la p√°gina izquierda hasta que termina de girar
     public bool IsLeftPageCovered => leftPageCovered;
-    // true si hay en marcha alg˙n giro que no es de NextRound (pasar varias p·ginas, volver al men˙)
+    // true si hay en marcha alg√∫n giro que no es de NextRound (pasar varias p√°ginas, volver al men√∫)
     public bool IsTurningOtherPages => turnsInProgress > nextRoundTurns;
 
-    [Header("Paso de p·gina entre rondas")]
-    [SerializeField] private string nextRoundState = "Page_016|ultima_pagina";
-    [SerializeField] private int nextRoundLayer = 15; // "Capa 15": solo anima la p·gina 16
-
-    private string[] estados = {
-        "Page_002|pasar_varias", "Page_003|pasar_varias", "Page_004|pasar_varias",
-        "Page_005|pasar_varias", "Page_006|pasar_varias", "Page_007|pasar_varias",
-        "Page_008|pasar_varias", "Page_009|pasar_varias", "Page_010|pasar_varias",
-        "Page_011|pasar_varias", "Page_012|pasar_varias", "Page_013|pasar_varias",
-        "Page_014|pasar_varias", "Page_015|pasar_varias", "Page_016|ultima_pagina"
-    };
-
+    // Tipo de las p√°ginas que se ven (o que se ver√°n cuando acabe el giro en marcha)
+    private TipoDePagina paginaActual = TipoDePagina.Blanca;
 
     private void Awake()
     {
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
 
-        PageAnimator = GameObject.Find("Paginas").GetComponent<Animator>();
-        BookAnimator = GameObject.Find("Cubierta").GetComponent<Animator>();
+        libro = FindObjectOfType<Libro>();
+        if (libro == null) Debug.LogError("AnimatorController: no hay ning√∫n Libro en la escena");
     }
 
     // =========================
-    // M…TODOS P⁄BLICOS ANIMACIONES LIBRO (API)
+    // M√âTODOS P√öBLICOS ANIMACIONES LIBRO (API)
     //  Llamadas:
     //      AnimatorController.Instance.AbrirLibro(true);
-    //      AnimatorController.Instance.PasarVariasPaginas();
     //      AnimatorController.Instance.PasarPagina();
-    //      AnimatorController.Instance.UltimaPagina();
-    //      AnimatorController.Instance.NextRound();
+    //      AnimatorController.Instance.PasarVariasPaginas();
+    //      AnimatorController.Instance.NextRound(TipoDePagina.Genkouyoshi);
     //      AnimatorController.Instance.VolverAlMenu();
     // =========================
 
     public void AbrirLibro(bool value, System.Action onComplete = null)
     {
-        BookAnimator.SetBool("abrir_libro", value);
-
-        if (onComplete != null)
-            StartCoroutine(WaitThen(WaitForTriggeredAnimation(BookAnimator), onComplete));
+        StartCoroutine(WaitThen(libro.Abrir(value), onComplete));
     }
 
     public void PasarPagina()
     {
-        PageAnimator.SetTrigger("pasar_pagina");
+        StartCoroutine(libro.Pasar(paginaActual));
     }
 
-    public void UltimaPagina()
+    // Pasa una hoja y deja a la vista p√°ginas del mismo tipo que las que hab√≠a
+    public void NextRound(System.Action onComplete = null, System.Action onLeftPageCovered = null)
     {
-        PageAnimator.SetTrigger("ultima_pagina");
+        NextRound(paginaActual, onComplete, onLeftPageCovered);
     }
 
-    public void NextRound(System.Action onComplete = null)
+    // Pasa una hoja y deja a la vista p√°ginas del tipo 'pagina'.
+    // onLeftPageCovered se llama cuando la hoja tapa la p√°gina izquierda ("Cubre Izquierda" en el componente Libro):
+    // sirve para cambiar lo que hay en la p√°gina justo en ese momento.
+    public void NextRound(TipoDePagina pagina, System.Action onComplete = null, System.Action onLeftPageCovered = null)
     {
-        // Se reutiliza la p·gina 16 en la capa 15 (la de "ultima_pagina"): empezar el clip
-        // desde 0 la devuelve a la derecha y la vuelve a pasar, asÌ el libro no se acaba nunca.
-        // Esta capa solo anima la p·gina 16, asÌ que no afecta a la pose de las dem·s.
-        PageAnimator.Play(nextRoundState, nextRoundLayer, 0f);
-
+        paginaActual = pagina;
         nextRoundTurns++;
         leftPageCovered = false;
-        StartCoroutine(WaitForLayerProgress(PageAnimator, nextRoundLayer, leftPageCoveredAt, () => leftPageCovered = true));
 
-        StartCoroutine(TrackTurn(WaitForLayer(PageAnimator, nextRoundLayer), () =>
+        IEnumerator turn = libro.Pasar(pagina, () =>
+        {
+            leftPageCovered = true;
+            onLeftPageCovered?.Invoke();
+        });
+
+        StartCoroutine(TrackTurn(turn, () =>
         {
             nextRoundTurns--;
             if (nextRoundTurns == 0) leftPageCovered = false;
@@ -93,76 +81,24 @@ public class AnimatorController : MonoBehaviour
         }));
     }
 
-    // Igual que NextRound, pero adem·s llama a onLeftPageCovered cuando la hoja tapa la p·gina izquierda
-    // (leftPageCoveredAt). Sirve para cambiar lo que hay en la p·gina justo en ese momento.
-    public void NextRound(System.Action onComplete, System.Action onLeftPageCovered)
-    {
-        NextRound(onComplete);
-
-        if (onLeftPageCovered != null)
-            StartCoroutine(WaitForLayerProgress(PageAnimator, nextRoundLayer, leftPageCoveredAt, onLeftPageCovered));
-    }
-
     public void PasarVariasPaginas(System.Action onComplete = null)
     {
-        StartCoroutine(TrackTurn(LunchAnimationsOnTime(null), onComplete));
+        paginaActual = TipoDePagina.Blanca;
+        StartCoroutine(TrackTurn(libro.PasarVarias(paginaActual, true), onComplete));
     }
 
     public void VolverAlMenu(System.Action onComplete = null)
     {
-        Debug.Log("Iniciando pasado de paginas invertido");
-        StartCoroutine(TrackTurn(ReverseAnimationsInTime(null), onComplete));
+        paginaActual = TipoDePagina.Blanca;
+        StartCoroutine(TrackTurn(libro.PasarVarias(paginaActual, false), () =>
+        {
+            GameManager.Instance.menuIsReady = true;
+            onComplete?.Invoke();
+        }));
     }
 
     // =========================
     // COROUTINAS
-    // =========================
-
-    IEnumerator LunchAnimationsOnTime(System.Action onComplete)
-    {
-        float tiempoInicial = Time.time;
-
-        for (int i = 0; i < estados.Length; i++)
-        {
-            int capa = i + 1;
-            float tiempoObjetivo = tiempoInicial + (i * 0.1f);
-
-            while (Time.time < tiempoObjetivo)
-                yield return null;
-
-            PageAnimator.Play(estados[i], capa);
-        }
-
-        // Esperar a que termine la ˙ltima p·gina (antes se avisaba cuando empezaba)
-        yield return WaitForLayer(PageAnimator, estados.Length);
-
-        onComplete?.Invoke();
-    }
-
-    public IEnumerator ReverseAnimationsInTime(System.Action onComplete)
-    {
-        float tiempoInicial = Time.time;
-
-        for (int i = estados.Length - 1; i >= 0; i--)
-        {
-            int capa = i + 1;
-            float tiempoObjetivo = tiempoInicial + ((estados.Length - 1 - i) * 0.1f);
-
-            while (Time.time < tiempoObjetivo)
-                yield return null;
-
-            PageAnimator.Play(estados[i] + " reverse", capa);
-        }
-
-        // La ˙ltima en lanzarse es la de la capa 1
-        yield return WaitForLayer(PageAnimator, 1);
-
-        GameManager.Instance.menuIsReady = true;
-        onComplete?.Invoke();
-    }
-
-    // =========================
-    // ESPERAS A QUE TERMINE UNA ANIMACI”N
     // =========================
 
     // Marca que hay una hoja girando mientras dura 'turn'
@@ -175,7 +111,7 @@ public class AnimatorController : MonoBehaviour
         }
         finally
         {
-            turnsInProgress--; // tambiÈn si se para la corrutina a medias
+            turnsInProgress--; // tambi√©n si se para la corrutina a medias
         }
         onComplete?.Invoke();
     }
@@ -184,87 +120,5 @@ public class AnimatorController : MonoBehaviour
     {
         yield return wait;
         onComplete?.Invoke();
-    }
-
-    // Espera a que termine el estado que acaba de lanzarse con Play en una capa
-    IEnumerator WaitForLayer(Animator anim, int layer, float maxWait = 5f)
-    {
-        yield return null; // el Play se aplica en el siguiente update del Animator
-
-        float start = Time.time;
-
-        // Si se relanza el mismo estado (NextRound reutiliza la p·gina 16), en este frame la capa
-        // a˙n puede dar el clip anterior ya terminado (normalizedTime >= 1). Esperar a que reinicie.
-        while (anim.GetCurrentAnimatorStateInfo(layer).normalizedTime >= 1f && Time.time - start < 0.5f)
-            yield return null;
-        int playing = anim.GetCurrentAnimatorStateInfo(layer).fullPathHash;
-
-        while (Time.time - start < maxWait)
-        {
-            AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(layer);
-            if (info.fullPathHash != playing || info.normalizedTime >= 1f)
-                break;
-
-            yield return null;
-        }
-    }
-
-    // Espera a que el estado reciÈn lanzado en una capa llegue a 'fraction' (0-1) y llama a onReached
-    IEnumerator WaitForLayerProgress(Animator anim, int layer, float fraction, System.Action onReached, float maxWait = 5f)
-    {
-        yield return null; // el Play se aplica en el siguiente update del Animator
-
-        float start = Time.time;
-
-        // Igual que en WaitForLayer: si se relanza el mismo estado, esperar a que reinicie
-        while (anim.GetCurrentAnimatorStateInfo(layer).normalizedTime >= 1f && Time.time - start < 0.5f)
-            yield return null;
-
-        while (anim.GetCurrentAnimatorStateInfo(layer).normalizedTime < fraction && Time.time - start < maxWait)
-            yield return null;
-
-        onReached?.Invoke();
-    }
-
-    // Espera a que termine la animaciÛn que lanza un trigger o un bool, en las capas que se muevan.
-    // Si ninguna capa cambia de estado en 1 segundo (no habÌa transiciÛn), no espera m·s.
-    IEnumerator WaitForTriggeredAnimation(Animator anim, float maxWait = 5f)
-    {
-        int layers = anim.layerCount;
-        int[] before = new int[layers];
-        for (int i = 0; i < layers; i++)
-            before[i] = anim.GetCurrentAnimatorStateInfo(i).fullPathHash;
-
-        float start = Time.time;
-        var moving = new System.Collections.Generic.List<int>();
-
-        // 1) Detectar quÈ capas arrancan
-        while (moving.Count == 0 && Time.time - start < 1f)
-        {
-            yield return null;
-            for (int i = 0; i < layers; i++)
-            {
-                if (anim.IsInTransition(i) || anim.GetCurrentAnimatorStateInfo(i).fullPathHash != before[i])
-                    moving.Add(i);
-            }
-        }
-
-        // 2) Esperar a que cada una termine su transiciÛn y su clip
-        foreach (int layer in moving)
-        {
-            while (anim.IsInTransition(layer) && Time.time - start < maxWait)
-                yield return null;
-
-            int playing = anim.GetCurrentAnimatorStateInfo(layer).fullPathHash;
-
-            while (Time.time - start < maxWait)
-            {
-                AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(layer);
-                if (info.fullPathHash != playing || info.normalizedTime >= 1f)
-                    break;
-
-                yield return null;
-            }
-        }
     }
 }

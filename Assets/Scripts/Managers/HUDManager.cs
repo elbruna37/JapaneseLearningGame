@@ -236,7 +236,7 @@ public class HUDManager : MonoBehaviour
         SetMode(reviewMode, type == LevelType.Review, "Review Mode");
         SetMode(bossMode, type == LevelType.Boss, "Boss Mode");
 
-        AnimatorController.Instance.NextRound(() =>
+        AnimatorController.Instance.NextRound(type.Pagina(), () =>
         {
             canvasTutorial.SetActive(true);
             inQuestions = true;
@@ -253,15 +253,15 @@ public class HUDManager : MonoBehaviour
     }
 
     // Al acabar un acto sin perder toda la vida: pasar página hacia delante y volver al selector de nivel
-    // La página de preguntas desaparece cuando la hoja tapa la página izquierda (leftPageCoveredAt en
-    // AnimatorController), igual que las filas al pasar página a mitad de acto. 'onPageCovered' se llama en ese momento.
+    // La página de preguntas desaparece cuando la hoja tapa la página izquierda ("Cubre Izquierda" en
+    // el componente Libro), igual que las filas al pasar página a mitad de acto. 'onPageCovered' se llama en ese momento.
     public void ShowLevelSelectorAfterAct(System.Action onPageCovered)
     {
         // La ronda está en la página derecha, que es la que gira:
         // se esconde antes de empezar, si no se ve por encima de la hoja
         inQuestions = false;
 
-        AnimatorController.Instance.NextRound(() =>
+        AnimatorController.Instance.NextRound(TipoDePagina.Blanca, () =>
         {
             if (GameManager.Instance.isGameOver) return;
             canvasLevelSelector.SetActive(true);
