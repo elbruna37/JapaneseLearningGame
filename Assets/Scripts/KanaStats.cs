@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 // Memoria de los kana que falla el jugador, para que salgan más a menudo en los tests.
@@ -59,6 +60,16 @@ public static class KanaStats
         result.Sort((a, b) => Weight(script, b).CompareTo(Weight(script, a)));
         if (result.Count > count) result.RemoveRange(count, result.Count - count);
         return result;
+    }
+
+    // Los 'count' kana con más peso de las dos escrituras, de más a menos. Entre iguales, antes los más fallados.
+    // Solo los que has fallado y aún no has recuperado (peso mayor que 1)
+    public static List<(KanaScript script, int kana)> Heaviest(int count)
+    {
+        Load();
+        return data.entries.Where(e => e.weight > MinWeight)
+            .OrderByDescending(e => e.weight).ThenByDescending(e => e.timesFailed).Take(count)
+            .Select(e => (e.script, e.kana)).ToList();
     }
 
     // Acierto: el peso baja 1 punto, sin bajar de 1

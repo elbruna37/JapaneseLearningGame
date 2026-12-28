@@ -37,9 +37,9 @@ public class ShopPage : MonoBehaviour
     }
 
     [Header("Selector (se esconde con la tienda abierta)")]
-    [SerializeField] private TMP_Text yenText;
-    [SerializeField] private string yenFormat = "Yenes: {0}";
     [SerializeField] private Button shopButton;
+    [Tooltip("Los kana que más fallas, debajo del botón de la tienda")]
+    [SerializeField] private KanaNotes notes;
     [Tooltip("Los botones de tipo de nivel")]
     [SerializeField] private GameObject levelOptions;
 
@@ -209,7 +209,7 @@ public class ShopPage : MonoBehaviour
     {
         leftPanel.SetActive(open);
         levelOptions.SetActive(!open);
-        yenText.gameObject.SetActive(!open);
+        notes.gameObject.SetActive(!open);
         shopButton.gameObject.SetActive(!open);
     }
 
@@ -514,7 +514,6 @@ public class ShopPage : MonoBehaviour
 
     void ShowCurrency(int total)
     {
-        yenText.text = string.Format(yenFormat, total);
         shopYenText.text = total.ToString();
     }
 }
