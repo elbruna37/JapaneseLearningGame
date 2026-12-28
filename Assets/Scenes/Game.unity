@@ -5089,7 +5089,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Truco: un gato (NEko) con la cola enroscada'
+  m_text: un gato (NEko) con la cola enroscada
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
   m_sharedMaterial: {fileID: -3183503075488105024, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
@@ -18291,7 +18291,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Truco: un gato (NEko) con la cola enroscada'
+  m_text: un gato (NEko) con la cola enroscada
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
   m_sharedMaterial: {fileID: -3183503075488105024, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
@@ -29195,7 +29195,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Truco: un gato (NEko) con la cola enroscada'
+  m_text: un gato (NEko) con la cola enroscada
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
   m_sharedMaterial: {fileID: -3183503075488105024, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
@@ -33872,7 +33872,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Truco: un gato (NEko) con la cola enroscada'
+  m_text: un gato (NEko) con la cola enroscada
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
   m_sharedMaterial: {fileID: -3183503075488105024, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
@@ -42078,7 +42078,6 @@ MonoBehaviour:
     romaji: {fileID: 1286588739}
     weight: {fileID: 849016517}
     hint: {fileID: 1199047693}
-  hintFormat: 'Truco: {0}'
   highColor: {r: 0.77, g: 0.2, b: 0.13, a: 1}
   mediumColor: {r: 0.72, g: 0.54, b: 0.1, a: 1}
   lowColor: {r: 0.29, g: 0.45, b: 0.24, a: 1}
@@ -43208,7 +43207,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Truco: un gato (NEko) con la cola enroscada'
+  m_text: un gato (NEko) con la cola enroscada
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}
   m_sharedMaterial: {fileID: -3183503075488105024, guid: 57e988a2f23a99848be828bcc002e1f3, type: 2}

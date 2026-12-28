@@ -19,7 +19,6 @@ public class KanaNotes : MonoBehaviour
     }
 
     [SerializeField] private Row[] rows;
-    [SerializeField] private string hintFormat = "Truco: {0}";
 
     [Header("Colores del peso: 4 y 5, 2 y 3, y 1")]
     [SerializeField] private Color highColor = new Color(0.77f, 0.2f, 0.13f);
@@ -64,7 +63,7 @@ public class KanaNotes : MonoBehaviour
         int weight = KanaStats.Weight(script, kana);
         row.kana.text = KanaDatabase.Get(kana, script == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana);
         row.romaji.text = KanaDatabase.GetRomaji(kana);
-        row.hint.text = string.Format(hintFormat, KanaHints.Get(script, kana));
+        row.hint.text = KanaHints.Get(script, kana);
         row.weight.text = new string('●', weight) + new string('○', KanaStats.MaxWeight - weight) + " " + weight;
         row.weight.color = weight >= 4 ? highColor : weight >= 2 ? mediumColor : lowColor;
     }
