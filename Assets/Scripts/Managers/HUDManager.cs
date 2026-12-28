@@ -21,8 +21,7 @@ public class HUDManager : MonoBehaviour
     // (p. ej. en Parejas no se dibuja ningún kana aleatorio)
     [SerializeField] private GameObject kanaTestMode;   // RandomKana (LevelGenerator)
     [SerializeField] private GameObject pairsMode;      // Pairs (PairsLevel)
-    // Todavía sin página en la escena: se puede dejar vacío mientras no se ofrezca en el selector
-    [SerializeField] private GameObject reviewMode;     // Review (ReviewLevel)
+    [SerializeField] private GameObject reviewMode;     // Review (PatternLevel)
     [SerializeField] private GameObject bossMode;       // Boss (BossLevel)
 
     public GameObject LifeHUD;

@@ -12,7 +12,7 @@ public enum LevelType
     KatakanaTest = 2,
     Pairs = 3,
     // 4 estaba reservado para la tienda, que ahora es un botón fijo en la página izquierda del selector (ShopPage)
-    Review = 5,   // repaso: memorizar sin perder vida. Todavía sin página
+    Review = 5,   // repaso "Descubrir el patrón" (PatternLevel), sin perder vida
     Boss = 6      // jefe final: único tipo del acto del jefe
 }
 
@@ -34,7 +34,7 @@ public static class LevelTypeExtensions
             case LevelType.KatakanaTest: return "Katakana Test";
             case LevelType.Writing: return "Writing";
             case LevelType.Pairs: return "Parejas";
-            case LevelType.Review: return "Repaso";
+            case LevelType.Review: return "Descubrir el patrón";
             case LevelType.Boss: return "Jefe";
             default: return type.ToString();
         }
@@ -47,7 +47,6 @@ public static class LevelTypeExtensions
         switch (type)
         {
             case LevelType.Writing:
-            case LevelType.Review:
             case LevelType.Boss:   // el jefe no se elige: es el único tipo del acto del jefe
                 return false;
             default:
