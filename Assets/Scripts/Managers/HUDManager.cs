@@ -21,7 +21,7 @@ public class HUDManager : MonoBehaviour
     // (p. ej. en Parejas no se dibuja ningún kana aleatorio)
     [SerializeField] private GameObject kanaTestMode;   // RandomKana (LevelGenerator)
     [SerializeField] private GameObject pairsMode;      // Pairs (PairsLevel)
-    // Todavía sin página en la escena: se pueden dejar vacíos mientras no se ofrezcan en el selector
+    // Todavía sin página en la escena: se puede dejar vacío mientras no se ofrezca en el selector
     [SerializeField] private GameObject reviewMode;     // Review (ReviewLevel)
     [SerializeField] private GameObject bossMode;       // Boss (BossLevel)
 
@@ -37,7 +37,12 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI gameOverLeftText;   // "GAME", página izquierda
     [SerializeField] private TextMeshProUGUI gameOverRightText;  // "OVER", página derecha
     [SerializeField] private Color gameOverColor = new Color(0.55f, 0.05f, 0.05f);
+    [SerializeField] private string[] gameOverWords = { "GAME", "OVER" };
     [SerializeField] private float gameOverMinTime = 0.5f; // evita que el clic del fallo cuente como "continuar"
+    [Header("Victoria")]
+    // Se escribe en los mismos textos: 合格 es "aprobado"
+    [SerializeField] private string[] victoryWords = { "合", "格" };
+    [SerializeField] private Color victoryColor = new Color(0.29f, 0.45f, 0.24f);
     private bool showingGameOver = false;
 
     [Header("Progreso")]
@@ -280,16 +285,26 @@ public class HUDManager : MonoBehaviour
     void OnGameOver()
     {
         if (showingGameOver) return;
-        StartCoroutine(GameOverSequence());
+        StartCoroutine(EndSequence(gameOverWords, gameOverColor));
     }
 
-    IEnumerator GameOverSequence()
+    // Jefe vencido: como el game over, pero con otras palabras
+    public void ShowVictory()
+    {
+        if (showingGameOver) return;
+        StartCoroutine(EndSequence(victoryWords, victoryColor));
+    }
+
+    IEnumerator EndSequence(string[] words, Color color)
     {
         showingGameOver = true;
         inQuestions = false;
 
-        // 1) "GAME" en la página izquierda y "OVER" en la derecha
+        // 1) Una palabra en cada página: "GAME" y "OVER", o las de la victoria
         EnsureGameOverTexts();
+        gameOverLeftText.text = words[0];
+        gameOverRightText.text = words[1];
+        gameOverLeftText.color = gameOverRightText.color = color;
         gameOverLeftText.gameObject.SetActive(true);
         gameOverRightText.gameObject.SetActive(true);
 

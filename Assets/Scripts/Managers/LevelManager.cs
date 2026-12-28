@@ -13,7 +13,7 @@ public enum LevelType
     Pairs = 3,
     // 4 estaba reservado para la tienda, que ahora es un botón fijo en la página izquierda del selector (ShopPage)
     Review = 5,   // repaso: memorizar sin perder vida. Todavía sin página
-    Boss = 6      // jefe final: único tipo del acto del jefe. Todavía sin página
+    Boss = 6      // jefe final: único tipo del acto del jefe
 }
 
 // Escritura con la que se juega un nivel de kana

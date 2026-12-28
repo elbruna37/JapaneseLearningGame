@@ -854,7 +854,7 @@ MonoBehaviour:
     lastExtraPage: 0
     lastPageWasExtra: 0
     boss: 0
-  bossActEnabled: 0
+  bossActEnabled: 1
   economy:
     currencyName: yen
     actRewardBase: 1

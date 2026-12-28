@@ -24,8 +24,8 @@ public class GameManager : MonoBehaviour
 
     [Header("Jefe final")]
     // Tras el último acto normal viene el acto del jefe (con 3 actos, el acto 4), cuyo único nivel es un jefe
-    // elegido al azar. Superarlo desbloquea el Nivel 1 (N5). Desactivado hasta que los jefes tengan página.
-    [SerializeField] private bool bossActEnabled = false;
+    // elegido al azar. Superarlo desbloquea el Nivel 1 (N5).
+    [SerializeField] private bool bossActEnabled = true;
 
     [Header("Economía (tienda y marcapáginas)")]
     public EconomySettings economy = new EconomySettings();
@@ -133,13 +133,22 @@ public class GameManager : MonoBehaviour
         run.mistakesThisAct++;
     }
 
-    // Jefe superado: se desbloquea el Nivel 1 (N5). Lo llama BossLevel al ganar.
+    // Jefe superado: se desbloquea el Nivel 1 (N5) y se vuelve al menú, listo para empezar por el acto 1.
+    // Lo llama BossLevel al ganar.
     public void CompleteBoss()
     {
         Debug.Log("Jefe " + run.boss + " superado. Se desbloquea " + CourseLevel.N5.DisplayName());
         Economy.RewardBossDefeated(run, economy);
         PlayerProgress.Unlock(CourseLevel.N5);
-        // Qué pasa después (pantalla de victoria, empezar el Nivel 1...) está por decidir
+
+        // Provisional, hasta que exista el Nivel 1
+        run.act = 1;
+        run.round = 1;
+        run.boss = BossType.None;
+        run.mistakesThisAct = 0;
+        BookmarkPlay.ClearAct();
+        isGameOver = true;   // la partida ha acabado: los niveles limpian su página
+        HUDManager.Instance.ShowVictory();
     }
 
 
