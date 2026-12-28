@@ -17099,7 +17099,7 @@ MonoBehaviour:
   notebookCalls: "El cuaderno: \xA1{0}!"
   timeOut: "\xA1Tiempo! Sale {0}"
   playerWins: "\xA1Tres en raya!"
-  notebookWins: Gana el cuaderno
+  notebookWins: "\xA1{0}! Gana el cuaderno"
   draw: 'Empate: otra vez'
   freeColor: {r: 0.11, g: 0.153, b: 0.2, a: 1}
   playerColor: {r: 0.153, g: 0.42, b: 0.62, a: 1}

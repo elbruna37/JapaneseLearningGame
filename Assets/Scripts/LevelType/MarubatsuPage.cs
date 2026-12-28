@@ -56,7 +56,7 @@ public class MarubatsuPage : MonoBehaviour
     [SerializeField] private string notebookCalls = "El cuaderno: ¡{0}!";
     [SerializeField] private string timeOut = "¡Tiempo! Sale {0}";
     [SerializeField] private string playerWins = "¡Tres en raya!";
-    [SerializeField] private string notebookWins = "Gana el cuaderno";
+    [SerializeField] private string notebookWins = "¡{0}! Gana el cuaderno";
     [SerializeField] private string draw = "Empate: otra vez";
 
     [Header("Colores de los romaji")]
@@ -70,6 +70,7 @@ public class MarubatsuPage : MonoBehaviour
     public bool PlayerTurn { get; private set; }
 
     private int chosenWord = -1;
+    private int lastWord;   // la última que se ha cantado
 
     // Juega el jefe entero. 'onDefeated' se llama al ganar la última ronda
     public void Begin(System.Action onDefeated)
@@ -215,6 +216,7 @@ public class MarubatsuPage : MonoBehaviour
 
     MarubatsuBoss.Result Mark(int word, MarubatsuBoss.Mark who)
     {
+        lastWord = word;
         bool byPlayer = who == MarubatsuBoss.Mark.Player;
         MarubatsuBoss.Result result = Boss.Call(word, who);
 
@@ -237,7 +239,7 @@ public class MarubatsuPage : MonoBehaviour
         }
 
         bool playerWon = result == MarubatsuBoss.Result.PlayerWon;
-        messageText.text = playerWon ? playerWins : notebookWins;
+        messageText.text = string.Format(playerWon ? playerWins : notebookWins, Boss.Romaji(lastWord));
         for (int b = 0; b < boards.Length; b++)
             boards[b].Highlight(Boss.WinningCells(b, playerWon ? MarubatsuBoss.Mark.Player : MarubatsuBoss.Mark.Notebook));
     }
