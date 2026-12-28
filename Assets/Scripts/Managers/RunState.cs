@@ -1,9 +1,15 @@
 // Progreso de la partida actual: en qué acto y en qué ronda va el jugador, y lo que lleva encima.
-// Vive en GameManager. De momento no se reinicia al perder toda la vida.
+// Vive en GameManager, que lo reinicia entero al acabar la partida: al perder toda la vida o al vencer al jefe.
 [System.Serializable]
 public class RunState
 {
-    public int act = 1;    // 1, 2, 3... El acto del jefe va después del último acto normal
+    // Partidas que se han acabado desde que se abrió el juego. Lo que un nivel recuerda de otra partida ya no vale
+    public int finishedRuns = 0;
+
+    // Toda partida empieza en el acto 0, que es solo un repaso. Al acabarlo se pasa al 1
+    public const int FirstAct = 0;
+
+    public int act = FirstAct;   // 0, 1, 2, 3... El acto del jefe va después del último acto normal
     public int round = 1;  // ronda dentro del acto, empieza en 1
 
     // Moneda de la partida (ver Economy). Se gana respondiendo y se gasta en la tienda.
@@ -27,7 +33,7 @@ public class RunState
     public int mistakesThisAct = 0;
 
     // Última página que no es un acto (repaso): no se ofrecen dos seguidas
-    public LevelType lastExtraPage = LevelType.HiraganaTest;
+    public LevelType lastExtraPage = LevelType.Review;
     public bool lastPageWasExtra = false;
 
     // Jefe del acto final, elegido al azar al llegar a él
@@ -35,7 +41,8 @@ public class RunState
 
     public void Reset()
     {
-        act = 1;
+        finishedRuns++;
+        act = FirstAct;
         round = 1;
         currency = 0;
         bookmarks.Clear();

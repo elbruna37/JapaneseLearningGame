@@ -21,8 +21,7 @@ public class HUDManager : MonoBehaviour
     // (p. ej. en Parejas no se dibuja ningún kana aleatorio)
     [SerializeField] private GameObject kanaTestMode;   // RandomKana (LevelGenerator)
     [SerializeField] private GameObject pairsMode;      // Pairs (PairsLevel)
-    // Todavía sin página en la escena: se pueden dejar vacíos mientras no se ofrezcan en el selector
-    [SerializeField] private GameObject reviewMode;     // Review (ReviewLevel)
+    [SerializeField] private GameObject reviewMode;     // Review (PatternLevel)
     [SerializeField] private GameObject bossMode;       // Boss (BossLevel)
 
     public GameObject LifeHUD;
@@ -37,7 +36,12 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI gameOverLeftText;   // "GAME", página izquierda
     [SerializeField] private TextMeshProUGUI gameOverRightText;  // "OVER", página derecha
     [SerializeField] private Color gameOverColor = new Color(0.55f, 0.05f, 0.05f);
+    [SerializeField] private string[] gameOverWords = { "GAME", "OVER" };
     [SerializeField] private float gameOverMinTime = 0.5f; // evita que el clic del fallo cuente como "continuar"
+    [Header("Victoria")]
+    // Se escribe en los mismos textos: 合格 es "aprobado"
+    [SerializeField] private string[] victoryWords = { "合", "格" };
+    [SerializeField] private Color victoryColor = new Color(0.29f, 0.45f, 0.24f);
     private bool showingGameOver = false;
 
     [Header("Progreso")]
@@ -58,6 +62,8 @@ public class HUDManager : MonoBehaviour
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
+    [Tooltip("El botón Start del menú: al acabar una partida se vuelve con su apartado ya abierto")]
+    [SerializeField] private TextSwitcher startButton;
 
     private GraphicRaycaster[] pageRaycasters; // los clics de los Canvas de las páginas
     private bool startingTutorial = false; // evita empezar dos veces con un doble clic
@@ -196,13 +202,19 @@ public class HUDManager : MonoBehaviour
     }
 
     // Deja los textos sin escribir, listos para la próxima vez que se abra el menú
-    void HideMasks(RectMask2D[] masks)
+    void HideMasks(RectMask2D[] masks) => SetMasks(masks, originalPadding);
+
+    // Los textos ya escritos, sin animación
+    void ShowMasks(RectMask2D[] masks) =>
+        SetMasks(masks, new Vector4(originalPadding.x, originalPadding.y, 0f, originalPadding.w));
+
+    static void SetMasks(RectMask2D[] masks, Vector4 padding)
     {
         foreach (RectMask2D mask in masks)
         {
             if (mask == null) continue;
             DOTween.Kill(mask);
-            mask.padding = originalPadding;
+            mask.padding = padding;
         }
     }
 
@@ -235,7 +247,7 @@ public class HUDManager : MonoBehaviour
     // El test de kana usa LevelManager.currentScript para saber si es hiragana o katakana.
     public void ShowLevel(LevelType type)
     {
-        bool kanaTest = type == LevelType.HiraganaTest || type == LevelType.KatakanaTest || type == LevelType.Writing;
+        bool kanaTest = type == LevelType.Test || type == LevelType.Writing;
 
         AnimatorController.Instance.NextRound(type.PaginaIzquierda(), type.PaginaDerecha(), () =>
         {
@@ -280,16 +292,26 @@ public class HUDManager : MonoBehaviour
     void OnGameOver()
     {
         if (showingGameOver) return;
-        StartCoroutine(GameOverSequence());
+        StartCoroutine(EndSequence(gameOverWords, gameOverColor));
     }
 
-    IEnumerator GameOverSequence()
+    // Jefe vencido: como el game over, pero con otras palabras
+    public void ShowVictory()
+    {
+        if (showingGameOver) return;
+        StartCoroutine(EndSequence(victoryWords, victoryColor));
+    }
+
+    IEnumerator EndSequence(string[] words, Color color)
     {
         showingGameOver = true;
         inQuestions = false;
 
-        // 1) "GAME" en la página izquierda y "OVER" en la derecha
+        // 1) Una palabra en cada página: "GAME" y "OVER", o las de la victoria
         EnsureGameOverTexts();
+        gameOverLeftText.text = words[0];
+        gameOverRightText.text = words[1];
+        gameOverLeftText.color = gameOverRightText.color = color;
         gameOverLeftText.gameObject.SetActive(true);
         gameOverRightText.gameObject.SetActive(true);
 
@@ -299,15 +321,18 @@ public class HUDManager : MonoBehaviour
         while (!Input.GetMouseButtonDown(0) && !(Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
             yield return null;
 
-        // 3) Pasar las páginas hacia atrás hasta el menú, que llega sin escribir.
-        //    VolverAlMenu pone menuIsReady = true, y Update anima las máscaras del menú principal.
+        // 3) Pasar las páginas hacia atrás hasta el menú, que llega ya escrito y con el apartado de Start abierto:
+        //    para empezar otra partida basta con pulsar Tutorial
         AnimatorController.Instance.VolverAlMenu(() =>
         {
             gameOverLeftText.gameObject.SetActive(false);
             gameOverRightText.gameObject.SetActive(false);
             canvasTutorial.SetActive(false);
             canvasLife.SetActive(false);
+            ShowMasks(masksMainMenu);
+            ShowMasks(masksStartMenu);
             canvasMenu.SetActive(true);
+            startButton.Select();
         },
         () => showingGameOver = false);
     }

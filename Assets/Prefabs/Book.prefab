@@ -55,7 +55,7 @@ MonoBehaviour:
   cubreIzquierda: 0.62
   hojasSeguidas: 8
   duracionSeguidas: 1.2
-  intervaloSeguidas: 0.08
+  intervaloSeguidas: 0.1
   duracionAbrir: 1.2
 --- !u!1001 &4016381876539972085
 PrefabInstance:

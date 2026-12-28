@@ -4,16 +4,16 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Los valores van fijados a mano porque Unity guarda el enum como número en escenas y prefabs:
-// HiraganaTest conserva el 0 del antiguo QuestionTest y Writing su 1.
+// Test conserva el 0 del antiguo QuestionTest y Writing su 1.
 public enum LevelType
 {
-    HiraganaTest = 0,
+    Test = 0,     // de hiragana o de katakana: lo dice LevelManager.currentScript
     Writing = 1,
-    KatakanaTest = 2,
+    // 2 era el test de katakana, que ahora es el mismo tipo que el de hiragana
     Pairs = 3,
     // 4 estaba reservado para la tienda, que ahora es un botón fijo en la página izquierda del selector (ShopPage)
-    Review = 5,   // repaso: memorizar sin perder vida. Todavía sin página
-    Boss = 6      // jefe final: único tipo del acto del jefe. Todavía sin página
+    Review = 5,   // repaso "Descubrir el patrón" (PatternLevel), sin perder vida
+    Boss = 6      // jefe final: único tipo del acto del jefe
 }
 
 // Escritura con la que se juega un nivel de kana
@@ -30,8 +30,7 @@ public static class LevelTypeExtensions
     {
         switch (type)
         {
-            case LevelType.HiraganaTest: return "Hiragana Test";
-            case LevelType.KatakanaTest: return "Katakana Test";
+            case LevelType.Test: return "Test";
             case LevelType.Writing: return "Writing";
             case LevelType.Pairs: return "Parejas";
             case LevelType.Review: return "Repaso";
@@ -47,7 +46,6 @@ public static class LevelTypeExtensions
         switch (type)
         {
             case LevelType.Writing:
-            case LevelType.Review:
             case LevelType.Boss:   // el jefe no se elige: es el único tipo del acto del jefe
                 return false;
             default:
@@ -55,7 +53,7 @@ public static class LevelTypeExtensions
         }
     }
 
-    // El repaso es una página entre actos: no cuenta como acto ni lo hace avanzar
+    // El repaso es una página entre actos: no cuenta como acto ni lo hace avanzar (salvo en el acto 0, que es solo un repaso)
     public static bool IsExtraPage(this LevelType type) => type == LevelType.Review;
 }
 
@@ -76,7 +74,8 @@ public class LevelManager : MonoBehaviour
 
     public LevelType currentLevelType;
 
-    // Escritura del nivel actual: LevelGenerator la lee para elegir el bloque del XML y los sprites
+    // Escritura del nivel actual, sorteada al crear su botón. LevelGenerator la lee para elegir el bloque del XML
+    // y los sprites, y PairsLevel para los tableros con un solo tipo de kana
     public KanaScript currentScript = KanaScript.Hiragana;
 
     public List<LevelData> levelPool;
@@ -113,12 +112,13 @@ public class LevelManager : MonoBehaviour
         canvas.SetActive(true);
     }
 
-    public void SelectNextLevel(LevelType type)
+    public void SelectNextLevel(LevelType type, KanaScript script = KanaScript.Hiragana)
     {
         Debug.Log("Jugador eligió: " + type);
 
         // Guardas la elección
         currentLevelType = type;
+        currentScript = script;
 
         // Aquí decides qué hacer
         StartNextLevel();
@@ -128,20 +128,13 @@ public class LevelManager : MonoBehaviour
     {
         switch (currentLevelType)
         {
-            case LevelType.HiraganaTest:
-                currentScript = KanaScript.Hiragana;
-                HUDManager.Instance.ShowLevel(LevelType.HiraganaTest);
-                break;
-
-            case LevelType.KatakanaTest:
-                currentScript = KanaScript.Katakana;
-                HUDManager.Instance.ShowLevel(LevelType.KatakanaTest);
+            case LevelType.Test:
+                HUDManager.Instance.ShowLevel(LevelType.Test);
                 break;
 
             case LevelType.Writing:
-                // Todavía no existe: de momento usa el test de hiragana
-                currentScript = KanaScript.Hiragana;
-                HUDManager.Instance.ShowLevel(LevelType.HiraganaTest);
+                // Todavía no existe: de momento usa el test
+                HUDManager.Instance.ShowLevel(LevelType.Test);
                 break;
 
             case LevelType.Pairs:

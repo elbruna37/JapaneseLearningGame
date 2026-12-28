@@ -5,7 +5,13 @@ public class LevelSelection : MonoBehaviour
 {
     [SerializeField] private LevelOptionButton buttonPrefab;
     [SerializeField] private Transform container;
-    [SerializeField] private int optionsCount = 3;
+    [SerializeField] private int optionsCount = 2;
+    [Tooltip("Distancia entre un boton y el siguiente. El grupo queda centrado en la hoja")]
+    [SerializeField] private float buttonSpacing = 0.75f;
+    [Tooltip("Altura del centro de la hoja")]
+    [SerializeField] private float centerY = 0f;
+    [Tooltip("Para decir en su boton de que van a ser las parejas")]
+    [SerializeField] private PairsLevel pairsLevel;
 
     private List<LevelOptionButton> buttons = new List<LevelOptionButton>();
 
@@ -25,17 +31,35 @@ public class LevelSelection : MonoBehaviour
             var option = options[i];
 
             var btn = Instantiate(buttonPrefab, container);
-            btn.Setup(option);
+            if (option == LevelType.Boss)
+            {
+                RunState run = GameManager.Instance.run;
+                if (run.boss == BossType.None) run.boss = BossCatalog.PickRandom();
+                btn.SetupBoss(run.boss);
+            }
+            else
+            {
+                KanaScript script = Random.value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
+                btn.Setup(option, script, Detail(option, script));
+            }
 
             RectTransform rt = btn.GetComponent<RectTransform>();
 
-            // Bajar 0.6 en Y por cada botón
-            rt.anchoredPosition = new Vector2(
-                rt.anchoredPosition.x,
-                rt.anchoredPosition.y - (0.6f * i)
-            );
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, centerY + buttonSpacing * ((options.Count - 1) / 2f - i));
 
             buttons.Add(btn);
+        }
+    }
+
+    // Lo que se lee debajo del nombre del nivel, en su boton
+    string Detail(LevelType type, KanaScript script)
+    {
+        switch (type)
+        {
+            case LevelType.Test: return script.ToString();
+            case LevelType.Pairs: return pairsLevel.Description(script);
+            case LevelType.Review: return "Descubrir el patr\u00f3n";
+            default: return "";
         }
     }
 
@@ -44,6 +68,10 @@ public class LevelSelection : MonoBehaviour
     List<LevelType> GetRandomOptions(int count)
     {
         RunState run = GameManager.Instance.run;
+
+        // El acto 0 es solo un repaso
+        if (GameManager.Instance.IsReviewAct)
+            return new List<LevelType> { LevelType.Review };
 
         // En el acto del jefe solo hay una opcion: el jefe
         if (GameManager.Instance.IsBossAct)

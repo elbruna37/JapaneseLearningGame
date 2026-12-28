@@ -56,7 +56,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     QuestionModifier currentModifier = QuestionModifier.None;
 
     [Header("Temporizador")]
-    [SerializeField] private float timerSeconds = 5f;   // tiempo para responder, desde que el kana termina de dibujarse
+    [SerializeField] private float timerSeconds = 15f;   // tiempo para responder, desde que el kana termina de dibujarse
     [SerializeField] private TextMeshProUGUI timerText; // opcional: TextMeshPro donde se ve la cuenta atrás
     [SerializeField] private RelojDeArena hourglass;    // opcional: reloj de arena; si se deja vacío, se busca en la escena
     private Coroutine timerRoutine;
@@ -96,6 +96,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     private string lastAnswer = null;
     private int historyAct = -1;                         // acto al que pertenece este historial
     private KanaScript historyScript = KanaScript.Hiragana;
+    private int historyRun = -1;                         // y partida: si se pierde en otro nivel, este no se entera
 
     // Kana fallados en este acto -> preguntas que les quedan para volver a salir.
     // Un kana fallado vuelve como mucho 3 preguntas después (antes si su peso lo hace salir).
@@ -820,12 +821,14 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         return VowelGroup;
     }
 
-    // Al cambiar de acto o de escritura el historial de repeticiones empieza de cero
+    // Al cambiar de partida, de acto o de escritura el historial de repeticiones empieza de cero
     void ResetHistoryIfActChanged(int act)
     {
-        if (act == historyAct && currentScript == historyScript)
+        int run = GameManager.Instance.run.finishedRuns;
+        if (run == historyRun && act == historyAct && currentScript == historyScript)
             return;
 
+        historyRun = run;
         historyAct = act;
         historyScript = currentScript;
         ClearHistory();
@@ -947,6 +950,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         switch (act)
         {
+            case 0:
             case 1: return Range(66, 70);
             case 2: return ConsonantRows.SelectMany(r => r).ToList();
             default: return Range(0, 70);

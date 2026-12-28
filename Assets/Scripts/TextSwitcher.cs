@@ -45,7 +45,10 @@ public class TextSwitcher : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         RevertToOriginal();
     }
 
-    public void OnPointerClick(PointerEventData eventData)
+    public void OnPointerClick(PointerEventData eventData) => Select();
+
+    // Lo deja como pulsado, y el que lo estaba vuelve a su aspecto normal
+    public void Select()
     {
         // Si ya está seleccionado, ignorar
         if (isSelected) return;

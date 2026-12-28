@@ -24,8 +24,8 @@ public class GameManager : MonoBehaviour
 
     [Header("Jefe final")]
     // Tras el último acto normal viene el acto del jefe (con 3 actos, el acto 4), cuyo único nivel es un jefe
-    // elegido al azar. Superarlo desbloquea el Nivel 1 (N5). Desactivado hasta que los jefes tengan página.
-    [SerializeField] private bool bossActEnabled = false;
+    // elegido al azar. Superarlo desbloquea el Nivel 1 (N5).
+    [SerializeField] private bool bossActEnabled = true;
 
     [Header("Economía (tienda y marcapáginas)")]
     public EconomySettings economy = new EconomySettings();
@@ -38,6 +38,7 @@ public class GameManager : MonoBehaviour
     // Número del acto del jefe: el siguiente al último acto normal
     public int BossAct => ActCount + 1;
     public bool IsBossAct => bossActEnabled && run.act == BossAct;
+    public bool IsReviewAct => run.act == RunState.FirstAct;
     public int RoundsInCurrentAct => roundsPerAct.Length == 0 ? 1 : roundsPerAct[Mathf.Clamp(run.act - 1, 0, roundsPerAct.Length - 1)];
 
     // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
@@ -65,6 +66,7 @@ public class GameManager : MonoBehaviour
         Application.targetFrameRate = 60;
 
         life = 10;
+        run.act = RunState.FirstAct;   // la escena tiene guardado otro valor
     }
 
     private void Update()
@@ -72,15 +74,22 @@ public class GameManager : MonoBehaviour
 
         if (life <= 0)
         {
-            isGameOver = true;
-            backToMenu = true;
-            run.bookmarkState.maxLifeLost = 0;
-            life = MaxLife;
-            BookmarkPlay.ClearAct();   // lo que duraba hasta el final del nivel se acaba aquí
-
+            EndRun();
             GameOver?.Invoke();
         }
     }
+
+    // La partida ha acabado, perdida o ganada: se pierden yenes, marcapáginas y progreso, y la siguiente empieza de cero.
+    // Los pesos de los kana (KanaStats) y lo desbloqueado (PlayerProgress) no están en RunState y se conservan siempre.
+    void EndRun()
+    {
+        isGameOver = true;   // los niveles limpian su página
+        backToMenu = true;
+        run.Reset();
+        life = MaxLife;
+        Economy.NotifyReset(run);
+    }
+
     // Se llama al responder una pregunta (una ronda). Devuelve true si con ella se ha acabado el acto.
     public bool CompleteRound()
     {
@@ -127,19 +136,28 @@ public class GameManager : MonoBehaviour
         BookmarkPlay.ClearAct();
     }
 
+    // Repaso acabado. En el acto 0 es lo único que hay y se pasa al 1, sin recompensa. En los demás es una página extra
+    public void CompleteReview()
+    {
+        if (IsReviewAct) run.act++;
+    }
+
     // Lo llaman los niveles cada vez que el jugador falla (pierda o no vida)
     public void RegisterMistake()
     {
         run.mistakesThisAct++;
     }
 
-    // Jefe superado: se desbloquea el Nivel 1 (N5). Lo llama BossLevel al ganar.
+    // Jefe superado: se desbloquea el Nivel 1 (N5) y la partida acaba: se vuelve al menú para empezar otra.
+    // Lo llama BossLevel al ganar.
     public void CompleteBoss()
     {
         Debug.Log("Jefe " + run.boss + " superado. Se desbloquea " + CourseLevel.N5.DisplayName());
-        Economy.RewardBossDefeated(run, economy);
         PlayerProgress.Unlock(CourseLevel.N5);
-        // Qué pasa después (pantalla de victoria, empezar el Nivel 1...) está por decidir
+
+        // Provisional, hasta que exista el Nivel 1: entonces la partida seguirá, y aquí se cobrará Economy.RewardBossDefeated
+        EndRun();
+        HUDManager.Instance.ShowVictory();
     }
 
 

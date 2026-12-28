@@ -5,8 +5,8 @@ using UnityEngine;
 public enum BossType
 {
     None = 0,
-    Marubatsu = 1,   // tres en raya: para poner tu ○ aciertas el romaji del kana de la casilla
-    Bokeshi = 2      // el jefe pide una consonante y, entre muchos kana, eliges los 5 de esa fila
+    Marubatsu = 1,   // dos tres en raya a la vez: cantas un romaji y tu ○ cae donde esté ese kana en cada uno
+    Bokeshi = 2      // el cuaderno pide una consonante y, entre 20 kana, marcas los 5 de esa fila
 }
 
 public static class BossCatalog

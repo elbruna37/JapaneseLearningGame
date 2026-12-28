@@ -1,20 +1,28 @@
+using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 // Tinta borrable del kana: una textura pequeña que cubre su rectángulo y guarda cuánta tinta queda en cada punto.
-// La goma la va gastando por donde pasa (Rub) y el material de los trazos la usa para atenuarlos.
+// La goma la va gastando por donde pasa (Rub) y los materiales de los trazos y los textos la usan para atenuarlos.
 public class KanaEraseMask : MonoBehaviour
 {
     const int Size = 128;
 
     private Texture2D texture;
-    private Material material;
+    private Material material;                               // el de las imágenes
+    private readonly Dictionary<Material, Material> textMaterials = new Dictionary<Material, Material>();   // uno por fuente
+    private readonly List<TMP_Text> texts = new List<TMP_Text>();
     private readonly byte[] ink = new byte[Size * Size];   // 255 = intacta, 0 = borrada
 
     public RectTransform Area => (RectTransform)transform;
 
-    void Awake()
+    void Awake() => Init();
+
+    // También se puede usar antes de que su página se active por primera vez
+    void Init()
     {
+        if (texture != null) return;
         texture = new Texture2D(Size, Size, TextureFormat.Alpha8, false, true) { wrapMode = TextureWrapMode.Clamp };
         material = new Material(Resources.Load<Shader>("KanaBorrable"));
         material.SetTexture("_EraseTex", texture);
@@ -25,17 +33,43 @@ public class KanaEraseMask : MonoBehaviour
     {
         Destroy(texture);
         Destroy(material);
+        foreach (Material m in textMaterials.Values) Destroy(m);
     }
 
+    // Mete la imagen dentro de la zona y la hace borrable
     public void Add(Image image)
     {
         image.rectTransform.SetParent(transform, true);
-        image.material = material;
+        Cover(image);
+    }
+
+    // Hace borrable una imagen o un texto sin moverlo de su sitio. Tiene que caer dentro del rectángulo de la zona
+    public void Cover(Graphic graphic)
+    {
+        Init();
+        if (!(graphic is TMP_Text text))
+        {
+            graphic.material = material;
+            return;
+        }
+
+        Material source = text.fontSharedMaterial;
+        if (textMaterials.ContainsValue(source)) return;
+        if (!textMaterials.TryGetValue(source, out Material erasable))
+        {
+            erasable = new Material(source) { shader = Resources.Load<Shader>("TextoBorrable") };
+            erasable.SetTexture("_EraseTex", texture);
+            textMaterials[source] = erasable;
+            Upload();
+        }
+        text.fontSharedMaterial = erasable;
+        texts.Add(text);
     }
 
     // Vuelve a dejar toda la tinta
     public void Restore()
     {
+        Init();
         for (int i = 0; i < ink.Length; i++) ink[i] = 255;
         Upload();
     }
@@ -72,7 +106,17 @@ public class KanaEraseMask : MonoBehaviour
         Rect r = Area.rect;
         Vector3 scale = new Vector3(1f / Mathf.Max(r.width, 1e-5f), 1f / Mathf.Max(r.height, 1e-5f), 1f);
         Vector3 offset = new Vector3(-r.xMin * scale.x, -r.yMin * scale.y, 0f);
-        material.SetMatrix("_WorldToErase", Matrix4x4.TRS(offset, Quaternion.identity, scale) * transform.worldToLocalMatrix);
+        Matrix4x4 worldToErase = Matrix4x4.TRS(offset, Quaternion.identity, scale) * transform.worldToLocalMatrix;
+        material.SetMatrix("_WorldToErase", worldToErase);
+        foreach (Material m in textMaterials.Values) m.SetMatrix("_WorldToErase", worldToErase);
+        // Los caracteres que están en otra textura de la fuente los dibuja un hijo con su propia copia del material
+        foreach (TMP_Text text in texts)
+            foreach (TMP_SubMeshUI sub in text.GetComponentsInChildren<TMP_SubMeshUI>())
+                if (sub.sharedMaterial != null)
+                {
+                    sub.sharedMaterial.SetTexture("_EraseTex", texture);
+                    sub.sharedMaterial.SetMatrix("_WorldToErase", worldToErase);
+                }
 
         texture.SetPixelData(ink, 0);
         texture.Apply(false);
