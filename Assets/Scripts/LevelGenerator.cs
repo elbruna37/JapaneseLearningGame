@@ -56,7 +56,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     QuestionModifier currentModifier = QuestionModifier.None;
 
     [Header("Temporizador")]
-    [SerializeField] private float timerSeconds = 5f;   // tiempo para responder, desde que el kana termina de dibujarse
+    [SerializeField] private float timerSeconds = 15f;   // tiempo para responder, desde que el kana termina de dibujarse
     [SerializeField] private TextMeshProUGUI timerText; // opcional: TextMeshPro donde se ve la cuenta atrás
     [SerializeField] private RelojDeArena hourglass;    // opcional: reloj de arena; si se deja vacío, se busca en la escena
     private Coroutine timerRoutine;

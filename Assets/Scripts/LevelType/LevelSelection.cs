@@ -25,14 +25,23 @@ public class LevelSelection : MonoBehaviour
             var option = options[i];
 
             var btn = Instantiate(buttonPrefab, container);
-            btn.Setup(option);
+            float slot = i;
+            if (option == LevelType.Boss)
+            {
+                // El jefe va solo, en el centro de la hoja
+                RunState run = GameManager.Instance.run;
+                if (run.boss == BossType.None) run.boss = BossCatalog.PickRandom();
+                btn.SetupBoss(run.boss);
+                slot = (optionsCount - 1) / 2f;
+            }
+            else btn.Setup(option);
 
             RectTransform rt = btn.GetComponent<RectTransform>();
 
             // Bajar 0.6 en Y por cada botón
             rt.anchoredPosition = new Vector2(
                 rt.anchoredPosition.x,
-                rt.anchoredPosition.y - (0.6f * i)
+                rt.anchoredPosition.y - (0.6f * slot)
             );
 
             buttons.Add(btn);

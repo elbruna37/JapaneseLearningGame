@@ -57,7 +57,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     [SerializeField] private float endDelay = 0.8f;         // pausa al completar el tablero antes de pasar página
     [Header("Temporizador (solo con marcapáginas)")]
     [Tooltip("Segundos por intento, como el temporizador del test")]
-    [SerializeField] private float timerSeconds = 10f;
+    [SerializeField] private float timerSeconds = 15f;
     [SerializeField] private TextMeshProUGUI timerText;
 
     class Card

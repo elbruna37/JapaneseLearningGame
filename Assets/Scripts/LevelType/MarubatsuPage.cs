@@ -9,6 +9,8 @@ using UnityEngine.UI;
 // Las dos páginas del jefe "Marubatsu de kana": un tablero en cada una y debajo los romaji que se pueden cantar.
 // Son varias rondas: se pasa a la siguiente ganando. Si gana el cuaderno se pierde vida y se repite con otros kana,
 // y si hay empate se repite sin perder nada. La primera ronda es con kana normales, luego con parecidos y al final con tiempo.
+// Todo se juega en la misma hoja: entre rondas la goma del escritorio borra los tableros y se vuelven a escribir.
+// Los corazones de abajo son las rondas que quedan: se tacha uno con cada victoria.
 // BossLevel la pone en marcha con Begin.
 public class MarubatsuPage : MonoBehaviour
 {
@@ -28,29 +30,37 @@ public class MarubatsuPage : MonoBehaviour
     [SerializeField] private MarubatsuBoard[] boards = new MarubatsuBoard[MarubatsuBoss.BoardCount];
     [Tooltip("Un botón por romaji, repartidos entre las dos páginas")]
     [SerializeField] private Button[] callButtons = new Button[MarubatsuBoss.Size];
-    [SerializeField] private TextMeshProUGUI roundText;
+    [Tooltip("Un corazón a lápiz por ronda, y el tachón que le va encima al ganarla")]
+    [SerializeField] private Image[] hearts;
+    [SerializeField] private Image[] heartCrosses;
     [SerializeField] private TextMeshProUGUI messageText;
     [SerializeField] private TextMeshProUGUI timerText;
     [Tooltip("Opcional: si se deja vacío, se busca en la escena")]
     [SerializeField] private RelojDeArena hourglass;
+
+    [Header("Borrar entre rondas")]
+    [Tooltip("La goma de la mesa")]
+    [SerializeField] private DeskEraser deskEraser;
+    [Tooltip("Zona que borra la goma en cada página: tablero y romaji, sin los corazones ni el mensaje")]
+    [SerializeField] private KanaEraseMask[] eraseAreas = new KanaEraseMask[MarubatsuBoss.BoardCount];
 
     [Header("Rondas")]
     [SerializeField] private RoundSettings[] rounds =
     {
         new RoundSettings(),
         new RoundSettings { similarKana = true },
-        new RoundSettings { similarKana = true, seconds = 10f },
+        new RoundSettings { similarKana = true, seconds = 15f },
     };
     [Tooltip("Vida que se pierde si el cuaderno hace tres en raya")]
-    [SerializeField] private int livesLostOnNotebookWin = 3;
+    [SerializeField] private int livesLostOnNotebookWin = 2;
 
     [Header("Ritmo")]
     [SerializeField] private float notebookThinkTime = 0.9f;
     [SerializeField] private float afterCallTime = 0.6f;
     [SerializeField] private float endOfBoardTime = 1.8f;
+    [SerializeField] private float heartTime = 0.4f;
 
     [Header("Textos ({0} es el romaji)")]
-    [SerializeField] private string roundFormat = "Ronda {0}/{1}";
     [SerializeField] private string yourTurn = "Canta un romaji";
     [SerializeField] private string thinking = "El cuaderno piensa...";
     [SerializeField] private string notebookCalls = "El cuaderno: ¡{0}!";
@@ -77,6 +87,7 @@ public class MarubatsuPage : MonoBehaviour
     {
         if (hourglass == null) hourglass = FindObjectOfType<RelojDeArena>();
         Clear();
+        MakeErasable();
         Boss = new MarubatsuBoss();
         Round = 0;
         StartCoroutine(Play(onDefeated));
@@ -84,14 +95,20 @@ public class MarubatsuPage : MonoBehaviour
 
     IEnumerator Play(System.Action onDefeated)
     {
+        foreach (GameObject root in pageRoots) root.SetActive(true);
+        DrawHearts();
+        bool erase = false;
+
         while (true)
         {
             BookmarkPlay.BeginRound();
-            yield return WriteBoards();
+            yield return WriteBoards(erase);
+            erase = true;
             yield return PlayBoard();
 
             MarubatsuBoss.Result result = Boss.Evaluate();
             ShowResult(result);
+            if (result == MarubatsuBoss.Result.PlayerWon) CrossHeart(Round);
             yield return new WaitForSeconds(endOfBoardTime);
 
             if (result == MarubatsuBoss.Result.PlayerWon)
@@ -112,29 +129,38 @@ public class MarubatsuPage : MonoBehaviour
                 if (!BookmarkPlay.FailsAct()) onDefeated?.Invoke();
                 yield break;
             }
-            yield return TurnPage();
         }
     }
 
-    IEnumerator WriteBoards()
+    // Reparte los kana de la ronda y escribe los dos tableros. Con 'erase', la goma borra antes los de la ronda anterior:
+    // primero la página izquierda y, mientras esa ya se vuelve a escribir, la derecha
+    IEnumerator WriteBoards(bool erase)
     {
-        RoundSettings settings = rounds[Round];
-        Boss.NewBoards(LevelGenerator.KanaForAct(3), settings.similarKana);
-
-        foreach (GameObject root in pageRoots) root.SetActive(true);
-        roundText.text = string.Format(roundFormat, Round + 1, rounds.Length);
+        Boss.NewBoards(LevelGenerator.KanaForAct(3), rounds[Round].similarKana);
+        if (erase) messageText.text = "";
 
         for (int b = 0; b < boards.Length; b++)
         {
-            int board = b;
-            KanaFace face = MarubatsuBoss.ScriptOf(board) == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana;
-            string[] kana = Enumerable.Range(0, MarubatsuBoss.Size).Select(c => KanaDatabase.Get(Boss.KanaAt(board, c), face)).ToArray();
-            if (board < boards.Length - 1) StartCoroutine(boards[board].Write(kana));
-            else yield return boards[board].Write(kana);
+            if (erase)
+            {
+                if (deskEraser != null) yield return deskEraser.Erase(eraseAreas[b]).WaitForCompletion();
+                ClearBoard(b);
+            }
+            if (b < boards.Length - 1) StartCoroutine(WriteBoard(b));
+            else yield return WriteBoard(b);
         }
+    }
+
+    // Escribe el tablero de una página y los romaji que tiene debajo
+    IEnumerator WriteBoard(int board)
+    {
+        KanaFace face = MarubatsuBoss.ScriptOf(board) == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana;
+        string[] kana = Enumerable.Range(0, MarubatsuBoss.Size).Select(c => KanaDatabase.Get(Boss.KanaAt(board, c), face)).ToArray();
+        yield return boards[board].Write(kana);
 
         for (int i = 0; i < callButtons.Length; i++)
         {
+            if (!IsOnPage(i, board)) continue;
             int word = i;
             TextMeshProUGUI label = Label(word);
             label.text = Boss.Romaji(word);
@@ -145,6 +171,8 @@ public class MarubatsuPage : MonoBehaviour
             callButtons[word].gameObject.SetActive(true);
         }
     }
+
+    bool IsOnPage(int word, int page) => callButtons[word].transform.IsChildOf(pageRoots[page].transform);
 
     // Una partida: por turnos hasta que alguien gana o no quedan romaji. Siempre empieza el jugador
     IEnumerator PlayBoard()
@@ -244,11 +272,48 @@ public class MarubatsuPage : MonoBehaviour
             boards[b].Highlight(Boss.WinningCells(b, playerWon ? MarubatsuBoss.Mark.Player : MarubatsuBoss.Mark.Notebook));
     }
 
-    IEnumerator TurnPage()
+    // =========================
+    // CORAZONES
+    // =========================
+
+    void DrawHearts()
     {
-        bool done = false;
-        AnimatorController.Instance.NextRound(ClearPages, () => done = true);
-        while (!done) yield return null;
+        for (int i = 0; i < hearts.Length; i++)
+        {
+            heartCrosses[i].enabled = false;
+            hearts[i].enabled = i < rounds.Length;
+            if (hearts[i].enabled) Draw(hearts[i], i * heartTime * 0.5f);
+        }
+    }
+
+    void CrossHeart(int round)
+    {
+        if (round >= heartCrosses.Length) return;
+        heartCrosses[round].enabled = true;
+        Draw(heartCrosses[round], 0f);
+    }
+
+    void Draw(Image image, float delay)
+    {
+        image.DOKill();
+        image.fillAmount = 0f;
+        image.DOFillAmount(1f, heartTime).SetDelay(delay).SetEase(Ease.InOutSine).SetLink(gameObject);
+    }
+
+    // =========================
+    // GOMA
+    // =========================
+
+    // Los tableros y los romaji se dibujan con materiales que la goma puede ir gastando
+    void MakeErasable()
+    {
+        for (int b = 0; b < eraseAreas.Length; b++)
+        {
+            foreach (Graphic graphic in boards[b].GetComponentsInChildren<Graphic>(true))
+                eraseAreas[b].Cover(graphic);
+            for (int i = 0; i < callButtons.Length; i++)
+                if (IsOnPage(i, b)) eraseAreas[b].Cover(Label(i));
+        }
     }
 
     TextMeshProUGUI Label(int word) => callButtons[word].GetComponentInChildren<TextMeshProUGUI>(true);
@@ -265,11 +330,13 @@ public class MarubatsuPage : MonoBehaviour
         if (hourglass != null) hourglass.Finish();
     }
 
-    void ClearPages()
+    // Vacía una página (menos los corazones y el mensaje) y repone la tinta para volver a escribir
+    void ClearBoard(int board)
     {
-        foreach (MarubatsuBoard board in boards) board.Clear();
-        foreach (Button button in callButtons) button.gameObject.SetActive(false);
-        roundText.text = messageText.text = "";
+        boards[board].Clear();
+        for (int i = 0; i < callButtons.Length; i++)
+            if (IsOnPage(i, board)) callButtons[i].gameObject.SetActive(false);
+        eraseAreas[board].Restore();
     }
 
     // Para la partida y deja las páginas en blanco
@@ -278,7 +345,11 @@ public class MarubatsuPage : MonoBehaviour
         StopAllCoroutines();
         PlayerTurn = false;
         HideTimer();
-        ClearPages();
+        if (deskEraser != null) deskEraser.ReturnHome();
+        for (int b = 0; b < boards.Length; b++) ClearBoard(b);
+        messageText.text = "";
+        foreach (Image image in hearts) image.enabled = false;
+        foreach (Image image in heartCrosses) image.enabled = false;
         foreach (GameObject root in pageRoots) root.SetActive(false);
     }
 }
