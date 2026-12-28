@@ -6950,7 +6950,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   buttonPrefab: {fileID: 3159503250334377386, guid: 497f1585af6fb6e4cb5d82af029a4b2d, type: 3}
   container: {fileID: 1126407160}
-  optionsCount: 3
+  optionsCount: 2
+  buttonSpacing: 0.75
+  centerY: 0
+  pairsLevel: {fileID: 1180482961}
 --- !u!114 &210646346
 MonoBehaviour:
   m_ObjectHideFlags: 0

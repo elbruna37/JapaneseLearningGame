@@ -15,8 +15,7 @@ public static class TiposDePagina
     {
         switch (nivel)
         {
-            case LevelType.HiraganaTest:
-            case LevelType.KatakanaTest:
+            case LevelType.Test:
             case LevelType.Writing:
             case LevelType.Pairs:
                 return TipoDePagina.Genkouyoshi;
@@ -32,8 +31,7 @@ public static class TiposDePagina
     {
         switch (nivel)
         {
-            case LevelType.HiraganaTest:
-            case LevelType.KatakanaTest:
+            case LevelType.Test:
             case LevelType.Writing:
                 return TipoDePagina.Dibujo;
             case LevelType.Pairs:

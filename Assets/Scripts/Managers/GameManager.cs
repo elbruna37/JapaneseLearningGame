@@ -38,6 +38,7 @@ public class GameManager : MonoBehaviour
     // Número del acto del jefe: el siguiente al último acto normal
     public int BossAct => ActCount + 1;
     public bool IsBossAct => bossActEnabled && run.act == BossAct;
+    public bool IsReviewAct => run.act == RunState.FirstAct;
     public int RoundsInCurrentAct => roundsPerAct.Length == 0 ? 1 : roundsPerAct[Mathf.Clamp(run.act - 1, 0, roundsPerAct.Length - 1)];
 
     // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
@@ -65,6 +66,7 @@ public class GameManager : MonoBehaviour
         Application.targetFrameRate = 60;
 
         life = 10;
+        run.act = RunState.FirstAct;   // la escena tiene guardado otro valor
     }
 
     private void Update()
@@ -132,6 +134,12 @@ public class GameManager : MonoBehaviour
         run.mistakesThisAct = 0;
         if (economy.rerollReset == RerollReset.EachAct) run.rerolls = 0;
         BookmarkPlay.ClearAct();
+    }
+
+    // Repaso acabado. En el acto 0 es lo único que hay y se pasa al 1, sin recompensa. En los demás es una página extra
+    public void CompleteReview()
+    {
+        if (IsReviewAct) run.act++;
     }
 
     // Lo llaman los niveles cada vez que el jugador falla (pierda o no vida)

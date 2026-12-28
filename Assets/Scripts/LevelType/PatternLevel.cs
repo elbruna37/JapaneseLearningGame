@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 // Repaso "Descubrir el patrón": en la página izquierda hay 4 palabras con un kana en común y hay que rodearlo.
 // Los descubiertos se quedan en la página derecha con su romaji y su truco. Son varios tableros, cada vez más difíciles.
-// Es una página extra: no cuenta como acto, no se pierde vida y los pesos de los kana no cambian. Por eso tampoco es
+// Es una página extra: no cuenta como acto (menos en el acto 0, que es solo este nivel), no se pierde vida y los pesos de los kana no cambian. Por eso tampoco es
 // un nivel para los marcapáginas (no llama a BookmarkPlay).
 // Entre tableros no se pasa la hoja: las palabras se desvanecen y se escriben las nuevas.
 // Va en un hijo de Tutorial; HUDManager lo activa al entrar en el nivel.
@@ -111,6 +111,7 @@ public class PatternLevel : MonoBehaviour
             yield return new WaitForSeconds(endOfBoardTime);
         }
 
+        GameManager.Instance.CompleteReview();
         HUDManager.Instance.ShowLevelSelectorAfterAct(Clear);
     }
 

@@ -950,6 +950,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         switch (act)
         {
+            case 0:
             case 1: return Range(66, 70);
             case 2: return ConsonantRows.SelectMany(r => r).ToList();
             default: return Range(0, 70);

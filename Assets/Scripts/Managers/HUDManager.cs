@@ -247,7 +247,7 @@ public class HUDManager : MonoBehaviour
     // El test de kana usa LevelManager.currentScript para saber si es hiragana o katakana.
     public void ShowLevel(LevelType type)
     {
-        bool kanaTest = type == LevelType.HiraganaTest || type == LevelType.KatakanaTest || type == LevelType.Writing;
+        bool kanaTest = type == LevelType.Test || type == LevelType.Writing;
 
         AnimatorController.Instance.NextRound(type.PaginaIzquierda(), type.PaginaDerecha(), () =>
         {

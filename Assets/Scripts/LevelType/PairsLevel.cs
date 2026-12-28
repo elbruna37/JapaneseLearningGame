@@ -124,6 +124,18 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         return acts[Mathf.Clamp(act - 1, 0, acts.Length - 1)];
     }
 
+    // De qué va a ser el tablero de este acto, para el botón del selector. 'script' es la escritura sorteada
+    public string Description(KanaScript script)
+    {
+        switch (CurrentActSettings().mode)
+        {
+            case PairsMode.RomajiMixedKana: return "Romaji y kana mezclados";
+            case PairsMode.AllThree: return "Hiragana, katakana y romaji";
+            case PairsMode.HiraganaKatakana: return "Hiragana y katakana";
+            default: return script == KanaScript.Hiragana ? "Romaji e hiragana" : "Romaji y katakana";
+        }
+    }
+
     void BuildBoard()
     {
         if (leftContainer == null || rightContainer == null)
@@ -166,7 +178,8 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     // Una página por grupo: romaji en una y kana en la otra (se sortea cuál va a la izquierda)
     void BuildTwoSides(List<int> kana, PairsMode mode, out List<CardSpec> left, out List<CardSpec> right)
     {
-        KanaFace boardKana = Random.value < 0.5f ? KanaFace.Hiragana : KanaFace.Katakana;
+        // La escritura que ponía el botón del selector
+        KanaFace boardKana = LevelManager.Instance.currentScript == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana;
         bool romajiLeft = Random.value < 0.5f;
 
         left = new List<CardSpec>();
