@@ -88,11 +88,7 @@ public class AnimatorController : MonoBehaviour
 
     public void VolverAlMenu(System.Action changePages, System.Action onComplete = null)
     {
-        TurnMany(false, changePages, () =>
-        {
-            GameManager.Instance.menuIsReady = true;
-            onComplete?.Invoke();
-        });
+        TurnMany(false, changePages, onComplete);
     }
 
     void TurnMany(bool adelante, System.Action changePages, System.Action onComplete)

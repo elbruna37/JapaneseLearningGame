@@ -63,6 +63,8 @@ public class HUDManager : MonoBehaviour
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
+    [Tooltip("El botón Start del menú: al acabar una partida se vuelve con su apartado ya abierto")]
+    [SerializeField] private TextSwitcher startButton;
 
     private GraphicRaycaster[] pageRaycasters; // los clics de los Canvas de las páginas
     private bool startingTutorial = false; // evita empezar dos veces con un doble clic
@@ -201,13 +203,19 @@ public class HUDManager : MonoBehaviour
     }
 
     // Deja los textos sin escribir, listos para la próxima vez que se abra el menú
-    void HideMasks(RectMask2D[] masks)
+    void HideMasks(RectMask2D[] masks) => SetMasks(masks, originalPadding);
+
+    // Los textos ya escritos, sin animación
+    void ShowMasks(RectMask2D[] masks) =>
+        SetMasks(masks, new Vector4(originalPadding.x, originalPadding.y, 0f, originalPadding.w));
+
+    static void SetMasks(RectMask2D[] masks, Vector4 padding)
     {
         foreach (RectMask2D mask in masks)
         {
             if (mask == null) continue;
             DOTween.Kill(mask);
-            mask.padding = originalPadding;
+            mask.padding = padding;
         }
     }
 
@@ -314,15 +322,18 @@ public class HUDManager : MonoBehaviour
         while (!Input.GetMouseButtonDown(0) && !(Input.touchCount > 0 && Input.GetTouch(0).phase == TouchPhase.Began))
             yield return null;
 
-        // 3) Pasar las páginas hacia atrás hasta el menú, que llega sin escribir.
-        //    VolverAlMenu pone menuIsReady = true, y Update anima las máscaras del menú principal.
+        // 3) Pasar las páginas hacia atrás hasta el menú, que llega ya escrito y con el apartado de Start abierto:
+        //    para empezar otra partida basta con pulsar Tutorial
         AnimatorController.Instance.VolverAlMenu(() =>
         {
             gameOverLeftText.gameObject.SetActive(false);
             gameOverRightText.gameObject.SetActive(false);
             canvasTutorial.SetActive(false);
             canvasLife.SetActive(false);
+            ShowMasks(masksMainMenu);
+            ShowMasks(masksStartMenu);
             canvasMenu.SetActive(true);
+            startButton.Select();
         },
         () => showingGameOver = false);
     }

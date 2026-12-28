@@ -12,7 +12,7 @@ using UnityEngine.UI;
 // Todo se juega en la misma hoja: entre rondas la goma del escritorio borra los tableros y se vuelven a escribir.
 // Los corazones de abajo son las rondas que quedan: se tacha uno con cada victoria.
 // BossLevel la pone en marcha con Begin.
-public class MarubatsuPage : MonoBehaviour
+public class MarubatsuPage : BossPage
 {
     [System.Serializable]
     public class RoundSettings
@@ -30,17 +30,8 @@ public class MarubatsuPage : MonoBehaviour
     [SerializeField] private MarubatsuBoard[] boards = new MarubatsuBoard[MarubatsuBoss.BoardCount];
     [Tooltip("Un botón por romaji, repartidos entre las dos páginas")]
     [SerializeField] private Button[] callButtons = new Button[MarubatsuBoss.Size];
-    [Tooltip("Un corazón a lápiz por ronda, y el tachón que le va encima al ganarla")]
-    [SerializeField] private Image[] hearts;
-    [SerializeField] private Image[] heartCrosses;
-    [SerializeField] private TextMeshProUGUI messageText;
-    [SerializeField] private TextMeshProUGUI timerText;
-    [Tooltip("Opcional: si se deja vacío, se busca en la escena")]
-    [SerializeField] private RelojDeArena hourglass;
 
     [Header("Borrar entre rondas")]
-    [Tooltip("La goma de la mesa")]
-    [SerializeField] private DeskEraser deskEraser;
     [Tooltip("Zona que borra la goma en cada página: tablero y romaji, sin los corazones ni el mensaje")]
     [SerializeField] private KanaEraseMask[] eraseAreas = new KanaEraseMask[MarubatsuBoss.BoardCount];
 
@@ -58,7 +49,6 @@ public class MarubatsuPage : MonoBehaviour
     [SerializeField] private float notebookThinkTime = 0.9f;
     [SerializeField] private float afterCallTime = 0.6f;
     [SerializeField] private float endOfBoardTime = 1.8f;
-    [SerializeField] private float heartTime = 0.4f;
 
     [Header("Textos ({0} es el romaji)")]
     [SerializeField] private string yourTurn = "Canta un romaji";
@@ -82,10 +72,8 @@ public class MarubatsuPage : MonoBehaviour
     private int chosenWord = -1;
     private int lastWord;   // la última que se ha cantado
 
-    // Juega el jefe entero. 'onDefeated' se llama al ganar la última ronda
-    public void Begin(System.Action onDefeated)
+    public override void Begin(System.Action onDefeated)
     {
-        if (hourglass == null) hourglass = FindObjectOfType<RelojDeArena>();
         Clear();
         MakeErasable();
         Boss = new MarubatsuBoss();
@@ -96,7 +84,7 @@ public class MarubatsuPage : MonoBehaviour
     IEnumerator Play(System.Action onDefeated)
     {
         foreach (GameObject root in pageRoots) root.SetActive(true);
-        DrawHearts();
+        DrawHearts(rounds.Length);
         bool erase = false;
 
         while (true)
@@ -201,27 +189,10 @@ public class MarubatsuPage : MonoBehaviour
         messageText.text = yourTurn;
         SetButtonsInteractable(true);
 
-        float remaining = BookmarkPlay.TimerSeconds(rounds[Round].seconds, rounds[Round].seconds > 0f);
-        if (remaining > 0f)
+        float seconds = BookmarkPlay.TimerSeconds(rounds[Round].seconds, rounds[Round].seconds > 0f);
+        if (seconds > 0f)
         {
-            // Mientras el reloj de arena se da la vuelta ya se puede cantar: ese tiempo no se descuenta
-            if (hourglass != null)
-            {
-                hourglass.Flip();
-                while (hourglass.IsFlipping && chosenWord < 0) yield return null;
-                if (chosenWord < 0) hourglass.StartSand(remaining);
-            }
-
-            if (timerText != null) timerText.gameObject.SetActive(chosenWord < 0);
-            while (remaining > 0f && chosenWord < 0)
-            {
-                if (timerText != null) timerText.text = Mathf.CeilToInt(remaining).ToString();
-                if (hourglass != null) hourglass.SetPaused(BookmarkPlay.Busy);
-                if (!BookmarkPlay.Busy) remaining -= Time.deltaTime;
-                yield return null;
-            }
-            HideTimer();
-
+            yield return Countdown(seconds, () => chosenWord >= 0);
             if (chosenWord < 0)
             {
                 List<int> free = Boss.FreeWords();
@@ -273,34 +244,6 @@ public class MarubatsuPage : MonoBehaviour
     }
 
     // =========================
-    // CORAZONES
-    // =========================
-
-    void DrawHearts()
-    {
-        for (int i = 0; i < hearts.Length; i++)
-        {
-            heartCrosses[i].enabled = false;
-            hearts[i].enabled = i < rounds.Length;
-            if (hearts[i].enabled) Draw(hearts[i], i * heartTime * 0.5f);
-        }
-    }
-
-    void CrossHeart(int round)
-    {
-        if (round >= heartCrosses.Length) return;
-        heartCrosses[round].enabled = true;
-        Draw(heartCrosses[round], 0f);
-    }
-
-    void Draw(Image image, float delay)
-    {
-        image.DOKill();
-        image.fillAmount = 0f;
-        image.DOFillAmount(1f, heartTime).SetDelay(delay).SetEase(Ease.InOutSine).SetLink(gameObject);
-    }
-
-    // =========================
     // GOMA
     // =========================
 
@@ -324,12 +267,6 @@ public class MarubatsuPage : MonoBehaviour
             callButtons[i].interactable = value && Boss.CanCall(i);
     }
 
-    void HideTimer()
-    {
-        if (timerText != null) timerText.gameObject.SetActive(false);
-        if (hourglass != null) hourglass.Finish();
-    }
-
     // Vacía una página (menos los corazones y el mensaje) y repone la tinta para volver a escribir
     void ClearBoard(int board)
     {
@@ -339,17 +276,11 @@ public class MarubatsuPage : MonoBehaviour
         eraseAreas[board].Restore();
     }
 
-    // Para la partida y deja las páginas en blanco
-    public void Clear()
+    public override void Clear()
     {
-        StopAllCoroutines();
+        base.Clear();
         PlayerTurn = false;
-        HideTimer();
-        if (deskEraser != null) deskEraser.ReturnHome();
         for (int b = 0; b < boards.Length; b++) ClearBoard(b);
-        messageText.text = "";
-        foreach (Image image in hearts) image.enabled = false;
-        foreach (Image image in heartCrosses) image.enabled = false;
         foreach (GameObject root in pageRoots) root.SetActive(false);
     }
 }

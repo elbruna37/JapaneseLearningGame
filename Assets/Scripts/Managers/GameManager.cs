@@ -72,15 +72,22 @@ public class GameManager : MonoBehaviour
 
         if (life <= 0)
         {
-            isGameOver = true;
-            backToMenu = true;
-            run.bookmarkState.maxLifeLost = 0;
-            life = MaxLife;
-            BookmarkPlay.ClearAct();   // lo que duraba hasta el final del nivel se acaba aquí
-
+            EndRun();
             GameOver?.Invoke();
         }
     }
+
+    // La partida ha acabado, perdida o ganada: se pierden yenes, marcapáginas y progreso, y la siguiente empieza de cero.
+    // Los pesos de los kana (KanaStats) y lo desbloqueado (PlayerProgress) no están en RunState y se conservan siempre.
+    void EndRun()
+    {
+        isGameOver = true;   // los niveles limpian su página
+        backToMenu = true;
+        run.Reset();
+        life = MaxLife;
+        Economy.NotifyReset(run);
+    }
+
     // Se llama al responder una pregunta (una ronda). Devuelve true si con ella se ha acabado el acto.
     public bool CompleteRound()
     {
@@ -133,21 +140,15 @@ public class GameManager : MonoBehaviour
         run.mistakesThisAct++;
     }
 
-    // Jefe superado: se desbloquea el Nivel 1 (N5) y se vuelve al menú, listo para empezar por el acto 1.
+    // Jefe superado: se desbloquea el Nivel 1 (N5) y la partida acaba: se vuelve al menú para empezar otra.
     // Lo llama BossLevel al ganar.
     public void CompleteBoss()
     {
         Debug.Log("Jefe " + run.boss + " superado. Se desbloquea " + CourseLevel.N5.DisplayName());
-        Economy.RewardBossDefeated(run, economy);
         PlayerProgress.Unlock(CourseLevel.N5);
 
-        // Provisional, hasta que exista el Nivel 1
-        run.act = 1;
-        run.round = 1;
-        run.boss = BossType.None;
-        run.mistakesThisAct = 0;
-        BookmarkPlay.ClearAct();
-        isGameOver = true;   // la partida ha acabado: los niveles limpian su página
+        // Provisional, hasta que exista el Nivel 1: entonces la partida seguirá, y aquí se cobrará Economy.RewardBossDefeated
+        EndRun();
         HUDManager.Instance.ShowVictory();
     }
 

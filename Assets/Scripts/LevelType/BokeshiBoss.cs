@@ -3,80 +3,87 @@ using System.Linq;
 using UnityEngine;
 
 // Lógica del jefe "Bōkeshi de kana", sin nada de interfaz.
-// En cada ronda el jefe pide una consonante (p. ej. "k") y reparte muchos kana en la página.
-// El jugador tiene que marcar los 5 de esa fila (ka, ki, ku, ke, ko). Los distractores son kana
-// parecidos y las versiones con tenten y maru de la misma fila (ga, gi...), que son la trampa.
-// Cada kana equivocado cuesta vida. Superar 'roundsToWin' rondas vence al jefe.
+// En cada reparto el cuaderno pide una consonante (p. ej. "k") y llena la página de kana.
+// El jugador tiene que marcar los 5 de esa fila (ka, ki, ku, ke, ko). Los demás son kana parecidos
+// y las versiones con tenten y maru de la misma fila (ga, gi...), que son la trampa.
 public class BokeshiBoss
 {
-    public enum Result { Correct, Wrong, AlreadyFound, RoundComplete, BossDefeated }
+    public enum Result { Correct, Wrong, AlreadyFound }
 
     // Filas básicas de 5 kana (índices de charList.xml): k, s, t, h, n, m, r
     static readonly int[] RowStarts = { 0, 5, 10, 15, 20, 25, 30 };
+    const int RowSize = 5;
+    const int NRow = 20;
+    const int N = 62;   // ん
 
-    public int roundsToWin = 3;
-    public int gridSize = 15;
-
-    public int RoundsWon { get; private set; }
+    // Se juega en hiragana o en katakana, al azar en cada reparto
+    public KanaScript Script { get; private set; }
     public List<int> Grid { get; private set; } = new List<int>();
     public List<int> Target { get; private set; } = new List<int>();
     public string Consonant { get; private set; } = "";
+    public bool IsComplete => found.Count == RowSize;
 
-    readonly KanaScript script;
+    readonly int gridSize;
     readonly HashSet<int> found = new HashSet<int>();
     int lastRow = -1;
 
-    public BokeshiBoss(KanaScript script, int roundsToWin = 3, int gridSize = 15)
+    public BokeshiBoss(int gridSize)
     {
-        this.script = script;
-        this.roundsToWin = roundsToWin;
-        this.gridSize = Mathf.Max(gridSize, 10);
-        NewRound();
+        this.gridSize = gridSize;
     }
 
+    // Reparte otros kana. La fila no se repite en dos repartos seguidos, y salen más las que peor se llevan
     public void NewRound()
     {
-        // La fila no se repite en dos rondas seguidas
-        List<int> rows = Enumerable.Range(0, RowStarts.Length).Where(r => r != lastRow).ToList();
-        int row = rows[Random.Range(0, rows.Count)];
+        Script = Random.value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
+
+        List<int> starts = RowStarts.Where(r => r != lastRow).ToList();
+        int row = LevelGenerator.WeightedPick(starts, r => Row(r).Sum(Weight));
         lastRow = row;
 
-        Target = Enumerable.Range(RowStarts[row], 5).ToList();
-        Consonant = KanaDatabase.GetRomaji(Target[0]).Substring(0, 1);
+        Target = Row(row);
+        Consonant = KanaDatabase.GetRomaji(row).Substring(0, 1);
         found.Clear();
 
-        // Distractores: primero las versiones con tenten y maru de la fila y los kana parecidos, luego el resto
-        HashSet<int> traps = new HashSet<int>();
-        foreach (int k in Target)
-        {
-            foreach (int v in KanaSimilarity.Variants(k)) traps.Add(v);
-            HashSet<string> similar = KanaSimilarity.SimilarBaseLetters(script, KanaDatabase.GetRomaji(k));
-            for (int i = 0; i < KanaDatabase.Count; i++)
-                if (KanaSimilarity.BaseIndex(i) == i && similar.Contains(KanaDatabase.GetRomaji(i)))
-                    traps.Add(i);
-        }
-        traps.ExceptWith(Target);
-
+        // Primero las trampas y luego el resto. Con la fila de la n no sale ん: no se sabría si cuenta
+        HashSet<int> traps = Traps();
         List<int> others = Enumerable.Range(0, KanaDatabase.Count)
-            .Where(i => !Target.Contains(i))
-            .OrderBy(i => traps.Contains(i) ? 0 : 1)
-            .ThenBy(_ => Random.value)
-            .Take(gridSize - Target.Count)
-            .ToList();
+            .Where(k => !Target.Contains(k) && !(row == NRow && k == N)).ToList();
+        List<int> trapsLeft = others.Where(traps.Contains).ToList();
+        List<int> restLeft = others.Where(k => !traps.Contains(k)).ToList();
 
-        Grid = Target.Concat(others).OrderBy(_ => Random.value).ToList();
+        Grid = Target.ToList();
+        while (Grid.Count < gridSize)
+        {
+            List<int> from = trapsLeft.Count > 0 ? trapsLeft : restLeft;
+            int kana = LevelGenerator.WeightedPick(from, Weight);
+            from.Remove(kana);
+            Grid.Add(kana);
+        }
+        Grid = Grid.OrderBy(_ => Random.value).ToList();
     }
 
-    public bool IsFound(int kana) => found.Contains(kana);
+    static List<int> Row(int start) => Enumerable.Range(start, RowSize).ToList();
+
+    // Las versiones con tenten y maru de la fila y los kana que se confunden con los suyos
+    HashSet<int> Traps()
+    {
+        var traps = new HashSet<int>();
+        foreach (int k in Target)
+        {
+            traps.UnionWith(KanaSimilarity.Variants(k));
+            HashSet<string> similar = KanaSimilarity.SimilarBaseLetters(Script, KanaDatabase.GetRomaji(k));
+            traps.UnionWith(Enumerable.Range(0, KanaDatabase.Count)
+                .Where(i => KanaSimilarity.BaseIndex(i) == i && similar.Contains(KanaDatabase.GetRomaji(i))));
+        }
+        return traps;
+    }
+
+    float Weight(int kana) => LevelGenerator.InvertIfNeeded(KanaStats.Weight(Script, kana));
 
     public Result Pick(int kana)
     {
         if (!Target.Contains(kana)) return Result.Wrong;
-        if (!found.Add(kana)) return Result.AlreadyFound;
-        if (found.Count < Target.Count) return Result.Correct;
-
-        RoundsWon++;
-        if (RoundsWon >= roundsToWin) return Result.BossDefeated;
-        return Result.RoundComplete;
+        return found.Add(kana) ? Result.Correct : Result.AlreadyFound;
     }
 }

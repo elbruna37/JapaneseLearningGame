@@ -277,8 +277,10 @@ public class BookmarkInventory : MonoBehaviour
 
     void Update()
     {
-        if (!MatchesRun()) Rebuild();
         UpdateShown();
+        // Al acabar la partida se pierden todos: primero se meten en el libro y, cuando ya no se ven, se quitan
+        bool hiding = GameManager.Instance.isGameOver && items.Exists(it => it.hidden < 1f);
+        if (!hiding && !MatchesRun()) Rebuild();
 
         AnimatorController book = AnimatorController.Instance;
         bool canUse = shown && !BookmarkPlay.Busy && (book == null || !book.IsTurningPages);

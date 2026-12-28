@@ -1,8 +1,11 @@
 // Progreso de la partida actual: en qué acto y en qué ronda va el jugador, y lo que lleva encima.
-// Vive en GameManager. De momento no se reinicia al perder toda la vida.
+// Vive en GameManager, que lo reinicia entero al acabar la partida: al perder toda la vida o al vencer al jefe.
 [System.Serializable]
 public class RunState
 {
+    // Partidas que se han acabado desde que se abrió el juego. Lo que un nivel recuerda de otra partida ya no vale
+    public int finishedRuns = 0;
+
     public int act = 1;    // 1, 2, 3... El acto del jefe va después del último acto normal
     public int round = 1;  // ronda dentro del acto, empieza en 1
 
@@ -35,6 +38,7 @@ public class RunState
 
     public void Reset()
     {
+        finishedRuns++;
         act = 1;
         round = 1;
         currency = 0;
