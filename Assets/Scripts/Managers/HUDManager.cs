@@ -79,7 +79,9 @@ public class HUDManager : MonoBehaviour
 
     private GraphicRaycaster[] pageRaycasters; // los clics de los Canvas de las páginas
     private bool startingTutorial = false; // evita empezar dos veces con un doble clic
-    private Vector4 originalPadding = new Vector4(0, 0, 1.3f, 0);
+    // Tapa el texto entero: tiene que pasar del ancho de la máscara más ancha (Tutorial, 1.3017).
+    // Desde Unity 6.7 el padding se mide en la escala de la máscara, no en la del Canvas
+    private Vector4 originalPadding = new Vector4(0, 0, 1.31f, 0);
 
     private void Awake()
     {
@@ -93,6 +95,10 @@ public class HUDManager : MonoBehaviour
             .SelectMany(canvas => canvas.GetComponentsInChildren<GraphicRaycaster>(true)).ToArray();
 
         GameManager.Instance.GameOver += OnGameOver;
+
+        // Sin escribir hasta que se abra el libro: el padding guardado en la escena no llega a taparlos
+        HideMasks(masksMainMenu);
+        HideMasks(masksStartMenu);
 
         confirmPanel.SetActive(false);
         RefreshLoadButton();
