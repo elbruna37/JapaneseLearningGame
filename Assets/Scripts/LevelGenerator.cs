@@ -141,7 +141,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             GameManager.Instance.canPaint = false;
         }
 
-        if (GameManager.Instance.isGameOver && !GameManager.Instance.isInMenu)
+        if (GameManager.Instance.LevelMustClear)
         {
             StopAllCoroutines();
 

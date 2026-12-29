@@ -103,7 +103,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
             BuildBoard();
         }
 
-        if (GameManager.Instance.isGameOver && !GameManager.Instance.isInMenu)
+        if (GameManager.Instance.LevelMustClear)
         {
             StopAllCoroutines();
             ClearBoard();

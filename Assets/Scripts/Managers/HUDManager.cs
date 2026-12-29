@@ -32,13 +32,14 @@ public class HUDManager : MonoBehaviour
 
     [Header("Game over")]
     [SerializeField] private Color gameOverColor = new Color(0.55f, 0.05f, 0.05f);
-    [SerializeField] private EndWords defeat = new EndWords { japanese = "不合格", romaji = "fugōkaku", spanish = "Suspenso" };
+    [Tooltip("Segundos que se sigue viendo la página del nivel antes de pasar a la del final")]
+    [SerializeField] private float endPageDelay = 1f;
     [SerializeField] private float gameOverMinTime = 0.5f; // evita que el clic del fallo cuente como "continuar"
     [Header("Victoria")]
-    [SerializeField] private EndWords victory = new EndWords { japanese = "合格", romaji = "gōkaku", spanish = "Aprobado" };
     [SerializeField] private Color victoryColor = new Color(0.29f, 0.45f, 0.24f);
     private bool showingGameOver = false;
-    private EndPages endPages;   // lo escrito en las dos páginas al acabar
+    [Tooltip("Lo que se escribe en las dos páginas al acabar la partida")]
+    [SerializeField] private EndPages endPages;
 
     [Header("Progreso")]
     // El acto va dentro de LifeHUD: se ve y se esconde junto con la vida.
@@ -114,6 +115,14 @@ public class HUDManager : MonoBehaviour
             GameManager.Instance.menuIsReady = false;
 
             AnimateMasks(masksMainMenu, 2f, 0.5f, 1f, false);
+        }
+
+        // Partida acabada, con la página del nivel todavía a la vista: se queda como estaba y no se puede pulsar
+        if (GameManager.Instance.keepLevelPage)
+        {
+            foreach (GraphicRaycaster raycaster in pageRaycasters)
+                raycaster.enabled = false;
+            return;
         }
 
         // La vida se muestra mientras haya partida en curso.
@@ -412,25 +421,34 @@ public class HUDManager : MonoBehaviour
     void OnGameOver()
     {
         if (showingGameOver) return;
-        StartCoroutine(EndSequence(defeat, gameOverColor, false));
+        StartCoroutine(EndSequence(gameOverColor, false));
     }
 
-    // Jefe vencido: como el game over, pero con otras palabras y el nivel desbloqueado
+    // Jefe vencido: como el game over, pero aprobado y con el nivel desbloqueado
     public void ShowVictory()
     {
         if (showingGameOver) return;
-        StartCoroutine(EndSequence(victory, victoryColor, true));
+        StartCoroutine(EndSequence(victoryColor, true));
     }
 
-    IEnumerator EndSequence(EndWords words, Color color, bool won)
+    IEnumerator EndSequence(Color color, bool won)
     {
         showingGameOver = true;
-        inQuestions = false;
+        GameManager.Instance.keepLevelPage = true;
 
-        // 1) A la derecha, la nota (suspenso o aprobado); a la izquierda, las estadísticas de la partida
-        if (endPages == null)
-            endPages = new EndPages(canvasTutorial.transform.Find("LeftPageCanvas"), canvasTutorial.transform.Find("RightPageCanvas"), lifeText.font);
-        endPages.Show(GameManager.Instance.lastRun, words, color, won);
+        // 1) Un momento para ver la última respuesta, y se pasa a una hoja en blanco con el final:
+        //    a la derecha, la nota (suspenso o aprobado); a la izquierda, las estadísticas de la partida
+        yield return new WaitForSeconds(endPageDelay);
+
+        bool turned = false;
+        AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
+        {
+            GameManager.Instance.keepLevelPage = false;   // la hoja ya lleva impreso el nivel: puede limpiarse
+            inQuestions = false;
+            endPages.Show(GameManager.Instance.lastRun, color, won);
+        },
+        () => turned = true);
+        while (!turned) yield return null;
 
         // 2) Esperar a que el jugador haga clic (o toque la pantalla)
         yield return new WaitForSeconds(gameOverMinTime);

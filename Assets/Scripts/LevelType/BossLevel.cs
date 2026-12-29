@@ -16,7 +16,7 @@ public class BossLevel : MonoBehaviour
             StartBoss();
         }
 
-        if (GameManager.Instance.isGameOver && !GameManager.Instance.isInMenu)
+        if (GameManager.Instance.LevelMustClear)
         {
             marubatsuPage.Clear();
             bokeshiPage.Clear();

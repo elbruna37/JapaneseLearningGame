@@ -12,6 +12,10 @@ public class GameManager : MonoBehaviour
     public bool backToMenu = false;
     public bool isInMenu = true;
     public bool canPaint = false;
+    // Al acabar la partida, la página del nivel sigue escrita hasta que se pasa (ver HUDManager.EndSequence)
+    [System.NonSerialized] public bool keepLevelPage = false;
+    // Aviso a los niveles: la partida ha acabado y hay que limpiar la página
+    public bool LevelMustClear => isGameOver && !isInMenu && !keepLevelPage;
 
     public int life = 10;
 
