@@ -59,6 +59,8 @@ public class HUDManager : MonoBehaviour
 
     public RectMask2D [] masksMainMenu;
     public RectMask2D [] masksStartMenu;
+    [Tooltip("Los apartados del glosario, en la página derecha del menú")]
+    [SerializeField] private RectMask2D[] masksGlossaryMenu;
     [Tooltip("El botón Start del menú: al acabar una partida se vuelve con su apartado ya abierto")]
     [SerializeField] private TextSwitcher startButton;
 
@@ -95,7 +97,7 @@ public class HUDManager : MonoBehaviour
 
         // Sin escribir hasta que se abra el libro: el padding guardado en la escena no llega a taparlos
         HideMasks(masksMainMenu);
-        HideMasks(masksStartMenu);
+        HideSubmenus();
 
         confirmPanel.SetActive(false);
         RefreshLoadButton();
@@ -244,10 +246,26 @@ public class HUDManager : MonoBehaviour
         }
     }
 
+    // Lo que abren los botones del menú en la página derecha
+    void HideSubmenus()
+    {
+        HideMasks(masksStartMenu);
+        HideMasks(masksGlossaryMenu);
+    }
+
     public void StartPressed()
     {
         CloseConfirm();
+        HideMasks(masksGlossaryMenu);
         AnimateMasks(masksStartMenu, 0.5f, 0.5f, 1f, false);
+    }
+
+    // Botón Glossary: escribe sus apartados, que todavía no abren nada
+    public void GlossaryPressed()
+    {
+        CloseConfirm();
+        HideMasks(masksStartMenu);
+        AnimateMasks(masksGlossaryMenu, 0.3f, 0.25f, 0.8f, false);
     }
 
     // Botón Tutorial: partida nueva. Si hay una guardada se perdería, así que antes pregunta
@@ -298,7 +316,7 @@ public class HUDManager : MonoBehaviour
             GameManager.Instance.LeaveRun();
             canvasLevelSelector.SetActive(false);
             canvasLife.SetActive(false);
-            HideMasks(masksStartMenu);
+            HideSubmenus();
             ShowMainMenu();
             TextSwitcher.DeselectCurrent();
         });
@@ -326,7 +344,7 @@ public class HUDManager : MonoBehaviour
     {
         onConfirm = yes;
         confirmText.text = question;
-        HideMasks(masksStartMenu);
+        HideSubmenus();
         HideMasks(masksConfirm);
         confirmPanel.SetActive(true);
         AnimateMasks(masksConfirm, 0.1f, 0.25f, 0.6f, false);
@@ -362,7 +380,7 @@ public class HUDManager : MonoBehaviour
         AnimatorController.Instance.PasarVariasPaginas(() =>
         {
             HideMasks(masksMainMenu);
-            HideMasks(masksStartMenu);
+            HideSubmenus();
             CloseConfirm();
             canvasMenu.SetActive(false);
             canvasLife.SetActive(true);
@@ -463,6 +481,7 @@ public class HUDManager : MonoBehaviour
             endPages.Hide();
             canvasTutorial.SetActive(false);
             canvasLife.SetActive(false);
+            HideMasks(masksGlossaryMenu);
             ShowMasks(masksStartMenu);
             ShowMainMenu();
             startButton.Select();
