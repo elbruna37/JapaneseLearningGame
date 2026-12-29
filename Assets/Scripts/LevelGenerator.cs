@@ -1136,7 +1136,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         }
 
         if (isCorrect) BookmarkPlay.Hit();
-        else BookmarkPlay.Miss(1, correctIndex, weight, two);
+        else BookmarkPlay.Miss(1, correctIndex, weight, two,
+            KanaDatabase.Get(correctIndex, currentScript == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana));
 
         RunState run = GameManager.Instance.run;
         Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct + (isCorrect ? " (acierto)" : " (fallo)"));

@@ -38,6 +38,9 @@ public class RunState
     public int lifeAtActStart = 10;
     // Fallos en el acto actual, para la recompensa de acto sin fallos (no cuenta la vida recuperada)
     public int mistakesThisAct = 0;
+    // Fallos de toda la partida, para las estadísticas del final, y el kana de cada uno (los que no son de un kana no están)
+    public int mistakes = 0;
+    public System.Collections.Generic.List<string> missedKana = new System.Collections.Generic.List<string>();
 
     // Última página que no es un acto (repaso): no se ofrecen dos seguidas
     public LevelType lastExtraPage = LevelType.Review;
@@ -60,6 +63,8 @@ public class RunState
         rerolls = 0;
         lifeAtActStart = 10;
         mistakesThisAct = 0;
+        mistakes = 0;
+        missedKana.Clear();
         lastPageWasExtra = false;
         boss = BossType.None;
     }

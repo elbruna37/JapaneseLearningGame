@@ -480,7 +480,11 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         busy = true;
 
         int correct = chosen.Count(c => c.cod == chosen[0].cod);
-        BookmarkPlay.Miss(groupCount - correct, chosen[0].cod, StoredWeight(chosen[0].cod), bothWrong);
+        // Si la primera era el romaji, cuenta el kana de su pareja
+        KanaFace face = cards.Where(c => c.cod == chosen[0].cod && c.face != KanaFace.Romaji)
+            .OrderBy(c => c == chosen[0] ? 0 : 1).First().face;
+        BookmarkPlay.Miss(groupCount - correct, chosen[0].cod, StoredWeight(chosen[0].cod), bothWrong,
+            KanaDatabase.Get(chosen[0].cod, face));
 
         foreach (Card c in chosen)
         {
