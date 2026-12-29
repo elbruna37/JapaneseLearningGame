@@ -4,6 +4,12 @@ using TMPro;
 
 public class TextSwitcher : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler
 {
+    [Header("Tamaño al intercambiarse")]
+    [Tooltip("Por cuánto se multiplica la letra negra cuando pasa a estar en español o inglés")]
+    [SerializeField] private float swappedScaleA = 1.2f;
+    [Tooltip("Por cuánto se multiplica la letra roja cuando pasa a estar en japonés")]
+    [SerializeField] private float swappedScaleB = 0.8f;
+
     private TextMeshProUGUI textA;
     private TextMeshProUGUI textB;
 
@@ -50,7 +56,7 @@ public class TextSwitcher : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     // Lo deja como pulsado, y el que lo estaba vuelve a su aspecto normal
     public void Select()
     {
-        // Si ya est� seleccionado, ignorar
+        // Si ya está seleccionado, ignorar
         if (isSelected) return;
 
         // Deseleccionar el anterior
@@ -82,9 +88,9 @@ public class TextSwitcher : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         textA.text = textB.text;
         textB.text = temp;
 
-        // Cambiar tama�os
-        textA.fontSize = originalASize * 1.2f;
-        textB.fontSize = originalBSize * 0.8f;
+        // Cambiar tamaños
+        textA.fontSize = originalASize * swappedScaleA;
+        textB.fontSize = originalBSize * swappedScaleB;
     }
 
     private void RevertToOriginal()
@@ -94,7 +100,7 @@ public class TextSwitcher : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         textA.text = textB.text;
         textB.text = temp;
 
-        // Restaurar tama�os
+        // Restaurar tamaños
         textA.fontSize = originalASize;
         textB.fontSize = originalBSize;
     }
