@@ -125,7 +125,7 @@ public class PatternBoard
 
     // Todos los kana en un orden al azar en el que los de más peso tienden a ir antes
     static List<int> ByWeight(KanaScript script, List<int> kana) =>
-        kana.OrderByDescending(k => Mathf.Pow(Random.value, 1f / KanaStats.Weight(script, k))).ToList();
+        kana.OrderByDescending(k => Mathf.Pow(RunRandom.Level.Value, 1f / KanaStats.Weight(script, k))).ToList();
 
-    static List<Word> Shuffled(List<Word> words) => words.OrderBy(_ => Random.value).ToList();
+    static List<Word> Shuffled(List<Word> words) => words.OrderBy(_ => RunRandom.Level.Value).ToList();
 }

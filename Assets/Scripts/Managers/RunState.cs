@@ -1,9 +1,16 @@
 // Progreso de la partida actual: en qué acto y en qué ronda va el jugador, y lo que lleva encima.
 // Vive en GameManager, que lo reinicia entero al acabar la partida: al perder toda la vida o al vencer al jefe.
+// SaveGame lo guarda tal cual en JSON: lo que se añada aquí se guarda solo, si es público y serializable.
 [System.Serializable]
 public class RunState
 {
-    // Partidas que se han acabado desde que se abrió el juego. Lo que un nivel recuerda de otra partida ya no vale
+    // Semilla de la partida: de ella sale todo el azar (ver RunRandom)
+    public int seed;
+    // Páginas superadas, contando los repasos. Cada una tiene su propio azar
+    public int page = 0;
+    public SeededRandom bookmarkRandom = new SeededRandom(1);
+
+    // Partidas empezadas, cargadas o acabadas desde que se abrió el juego. Lo que un nivel recuerda de otra partida ya no vale
     public int finishedRuns = 0;
 
     // Toda partida empieza en el acto 0, que es solo un repaso. Al acabarlo se pasa al 1
@@ -42,6 +49,7 @@ public class RunState
     public void Reset()
     {
         finishedRuns++;
+        page = 0;
         act = FirstAct;
         round = 1;
         currency = 0;

@@ -140,12 +140,14 @@ public static class BookmarkPlay
         if (BookmarkInventory.Instance != null) BookmarkInventory.Instance.AddFromScreen(b);
     }
 
-    // Legendario terminado al azar que no se lleve ya. Senbazuru no cuenta: daría otro legendario con solo esperar
+    // Legendarios terminados que no se llevan ya. Senbazuru no cuenta: daría otro legendario con solo esperar
+    public static List<BookmarkDefinition> LegendaryPool() => BookmarkCatalog.All
+        .Where(b => b.rarity == BookmarkRarity.Legendary && b.IsFinished && b.id != "senbazuru" && !Owns(b.id)).ToList();
+
     public static BookmarkDefinition RandomLegendary()
     {
-        List<BookmarkDefinition> pool = BookmarkCatalog.All
-            .Where(b => b.rarity == BookmarkRarity.Legendary && b.IsFinished && b.id != "senbazuru" && !Owns(b.id)).ToList();
-        return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : null;
+        List<BookmarkDefinition> pool = LegendaryPool();
+        return pool.Count > 0 ? pool[RunRandom.Bookmarks.Range(0, pool.Count)] : null;
     }
 
     // ---------- Rondas ----------

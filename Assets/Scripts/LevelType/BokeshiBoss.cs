@@ -35,7 +35,7 @@ public class BokeshiBoss
     // Reparte otros kana. La fila no se repite en dos repartos seguidos, y salen más las que peor se llevan
     public void NewRound()
     {
-        Script = Random.value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
+        Script = RunRandom.Level.Value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
 
         List<int> starts = RowStarts.Where(r => r != lastRow).ToList();
         int row = LevelGenerator.WeightedPick(starts, r => Row(r).Sum(Weight));
@@ -60,7 +60,7 @@ public class BokeshiBoss
             from.Remove(kana);
             Grid.Add(kana);
         }
-        Grid = Grid.OrderBy(_ => Random.value).ToList();
+        Grid = Grid.OrderBy(_ => RunRandom.Level.Value).ToList();
     }
 
     static List<int> Row(int start) => Enumerable.Range(start, RowSize).ToList();
