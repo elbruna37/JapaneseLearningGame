@@ -118,7 +118,6 @@ public class CamaraDeFotos
         camara.backgroundColor = Color.clear;
         camara.cullingMask = capa;
         camara.allowHDR = false;
-        camara.useOcclusionCulling = false;
     }
 
     public void EsconderCanvas()

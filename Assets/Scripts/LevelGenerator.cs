@@ -122,7 +122,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         XMLloader();
         CreateEraseMask();
-        if (hourglass == null) hourglass = FindObjectOfType<RelojDeArena>();
+        if (hourglass == null) hourglass = FindAnyObjectByType<RelojDeArena>();
         HideTimer();
         CacheRows();
         ClearAllRows();

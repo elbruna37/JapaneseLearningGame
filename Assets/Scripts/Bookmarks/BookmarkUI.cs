@@ -275,7 +275,7 @@ public class BookmarkUI : MonoBehaviour
         tmp.fontSize = size;
         tmp.color = Color.white;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.enableWordWrapping = false;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
         tmp.raycastTarget = false;
         return tmp;
     }

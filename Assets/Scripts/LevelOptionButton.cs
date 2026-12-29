@@ -21,7 +21,7 @@ public class LevelOptionButton : MonoBehaviour
     // Si el texto es largo, la letra se encoge para que quepa
     void FitText()
     {
-        label.enableWordWrapping = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
         label.margin = new Vector4(10f, 0f, 10f, 0f);   // para que no toque los bordes del botón
         label.fontSizeMin = label.fontSize * 0.5f;
         label.fontSizeMax = label.fontSize;

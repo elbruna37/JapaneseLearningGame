@@ -20,7 +20,7 @@ public class CameraManager : MonoBehaviour
 
     void Start()
     {
-        gameManager = FindObjectOfType<GameManager>();
+        gameManager = FindAnyObjectByType<GameManager>();
 
         if (gameManager == null)
             Debug.LogError("No se encontró el GameManager en la escena");
