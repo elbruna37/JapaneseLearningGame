@@ -198,6 +198,7 @@ public static class BookmarkPlay
 
     public static void Hit()
     {
+        GameManager.Instance.RegisterHit();
         BookmarkState s = State;
         s.hits++;
         s.streak++;

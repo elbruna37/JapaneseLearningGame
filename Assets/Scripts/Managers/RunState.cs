@@ -41,6 +41,11 @@ public class RunState
     // Fallos de toda la partida, para las estadísticas del final, y el kana de cada uno (los que no son de un kana no están)
     public int mistakes = 0;
     public System.Collections.Generic.List<string> missedKana = new System.Collections.Generic.List<string>();
+    // También para las estadísticas: aciertos, los que van seguidos y la mejor racha de la partida
+    public int hits = 0;
+    public int hitStreak = 0;
+    public int bestStreak = 0;
+    public float seconds = 0f;   // tiempo jugado
 
     // Última página que no es un acto (repaso): no se ofrecen dos seguidas
     public LevelType lastExtraPage = LevelType.Review;
@@ -65,6 +70,10 @@ public class RunState
         mistakesThisAct = 0;
         mistakes = 0;
         missedKana.Clear();
+        hits = 0;
+        hitStreak = 0;
+        bestStreak = 0;
+        seconds = 0f;
         lastPageWasExtra = false;
         boss = BossType.None;
     }

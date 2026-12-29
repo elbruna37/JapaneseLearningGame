@@ -76,6 +76,8 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
+        // Tiempo de la partida: no corre en el menú ni con la ventana en segundo plano
+        if (!isGameOver && Application.isFocused) run.seconds += Time.deltaTime;
 
         if (life <= 0)
         {
@@ -211,12 +213,21 @@ public class GameManager : MonoBehaviour
         if (IsReviewAct) run.act++;
     }
 
+    // Lo llama BookmarkPlay con cada acierto
+    public void RegisterHit()
+    {
+        run.hits++;
+        run.hitStreak++;
+        run.bestStreak = Mathf.Max(run.bestStreak, run.hitStreak);
+    }
+
     // Lo llaman los niveles cada vez que el jugador falla (pierda o no vida)
     // 'letter' es el kana fallado, tal como se escribe (null si no es de un kana concreto)
     public void RegisterMistake(string letter = null)
     {
         run.mistakesThisAct++;
         run.mistakes++;
+        run.hitStreak = 0;
         if (!string.IsNullOrEmpty(letter)) run.missedKana.Add(letter);
     }
 

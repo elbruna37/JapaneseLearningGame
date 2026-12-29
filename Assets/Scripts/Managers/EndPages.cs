@@ -21,7 +21,7 @@ public class EndPages
     const float SpanishSize = 0.2f;
     const float RomajiSize = 0.13f;
     const float RomajiDarken = 0.35f;   // cuánto se oscurece el color de la nota en el romaji
-    const int MaxKana = 12;             // tipos de kana fallados que caben; del resto se dice cuántos son
+    const int MaxKana = 11;             // tipos de kana fallados que caben; del resto se dice cuántos son
 
     static readonly Color Ink = new Color(0.11f, 0.153f, 0.2f);
 
@@ -62,8 +62,10 @@ public class EndPages
 
     static string Describe(RunSummary run, bool won)
     {
-        string text = "Acto: " + run.act + "\n";
+        // <pos>: segunda columna
+        string text = "Acto: " + run.act + "<pos=50%>Tiempo: " + Clock(run.seconds) + "\n";
         if (run.boss != BossType.None) text += (won ? "Jefe vencido: " : "Jefe: ") + run.boss.DisplayName() + "\n";
+        text += "Aciertos: " + (run.hitPercent < 0 ? "-" : run.hitPercent + " %") + "<pos=50%>Mejor racha: " + run.bestStreak + "\n";
         text += "Fallos: " + run.mistakes + "\n";
 
         if (run.missedKana.Count > 0)
@@ -75,6 +77,13 @@ public class EndPages
             text += "\n";
         }
         return text + "Semilla: " + run.seed;
+    }
+
+    // 12:05, o 1:02:05 si pasa de una hora
+    static string Clock(int seconds)
+    {
+        System.TimeSpan t = System.TimeSpan.FromSeconds(seconds);
+        return t.TotalHours >= 1 ? (int)t.TotalHours + t.ToString(@"\:mm\:ss") : t.ToString(@"m\:ss");
     }
 
     void SetActive(bool active)
