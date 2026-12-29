@@ -227,10 +227,13 @@ public class ShopPage : MonoBehaviour
 
         run.shopOffersAct = run.act;
         run.shopOffers.Clear();
-        foreach (BookmarkDefinition b in BookmarkCatalog.RollOffers(offers.Length, GameManager.Instance.economy, run.bookmarks))
+        foreach (BookmarkDefinition b in BookmarkCatalog.RollOffers(offers.Length, GameManager.Instance.economy, run.bookmarks, OffersRandom(run)))
             run.shopOffers.Add(b.id);
         while (run.shopOffers.Count < offers.Length) run.shopOffers.Add("");
     }
+
+    // Cada acto y cada cambio de ofertas tiene su propio azar: da igual si antes se ha abierto la tienda o no
+    static SeededRandom OffersRandom(RunState run) => RunRandom.For(RandomStream.Shop, run.act * 1000 + run.rerolls);
 
     void RefreshOffers()
     {
@@ -305,7 +308,7 @@ public class ShopPage : MonoBehaviour
         if (!Economy.TrySpend(run, settings.RerollCost(run.rerolls))) return;
 
         run.rerolls++;
-        BookmarkCatalog.Reroll(run.shopOffers, settings, run.bookmarks);
+        BookmarkCatalog.Reroll(run.shopOffers, settings, run.bookmarks, OffersRandom(run));
 
         // Cada uno se va hacia abajo encogiendo y el nuevo llega desde arriba, uno detrás de otro. En un hueco vacío solo llega
         hovered = selected = -1;

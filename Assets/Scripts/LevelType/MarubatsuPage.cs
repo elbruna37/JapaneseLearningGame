@@ -196,7 +196,7 @@ public class MarubatsuPage : BossPage
             if (chosenWord < 0)
             {
                 List<int> free = Boss.FreeWords();
-                chosenWord = free[Random.Range(0, free.Count)];
+                chosenWord = free[RunRandom.Level.Range(0, free.Count)];
                 messageText.text = string.Format(timeOut, Boss.Romaji(chosenWord));
             }
         }

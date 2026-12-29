@@ -22,6 +22,9 @@ public class GameManager : MonoBehaviour
 
     public RunState run = new RunState();
 
+    [Tooltip("Para probar: todas las partidas nuevas usan esta semilla. Con 0, cada una tiene la suya")]
+    [SerializeField] private int fixedSeed = 0;
+
     [Header("Jefe final")]
     // Tras el último acto normal viene el acto del jefe (con 3 actos, el acto 4), cuyo único nivel es un jefe
     // elegido al azar. Superarlo desbloquea el Nivel 1 (N5).
@@ -83,11 +86,72 @@ public class GameManager : MonoBehaviour
     // Los pesos de los kana (KanaStats) y lo desbloqueado (PlayerProgress) no están en RunState y se conservan siempre.
     void EndRun()
     {
+        SaveGame.Delete();
+        CloseRun();
+    }
+
+    // Deja de haber partida en curso. Si estaba guardada, lo sigue estando
+    void CloseRun()
+    {
         isGameOver = true;   // los niveles limpian su página
         backToMenu = true;
         run.Reset();
         life = MaxLife;
         Economy.NotifyReset(run);
+    }
+
+    // =========================
+    // EMPEZAR, GUARDAR Y CARGAR
+    // =========================
+
+    public void NewRun()
+    {
+        run.Reset();
+        run.seed = fixedSeed != 0 ? fixedSeed : RunRandom.NewSeed();
+        run.bookmarkRandom = RunRandom.For(RandomStream.Bookmarks);
+        life = MaxLife;
+        Debug.Log("Partida nueva. Semilla: " + run.seed);
+        BeginRun();
+    }
+
+    // Sigue la partida guardada. Devuelve false si no hay
+    public bool LoadRun()
+    {
+        if (!SaveGame.TryLoad(out RunState saved, out int savedLife)) return false;
+
+        saved.finishedRuns = run.finishedRuns + 1;
+        saved.bookmarks.RemoveAll(id => BookmarkCatalog.Get(id) == null);   // alguno que ya no exista en el juego
+        run = saved;
+        life = Mathf.Min(savedLife, MaxLife);
+        Debug.Log("Partida cargada. Semilla: " + run.seed + ", acto " + run.act);
+        BeginRun();
+        return true;
+    }
+
+    void BeginRun()
+    {
+        isGameOver = false;
+        isInMenu = false;
+        Economy.NotifyReset(run);
+    }
+
+    // Solo desde el selector de nivel: lo que pasa dentro de un nivel no se guarda
+    public void SaveRun()
+    {
+        if (!isGameOver) SaveGame.Save(run, life);
+    }
+
+    // Vuelve al menú con la partida ya guardada
+    public void LeaveRun()
+    {
+        CloseRun();
+        isInMenu = true;   // no hay ningún nivel abierto que limpiar
+    }
+
+    // Al cerrar la ventana en el selector, por si se ha comprado algo desde la última vez que se guardó
+    void OnApplicationQuit()
+    {
+        if (HUDManager.Instance != null && HUDManager.Instance.IsInSelector) SaveRun();
     }
 
     // Se llama al responder una pregunta (una ronda). Devuelve true si con ella se ha acabado el acto.
@@ -106,6 +170,7 @@ public class GameManager : MonoBehaviour
     // Lo usa CompleteRound al acabar la última ronda, y los niveles que se juegan de una vez, como parejas.
     public void CompleteAct()
     {
+        run.page++;
         BookmarkPlay.ActCompleted();
 
         // Recompensa de moneda según la vida que se ha perdido en el acto
@@ -139,6 +204,7 @@ public class GameManager : MonoBehaviour
     // Repaso acabado. En el acto 0 es lo único que hay y se pasa al 1, sin recompensa. En los demás es una página extra
     public void CompleteReview()
     {
+        run.page++;
         if (IsReviewAct) run.act++;
     }
 

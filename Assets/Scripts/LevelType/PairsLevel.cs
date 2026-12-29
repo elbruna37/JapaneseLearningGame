@@ -180,7 +180,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     {
         // La escritura que ponía el botón del selector
         KanaFace boardKana = LevelManager.Instance.currentScript == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana;
-        bool romajiLeft = Random.value < 0.5f;
+        bool romajiLeft = RunRandom.Level.Value < 0.5f;
 
         left = new List<CardSpec>();
         right = new List<CardSpec>();
@@ -192,7 +192,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
             {
                 case PairsMode.RomajiMixedKana:
                     faceA = KanaFace.Romaji;
-                    faceB = Random.value < 0.5f ? KanaFace.Hiragana : KanaFace.Katakana;
+                    faceB = RunRandom.Level.Value < 0.5f ? KanaFace.Hiragana : KanaFace.Katakana;
                     break;
                 case PairsMode.HiraganaKatakana:
                     faceA = KanaFace.Hiragana;
@@ -237,7 +237,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     {
         for (int i = list.Count - 1; i > 0; i--)
         {
-            int j = Random.Range(0, i + 1);
+            int j = RunRandom.Level.Range(0, i + 1);
             (list[i], list[j]) = (list[j], list[i]);
         }
     }
@@ -345,8 +345,8 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
 
         // Gyakuten: al azar, pero con más probabilidad los que mejor te sabes. Tanuki: los de más peso
         IEnumerable<int> all = Enumerable.Range(0, KanaDatabase.Count);
-        if (BookmarkPlay.WeightsInverted) all = all.OrderByDescending(k => Mathf.Pow(Random.value, 1f / BoardWeight(k)));
-        else all = all.OrderBy(_ => Random.value);
+        if (BookmarkPlay.WeightsInverted) all = all.OrderByDescending(k => Mathf.Pow(RunRandom.Level.Value, 1f / BoardWeight(k)));
+        else all = all.OrderBy(_ => RunRandom.Level.Value);
         if (BookmarkPlay.OnlyHeavy) all = all.OrderByDescending(BoardWeight);
 
         foreach (int cod in all)
@@ -642,7 +642,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     {
         List<int> cods = AskableCods();
         if (cods.Count == 0) cods = RemainingCods();
-        return cods[Random.Range(0, cods.Count)];
+        return cods[RunRandom.Level.Range(0, cods.Count)];
     }
 
     void ClearSelection()
@@ -654,7 +654,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     void SelectQuestion(int cod)
     {
         ClearSelection();
-        Select(cards.Where(c => c.cod == cod).OrderBy(_ => Random.value).First());
+        Select(cards.Where(c => c.cod == cod).OrderBy(_ => RunRandom.Level.Value).First());
     }
 
     public int Kana => selected.Count > 0 ? selected[0].cod : -1;
@@ -672,7 +672,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     {
         HashSet<string> used = new HashSet<string>(except.Select(KanaDatabase.GetRomaji));
         List<int> free = Enumerable.Range(0, KanaDatabase.Count).Where(k => !used.Contains(KanaDatabase.GetRomaji(k))).ToList();
-        return free.Count > 0 ? free[Random.Range(0, free.Count)] : -1;
+        return free.Count > 0 ? free[RunRandom.Level.Range(0, free.Count)] : -1;
     }
 
     // Cartas que se podrían pulsar por error con la carta seleccionada
@@ -690,7 +690,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     public int WrongKana()
     {
         List<Card> wrong = WrongCards();
-        return wrong.Count > 0 ? wrong[Random.Range(0, wrong.Count)].cod : -1;
+        return wrong.Count > 0 ? wrong[RunRandom.Level.Range(0, wrong.Count)].cod : -1;
     }
 
     // Borra parejas o tríos completos hasta acabar el tablero: ya no hay que hacerlos y no cuentan como aciertos.
@@ -698,7 +698,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     public List<int> RemoveWrong(int count)
     {
         int keep = HasQuestion ? Kana : RandomQuestion();
-        HashSet<int> removed = new HashSet<int>(WrongCods().Where(k => k != keep).OrderBy(_ => Random.value).Take(count));
+        HashSet<int> removed = new HashSet<int>(WrongCods().Where(k => k != keep).OrderBy(_ => RunRandom.Level.Value).Take(count));
 
         foreach (Card c in cards.Where(c => c.Playable && removed.Contains(c.cod)).ToList())
         {
@@ -725,7 +725,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
             : WrongCards().Where(c => !c.lit).ToList();
         if (options.Count == 0) return;
 
-        Card card = options[Random.Range(0, options.Count)];
+        Card card = options[RunRandom.Level.Range(0, options.Count)];
         card.lit = true;
         ResetLook(card);
         PunchText(card);
@@ -800,7 +800,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     {
         List<int> others = AskableCods().Where(k => k != Kana).ToList();
         if (postponedCod >= 0 || others.Count < PostponedReturnsAt + 1) return -1;
-        if (!others.Contains(alternativeCod)) alternativeCod = others[Random.Range(0, others.Count)];
+        if (!others.Contains(alternativeCod)) alternativeCod = others[RunRandom.Level.Range(0, others.Count)];
         return alternativeCod;
     }
 
@@ -826,7 +826,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         List<int> easy = Enumerable.Range(0, KanaDatabase.Count)
             .Where(k => !used.Contains(KanaDatabase.GetRomaji(k)))
             .OrderBy(k => k >= 66 ? 0 : KanaSimilarity.BaseIndex(k) == k ? 1 : 2)
-            .ThenBy(StoredWeight).ThenBy(_ => Random.value).ToList();
+            .ThenBy(StoredWeight).ThenBy(_ => RunRandom.Level.Value).ToList();
         if (easy.Count == 0) return;
         ChangePair(old, easy[0]);
     }

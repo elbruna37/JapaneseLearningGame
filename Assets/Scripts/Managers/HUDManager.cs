@@ -65,6 +65,18 @@ public class HUDManager : MonoBehaviour
     [Tooltip("El botón Start del menú: al acabar una partida se vuelve con su apartado ya abierto")]
     [SerializeField] private TextSwitcher startButton;
 
+    [Header("Guardado y salir")]
+    [Tooltip("El botón Load del menú: se ve apagado si no hay partida guardada")]
+    [SerializeField] private CanvasGroup loadButton;
+    [SerializeField, Range(0f, 1f)] private float loadDisabledAlpha = 0.35f;
+    [Tooltip("Pregunta de la página derecha del menú, con sus botones de sí y no")]
+    [SerializeField] private GameObject confirmPanel;
+    [SerializeField] private TextMeshProUGUI confirmText;
+    [SerializeField] private RectMask2D[] masksConfirm;
+    [SerializeField, TextArea] private string quitQuestion = "¿Seguro que quieres salir?";
+    [SerializeField, TextArea] private string newRunQuestion = "Tienes una partida guardada. ¿Borrarla y empezar otra?";
+    private System.Action onConfirm;   // lo que se hace si se responde que sí
+
     private GraphicRaycaster[] pageRaycasters; // los clics de los Canvas de las páginas
     private bool startingTutorial = false; // evita empezar dos veces con un doble clic
     private Vector4 originalPadding = new Vector4(0, 0, 1.3f, 0);
@@ -81,6 +93,9 @@ public class HUDManager : MonoBehaviour
             .SelectMany(canvas => canvas.GetComponentsInChildren<GraphicRaycaster>(true)).ToArray();
 
         GameManager.Instance.GameOver += OnGameOver;
+
+        confirmPanel.SetActive(false);
+        RefreshLoadButton();
     }
 
     private void OnDestroy()
@@ -220,26 +235,128 @@ public class HUDManager : MonoBehaviour
 
     public void StartPressed()
     {
+        CloseConfirm();
         AnimateMasks(masksStartMenu, 0.5f, 0.5f, 1f, false);
     }
 
+    // Botón Tutorial: partida nueva. Si hay una guardada se perdería, así que antes pregunta
     public void StartTutorial()
     {
         if (startingTutorial) return;
-        startingTutorial = true;
+        if (SaveGame.Exists) Ask(newRunQuestion, StartNewRun);
+        else StartNewRun();
+    }
 
+    void StartNewRun()
+    {
+        if (startingTutorial) return;
+        GameManager.Instance.NewRun();
+        OpenSelector();
+    }
+
+    // Botón Load: sigue la partida guardada por el selector en el que se dejó
+    public void LoadPressed()
+    {
+        if (startingTutorial) return;
+        if (GameManager.Instance.LoadRun()) OpenSelector();
+        else RefreshLoadButton();
+    }
+
+    // Botón Quit del menú: cierra el juego. La partida ya está guardada
+    public void QuitPressed() => Ask(quitQuestion, QuitGame);
+
+    static void QuitGame()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    public bool IsInSelector => canvasLevelSelector.activeInHierarchy && !GameManager.Instance.isGameOver;
+
+    // Botón Salir del selector: guarda la partida y pasa las hojas hacia atrás hasta el menú
+    public void SaveAndExit()
+    {
+        if (!IsInSelector || AnimatorController.Instance.IsTurningPages) return;
+        GameManager.Instance.SaveRun();
+
+        AnimatorController.Instance.VolverAlMenu(() =>
+        {
+            GameManager.Instance.LeaveRun();
+            canvasLevelSelector.SetActive(false);
+            canvasLife.SetActive(false);
+            HideMasks(masksStartMenu);
+            ShowMainMenu();
+            TextSwitcher.DeselectCurrent();
+        });
+    }
+
+    // El menú ya escrito, sin animación
+    void ShowMainMenu()
+    {
+        CloseConfirm();
+        ShowMasks(masksMainMenu);
+        RefreshLoadButton();
+        canvasMenu.SetActive(true);
+    }
+
+    void RefreshLoadButton()
+    {
+        bool saved = SaveGame.Exists;
+        loadButton.alpha = saved ? 1f : loadDisabledAlpha;
+        loadButton.interactable = loadButton.blocksRaycasts = saved;
+    }
+
+    // ---------- Pregunta de sí o no, en la página derecha del menú ----------
+
+    void Ask(string question, System.Action yes)
+    {
+        onConfirm = yes;
+        confirmText.text = question;
+        HideMasks(masksStartMenu);
+        HideMasks(masksConfirm);
+        confirmPanel.SetActive(true);
+        AnimateMasks(masksConfirm, 0.1f, 0.25f, 0.6f, false);
+    }
+
+    void CloseConfirm()
+    {
+        onConfirm = null;
+        HideMasks(masksConfirm);
+        confirmPanel.SetActive(false);
+    }
+
+    public void ConfirmYes()
+    {
+        System.Action yes = onConfirm;
+        onConfirm = null;   // un doble clic no lo hace dos veces
+        yes?.Invoke();
+    }
+
+    public void ConfirmNo()
+    {
+        CloseConfirm();
+        TextSwitcher.DeselectCurrent();
+    }
+
+    // Pasa del menú al selector de nivel, con la partida ya en marcha
+    void OpenSelector()
+    {
+        startingTutorial = true;
         inQuestions = false;
-        GameManager.Instance.isGameOver = false;
-        GameManager.Instance.isInMenu = false;
-        GameManager.Instance.life = GameManager.MaxLife;
+        UpdateLifeDisplay();
 
         AnimatorController.Instance.PasarVariasPaginas(() =>
         {
             HideMasks(masksMainMenu);
             HideMasks(masksStartMenu);
+            CloseConfirm();
             canvasMenu.SetActive(false);
             canvasLife.SetActive(true);
             canvasLevelSelector.SetActive(true);
+            GameManager.Instance.SaveRun();
         },
         () => startingTutorial = false);
     }
@@ -282,6 +399,7 @@ public class HUDManager : MonoBehaviour
             inQuestions = false;
             canvasTutorial.SetActive(false);
             canvasLevelSelector.SetActive(!GameManager.Instance.isGameOver);
+            GameManager.Instance.SaveRun();
         });
     }
 
@@ -329,9 +447,8 @@ public class HUDManager : MonoBehaviour
             gameOverRightText.gameObject.SetActive(false);
             canvasTutorial.SetActive(false);
             canvasLife.SetActive(false);
-            ShowMasks(masksMainMenu);
             ShowMasks(masksStartMenu);
-            canvasMenu.SetActive(true);
+            ShowMainMenu();
             startButton.Select();
         },
         () => showingGameOver = false);

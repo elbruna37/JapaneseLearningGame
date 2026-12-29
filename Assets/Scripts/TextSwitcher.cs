@@ -68,6 +68,13 @@ public class TextSwitcher : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
         }
     }
 
+    // Ninguno queda como pulsado
+    public static void DeselectCurrent()
+    {
+        if (currentSelected != null) currentSelected.Deselect();
+        currentSelected = null;
+    }
+
     private void ApplySwappedState()
     {
         // Intercambiar textos

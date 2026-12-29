@@ -711,7 +711,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         // 2) Distractores de la misma lista, sin repetir romaji
         //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta).
         //    Con el modificador de kana parecidos, primero van todos los parecidos que quepan y luego el resto al azar.
-        List<int> candidates = validIndices.Where(i => i != correctIndex).OrderBy(_ => UnityEngine.Random.value).ToList();
+        List<int> candidates = validIndices.Where(i => i != correctIndex).OrderBy(_ => RunRandom.Level.Value).ToList();
 
         // El kana sacado de la lista (por haber salido 2 veces seguidas) tampoco sale como opción incorrecta,
         // salvo que sin él no haya romaji distintos suficientes para llenar la fila (p. ej. filas de 5 kana con 5 opciones)
@@ -760,7 +760,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             KanaStats.ClearConfusion(currentScript, correctIndex);
 
         // 3) Barajar para que la correcta no esté siempre en la misma posición
-        currentOptions = currentOptions.OrderBy(_ => UnityEngine.Random.value).ToList();
+        currentOptions = currentOptions.OrderBy(_ => RunRandom.Level.Value).ToList();
 
         // Mostrar solo los botones que se usan en esta ronda (el layout de la fila los reparte a lo ancho)
         for (int i = 0; i < buttons; i++)
@@ -963,7 +963,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         List<int> actKana = KanaForAct(act);
         List<int> due = pendingFailed
             .Where(p => p.Value <= 1 && actKana.Contains(p.Key) && IsAllowedAnswer(p.Key, act))
-            .OrderBy(p => p.Value).ThenBy(_ => UnityEngine.Random.value)
+            .OrderBy(p => p.Value).ThenBy(_ => RunRandom.Level.Value)
             .Select(p => p.Key)
             .ToList();
         return due.Count > 0 ? due[0] : -1;
@@ -973,9 +973,9 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     public static int WeightedPick(List<int> items, Func<int, float> weight)
     {
         float total = items.Sum(i => Mathf.Max(0f, weight(i)));
-        if (total <= 0f) return items[UnityEngine.Random.Range(0, items.Count)];
+        if (total <= 0f) return items[RunRandom.Level.Range(0, items.Count)];
 
-        float r = UnityEngine.Random.value * total;
+        float r = RunRandom.Level.Value * total;
         foreach (int i in items)
         {
             r -= Mathf.Max(0f, weight(i));
@@ -1025,7 +1025,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     static QuestionModifier GetModifierForAct(int act)
     {
         if (act < 3) return QuestionModifier.None;
-        return UnityEngine.Random.value < 0.5f ? QuestionModifier.SimilarKana : QuestionModifier.Timer;
+        return RunRandom.Level.Value < 0.5f ? QuestionModifier.SimilarKana : QuestionModifier.Timer;
     }
 
     // Kanas parecidos al de 'index' en la escritura actual: sus versiones con tenten y maru,
@@ -1184,7 +1184,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         HashSet<string> used = new HashSet<string>(except.Select(AnswerText));
         List<int> free = KanaForAct(GameManager.Instance.run.act).Where(k => !used.Contains(AnswerText(k))).ToList();
         if (free.Count == 0) free = Range(0, 70).Where(k => !used.Contains(AnswerText(k))).ToList();
-        return free.Count > 0 ? free[UnityEngine.Random.Range(0, free.Count)] : -1;
+        return free.Count > 0 ? free[RunRandom.Level.Range(0, free.Count)] : -1;
     }
 
     List<int> WrongOptions() => Enumerable.Range(0, currentOptions.Count).Where(i => currentOptions[i] != correctAnswer && !removedOptions.Contains(i)).ToList();
@@ -1193,7 +1193,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         List<int> wrong = WrongOptions();
         if (wrong.Count == 0) return -1;
-        string letter = currentOptions[wrong[UnityEngine.Random.Range(0, wrong.Count)]];
+        string letter = currentOptions[wrong[RunRandom.Level.Range(0, wrong.Count)]];
         return Range(0, 70).First(k => AnswerText(k) == letter);
     }
 
@@ -1202,7 +1202,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
     public List<int> RemoveWrong(int count)
     {
-        foreach (int i in WrongOptions().OrderBy(_ => UnityEngine.Random.value).Take(count))
+        foreach (int i in WrongOptions().OrderBy(_ => RunRandom.Level.Value).Take(count))
         {
             removedOptions.Add(i);
             if (firstChoice == i) firstChoice = -1;
@@ -1227,7 +1227,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             : WrongOptions().Where(i => OptionText(i).color != LightColor).ToList();
         if (options.Count == 0) return;
 
-        TextMeshProUGUI tmp = OptionText(options[UnityEngine.Random.Range(0, options.Count)]);
+        TextMeshProUGUI tmp = OptionText(options[RunRandom.Level.Range(0, options.Count)]);
         tmp.color = LightColor;
         tmp.fontStyle = FontStyles.Bold;
         tmp.transform.DOPunchScale(tmp.transform.localScale * 0.3f, 0.5f, 4).SetLink(tmp.gameObject);
@@ -1263,7 +1263,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         postponedKana = postponed;
         postponedBlocked = blockBookmarks;
-        postponedRound = Mathf.Min(GameManager.Instance.run.round + UnityEngine.Random.Range(2, 4), GameManager.Instance.RoundsInCurrentAct);
+        postponedRound = Mathf.Min(GameManager.Instance.run.round + RunRandom.Level.Range(2, 4), GameManager.Instance.RoundsInCurrentAct);
         if (chosen != correctIndex) ReplaceQuestion(chosen, false);
     }
 
@@ -1271,7 +1271,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     public void MakeEasier()
     {
         int kana = KanaForAct(1).Where(k => k != correctIndex)
-            .OrderBy(k => KanaStats.Weight(currentScript, k)).ThenBy(_ => UnityEngine.Random.value).First();
+            .OrderBy(k => KanaStats.Weight(currentScript, k)).ThenBy(_ => RunRandom.Level.Value).First();
         ReplaceQuestion(kana, true);
     }
 

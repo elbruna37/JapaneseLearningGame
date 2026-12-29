@@ -48,7 +48,7 @@ public static class BookmarkCatalog
 
     // Saca 'count' ofertas distintas: primero se sortea la rareza con sus pesos y después un marcapáginas de esa rareza.
     // No salen los que ya tiene el jugador. Si una rareza no tiene ninguno disponible, se sortea entre las que sí.
-    public static List<BookmarkDefinition> RollOffers(int count, EconomySettings settings, ICollection<string> owned)
+    public static List<BookmarkDefinition> RollOffers(int count, EconomySettings settings, ICollection<string> owned, SeededRandom random)
     {
         List<BookmarkDefinition> pool = All.Where(b => CanAppearInShop(b, settings) && !owned.Contains(b.id)).ToList();
         var offers = new List<BookmarkDefinition>();
@@ -58,7 +58,7 @@ public static class BookmarkCatalog
             // Maneki-neko: a veces solo se sortea entre los que dan dinero
             List<BookmarkDefinition> all = pool;
             int manekis = owned.Count(id => id == "maneki_neko");
-            if (Random.value < 1f - Mathf.Pow(1f - settings.manekiMoneyChance, manekis))
+            if (random.Value < 1f - Mathf.Pow(1f - settings.manekiMoneyChance, manekis))
             {
                 List<BookmarkDefinition> money = all.Where(b => b.givesMoney).ToList();
                 if (money.Count > 0) pool = money;
@@ -66,7 +66,7 @@ public static class BookmarkCatalog
 
             var rarities = pool.Select(b => b.rarity).Distinct().ToList();
             float total = rarities.Sum(r => settings.RarityWeight(r));
-            float roll = Random.value * total;
+            float roll = random.Value * total;
             BookmarkRarity chosen = rarities[rarities.Count - 1];
             foreach (BookmarkRarity r in rarities)
             {
@@ -75,7 +75,7 @@ public static class BookmarkCatalog
             }
 
             List<BookmarkDefinition> ofRarity = pool.Where(b => b.rarity == chosen).ToList();
-            BookmarkDefinition pick = ofRarity[Random.Range(0, ofRarity.Count)];
+            BookmarkDefinition pick = ofRarity[random.Range(0, ofRarity.Count)];
             offers.Add(pick);
             pool = all;
             pool.Remove(pick);
@@ -85,11 +85,11 @@ public static class BookmarkCatalog
 
     // Cambia todas las ofertas por otras distintas y rellena los huecos ya comprados ("").
     // Si no hay bastantes distintas, completa con las que ya estaban
-    public static void Reroll(List<string> offers, EconomySettings settings, ICollection<string> owned)
+    public static void Reroll(List<string> offers, EconomySettings settings, ICollection<string> owned, SeededRandom random)
     {
         int count = offers.Count;
-        List<string> rolled = RollOffers(count, settings, owned.Concat(offers).ToList()).Select(b => b.id).ToList();
-        rolled.AddRange(RollOffers(count - rolled.Count, settings, owned.Concat(rolled).ToList()).Select(b => b.id));
+        List<string> rolled = RollOffers(count, settings, owned.Concat(offers).ToList(), random).Select(b => b.id).ToList();
+        rolled.AddRange(RollOffers(count - rolled.Count, settings, owned.Concat(rolled).ToList(), random).Select(b => b.id));
 
         for (int i = 0; i < count; i++) offers[i] = i < rolled.Count ? rolled[i] : "";
     }

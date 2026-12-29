@@ -24,7 +24,8 @@ public class LevelSelection : MonoBehaviour
     {
         ClearButtons();
 
-        List<LevelType> options = GetRandomOptions(optionsCount);
+        SeededRandom random = RunRandom.For(RandomStream.Selector, GameManager.Instance.run.page);
+        List<LevelType> options = GetRandomOptions(optionsCount, random);
 
         for (int i = 0; i < options.Count; i++)
         {
@@ -39,7 +40,7 @@ public class LevelSelection : MonoBehaviour
             }
             else
             {
-                KanaScript script = Random.value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
+                KanaScript script = random.Value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
                 btn.Setup(option, script, Detail(option, script));
             }
 
@@ -65,7 +66,7 @@ public class LevelSelection : MonoBehaviour
 
     // Tipos de nivel distintos, en orden aleatorio. Si hay menos tipos que botones
     // se muestran solo los que hay (antes salían repetidos: 3 botones con 2 tipos).
-    List<LevelType> GetRandomOptions(int count)
+    List<LevelType> GetRandomOptions(int count, SeededRandom random)
     {
         RunState run = GameManager.Instance.run;
 
@@ -89,7 +90,7 @@ public class LevelSelection : MonoBehaviour
         // Barajar (Fisher-Yates)
         for (int i = allTypes.Count - 1; i > 0; i--)
         {
-            int j = Random.Range(0, i + 1);
+            int j = random.Range(0, i + 1);
             (allTypes[i], allTypes[j]) = (allTypes[j], allTypes[i]);
         }
 

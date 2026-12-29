@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Jefes posibles del acto final. Al llegar a él se elige uno al azar (GameManager.CompleteAct).
+// Jefes posibles del acto final. Al llegar a él sale uno al azar, según la semilla (GameManager.CompleteAct).
 public enum BossType
 {
     None = 0,
@@ -14,7 +14,7 @@ public static class BossCatalog
     // Jefes que pueden salir. Para añadir uno: valor nuevo en BossType, su clase de lógica y añadirlo aquí.
     public static readonly List<BossType> Available = new List<BossType> { BossType.Marubatsu, BossType.Bokeshi };
 
-    public static BossType PickRandom() => Available[Random.Range(0, Available.Count)];
+    public static BossType PickRandom() => Available[RunRandom.For(RandomStream.Boss).Range(0, Available.Count)];
 
     public static string DisplayName(this BossType type)
     {

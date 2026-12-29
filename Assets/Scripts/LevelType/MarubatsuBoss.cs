@@ -87,7 +87,7 @@ public class MarubatsuBoss
         for (int i = 0; i < Size; i++) board[i] = i;
         for (int i = Size - 1; i > 0; i--)
         {
-            int j = Random.Range(0, i + 1);
+            int j = RunRandom.Level.Range(0, i + 1);
             (board[i], board[j]) = (board[j], board[i]);
         }
     }
@@ -106,11 +106,11 @@ public class MarubatsuBoss
             if (!similar) continue;
 
             // Uno o dos que se confunden con él, en hiragana o en katakana
-            KanaScript script = Random.value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
+            KanaScript script = RunRandom.Level.Value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
             string letter = KanaDatabase.GetRomaji(KanaSimilarity.BaseIndex(seed));
             HashSet<string> letters = KanaSimilarity.SimilarBaseLetters(script, letter);
             List<int> lookalikes = free.Where(k => k == KanaSimilarity.BaseIndex(k) && letters.Contains(KanaDatabase.GetRomaji(k)))
-                .OrderBy(_ => Random.value).Take(2).ToList();
+                .OrderBy(_ => RunRandom.Level.Value).Take(2).ToList();
             foreach (int k in lookalikes)
                 if (result.Count < Size) Add(k);
         }
@@ -160,7 +160,7 @@ public class MarubatsuBoss
         {
             int value = ValueOfCall(mine, theirs, word);
             if (value > bestValue) { bestValue = value; best = word; ties = 1; }
-            else if (value == bestValue && Random.Range(0, ++ties) == 0) best = word;
+            else if (value == bestValue && RunRandom.Level.Range(0, ++ties) == 0) best = word;
         }
         return best;
     }

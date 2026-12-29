@@ -116,6 +116,10 @@ public class LevelManager : MonoBehaviour
     {
         Debug.Log("Jugador eligió: " + type);
 
+        // La partida se guarda antes de entrar: si se cierra el juego a mitad del nivel, se vuelve a este selector
+        GameManager.Instance.SaveRun();
+        RunRandom.BeginLevel();
+
         // Guardas la elección
         currentLevelType = type;
         currentScript = script;

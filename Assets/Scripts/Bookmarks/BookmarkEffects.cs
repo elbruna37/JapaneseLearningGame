@@ -83,7 +83,7 @@ public static class BookmarkEffects
         return b != null ? b.displayName : id;
     }
 
-    public static T Random<T>(IList<T> list) => list[UnityEngine.Random.Range(0, list.Count)];
+    public static T Random<T>(IList<T> list) => list[RunRandom.Bookmarks.Range(0, list.Count)];
 }
 
 // Actúa solo mientras se lleva. 'curse' es su desventaja suelta
@@ -130,7 +130,7 @@ class Chuleta : BookmarkEffect
     public override void Activate(IBookmarkLevel level, int curses)
     {
         int sheets = 1 + 2 * curses;
-        bool right = UnityEngine.Random.value < Mathf.Pow(RightChance, curses);
+        bool right = RunRandom.Bookmarks.Value < Mathf.Pow(RightChance, curses);
         var used = new List<int> { level.Kana };
         var kana = new List<int>();
         if (right) kana.Add(level.Kana);
@@ -141,7 +141,7 @@ class Chuleta : BookmarkEffect
             used.Add(other);
             kana.Add(other);
         }
-        string text = string.Join("\n", kana.OrderBy(_ => UnityEngine.Random.value).Select(k => level.QuestionText(k) + " = " + level.AnswerText(k)));
+        string text = string.Join("\n", kana.OrderBy(_ => RunRandom.Bookmarks.Value).Select(k => level.QuestionText(k) + " = " + level.AnswerText(k)));
 
         BookmarkUI.Instance.ShowPopup("Mira una chuleta: " + level.QuestionText(level.Kana), Enumerable.Repeat("?", sheets).ToArray(),
             _ => BookmarkUI.Instance.ShowPopup("Chuleta: " + level.QuestionText(level.Kana), new[] { text }, null));
@@ -183,7 +183,7 @@ class Traductor : BookmarkEffect
 {
     public override void Activate(IBookmarkLevel level, int curses)
     {
-        bool wrong = UnityEngine.Random.value > Mathf.Pow(0.8f, curses);
+        bool wrong = RunRandom.Bookmarks.Value > Mathf.Pow(0.8f, curses);
         int kana = wrong ? level.WrongKana() : level.Kana;
         if (kana < 0) kana = level.Kana;
         BookmarkUI.Instance.ShowPopup("Traductor", new[] { level.QuestionText(level.Kana) + "\n=\n" + level.AnswerText(kana) }, null);
@@ -290,7 +290,7 @@ class Sobrado : BookmarkEffect
     public override bool NeedsQuestion => false;
     public override bool WorksOutsideLevel => true;
     public override bool HasCurse => true;
-    public override bool CanUse(IBookmarkLevel level, out string why) => Check(BookmarkPlay.RandomLegendary() != null, "Ya tienes todos los legendarios", out why);
+    public override bool CanUse(IBookmarkLevel level, out string why) => Check(BookmarkPlay.LegendaryPool().Count > 0, "Ya tienes todos los legendarios", out why);
     public override void Activate(IBookmarkLevel level, int curses)
     {
         BookmarkDefinition gift = BookmarkPlay.RandomLegendary();
@@ -371,7 +371,7 @@ class Yamauba : BookmarkEffect
 
         for (int i = 0; i < curses; i++)
         {
-            bool legendary = UnityEngine.Random.value < 0.6f;
+            bool legendary = RunRandom.Bookmarks.Value < 0.6f;
             List<string> pool = BookmarkEffects.Ids.Where(id =>
             {
                 BookmarkDefinition b = BookmarkCatalog.Get(id);

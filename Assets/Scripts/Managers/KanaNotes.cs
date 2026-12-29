@@ -44,10 +44,11 @@ public class KanaNotes : MonoBehaviour
     {
         List<(KanaScript script, int kana)> result = KanaStats.Heaviest(rows.Length);
 
-        KanaScript script = Random.value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
+        SeededRandom random = RunRandom.For(RandomStream.Notes, act);
+        KanaScript script = random.Value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
         result.AddRange(LevelGenerator.KanaForAct(act)
             .Where(k => !result.Contains((script, k)))
-            .OrderBy(_ => Random.value).Take(rows.Length - result.Count).OrderBy(k => k)
+            .OrderBy(_ => random.Value).Take(rows.Length - result.Count).OrderBy(k => k)
             .Select(k => (script, k)).ToList());
 
         // En el acto 1 solo hay 5 vocales: si alguna ya estaba entre las falladas, faltan de la otra escritura
