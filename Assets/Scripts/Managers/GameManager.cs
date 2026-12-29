@@ -12,6 +12,10 @@ public class GameManager : MonoBehaviour
     public bool backToMenu = false;
     public bool isInMenu = true;
     public bool canPaint = false;
+    // Al acabar la partida, la página del nivel sigue escrita hasta que se pasa (ver HUDManager.EndSequence)
+    [System.NonSerialized] public bool keepLevelPage = false;
+    // Aviso a los niveles: la partida ha acabado y hay que limpiar la página
+    public bool LevelMustClear => isGameOver && !isInMenu && !keepLevelPage;
 
     public int life = 10;
 
@@ -21,6 +25,8 @@ public class GameManager : MonoBehaviour
     [SerializeField] private int[] roundsPerAct = { 10, 10, 15 };
 
     public RunState run = new RunState();
+    // Cómo acabó la última partida: 'run' ya está a cero cuando se enseña el final
+    public RunSummary lastRun;
 
     [Tooltip("Para probar: todas las partidas nuevas usan esta semilla. Con 0, cada una tiene la suya")]
     [SerializeField] private int fixedSeed = 0;
@@ -74,6 +80,8 @@ public class GameManager : MonoBehaviour
 
     private void Update()
     {
+        // Tiempo de la partida: no corre en el menú ni con la ventana en segundo plano
+        if (!isGameOver && Application.isFocused) run.seconds += Time.deltaTime;
 
         if (life <= 0)
         {
@@ -86,6 +94,7 @@ public class GameManager : MonoBehaviour
     // Los pesos de los kana (KanaStats) y lo desbloqueado (PlayerProgress) no están en RunState y se conservan siempre.
     void EndRun()
     {
+        lastRun = new RunSummary(run, IsBossAct);
         SaveGame.Delete();
         CloseRun();
     }
@@ -208,10 +217,22 @@ public class GameManager : MonoBehaviour
         if (IsReviewAct) run.act++;
     }
 
+    // Lo llama BookmarkPlay con cada acierto
+    public void RegisterHit()
+    {
+        run.hits++;
+        run.hitStreak++;
+        run.bestStreak = Mathf.Max(run.bestStreak, run.hitStreak);
+    }
+
     // Lo llaman los niveles cada vez que el jugador falla (pierda o no vida)
-    public void RegisterMistake()
+    // 'letter' es el kana fallado, tal como se escribe (null si no es de un kana concreto)
+    public void RegisterMistake(string letter = null)
     {
         run.mistakesThisAct++;
+        run.mistakes++;
+        run.hitStreak = 0;
+        if (!string.IsNullOrEmpty(letter)) run.missedKana.Add(letter);
     }
 
     // Jefe superado: se desbloquea el Nivel 1 (N5) y la partida acaba: se vuelve al menú para empezar otra.

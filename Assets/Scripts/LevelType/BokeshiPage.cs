@@ -92,7 +92,8 @@ public class BokeshiPage : BossPage
             }
             else
             {
-                BookmarkPlay.Miss(livesLostOnMistake, missedKana, missedWeight);
+                BookmarkPlay.Miss(livesLostOnMistake, missedKana, missedWeight, false,
+                    missedKana < 0 ? null : KanaText(missedKana));
                 // Sin vida: GameManager se encarga del game over
                 if (GameManager.Instance.life <= 0 || GameManager.Instance.isGameOver) yield break;
             }

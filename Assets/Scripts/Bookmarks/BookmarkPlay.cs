@@ -198,6 +198,7 @@ public static class BookmarkPlay
 
     public static void Hit()
     {
+        GameManager.Instance.RegisterHit();
         BookmarkState s = State;
         s.hits++;
         s.streak++;
@@ -246,8 +247,9 @@ public static class BookmarkPlay
     }
 
     // Un fallo. 'damage' es la vida que quita el nivel y 'weight' el peso que tenía el kana antes de fallarlo.
+    // 'letter' es ese kana tal como se escribe, para las estadísticas (null si no hay un kana concreto).
     // Devuelve false si un marcapáginas lo ha perdonado del todo
-    public static bool Miss(int damage, int kana, float weight, bool bothWrong = false)
+    public static bool Miss(int damage, int kana, float weight, bool bothWrong = false, string letter = null)
     {
         GameManager gm = GameManager.Instance;
         BookmarkState s = State;
@@ -289,7 +291,7 @@ public static class BookmarkPlay
         }
 
         // 3) El fallo cuenta
-        gm.RegisterMistake();
+        gm.RegisterMistake(letter);
         s.streak = 0;
         s.missDouble = s.missTriple = s.missHalve = 0;
         s.halfLife = half;

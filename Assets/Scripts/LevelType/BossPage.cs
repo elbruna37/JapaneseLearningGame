@@ -75,7 +75,7 @@ public abstract class BossPage : MonoBehaviour
     // Cuenta atrás de 'seconds' que acaba antes si 'answered' pasa a ser true
     protected IEnumerator Countdown(float seconds, System.Func<bool> answered)
     {
-        if (hourglass == null) hourglass = FindObjectOfType<RelojDeArena>();
+        if (hourglass == null) hourglass = FindAnyObjectByType<RelojDeArena>();
 
         // Mientras el reloj de arena se da la vuelta ya se puede responder: ese tiempo no se descuenta
         if (hourglass != null)

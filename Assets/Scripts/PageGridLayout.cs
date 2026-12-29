@@ -169,7 +169,7 @@ public class PageGridLayout : MonoBehaviour
         if (rt.localRotation != Quaternion.identity) rt.localRotation = Quaternion.identity;
 
         if (text.alignment != TextAlignmentOptions.Center) text.alignment = TextAlignmentOptions.Center;
-        if (text.enableWordWrapping) text.enableWordWrapping = false;
+        if (text.textWrappingMode != TextWrappingModes.NoWrap) text.textWrappingMode = TextWrappingModes.NoWrap;
         if (text.enableAutoSizing) text.enableAutoSizing = false;
         if (text.overflowMode != TextOverflowModes.Overflow) text.overflowMode = TextOverflowModes.Overflow;
         if (text.margin != Vector4.zero) text.margin = Vector4.zero;

@@ -26,7 +26,7 @@ public class AnimatorController : MonoBehaviour
         if (Instance == null) Instance = this;
         else Destroy(gameObject);
 
-        libro = FindObjectOfType<Libro>();
+        libro = FindAnyObjectByType<Libro>();
         if (libro == null) Debug.LogError("AnimatorController: no hay ningún Libro en la escena");
     }
 

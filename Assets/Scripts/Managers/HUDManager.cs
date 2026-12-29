@@ -31,18 +31,15 @@ public class HUDManager : MonoBehaviour
     private int lastLifeShown = -1; // para no reescribir el texto en cada frame
 
     [Header("Game over")]
-    // Opcionales: si los dejas vacíos se crean por código en las páginas del tutorial.
-    // Si prefieres diseñarlos en el editor, crea dos TextMeshPro y arrástralos aquí.
-    [SerializeField] private TextMeshProUGUI gameOverLeftText;   // "GAME", página izquierda
-    [SerializeField] private TextMeshProUGUI gameOverRightText;  // "OVER", página derecha
     [SerializeField] private Color gameOverColor = new Color(0.55f, 0.05f, 0.05f);
-    [SerializeField] private string[] gameOverWords = { "GAME", "OVER" };
+    [Tooltip("Segundos que se sigue viendo la página del nivel antes de pasar a la del final")]
+    [SerializeField] private float endPageDelay = 1f;
     [SerializeField] private float gameOverMinTime = 0.5f; // evita que el clic del fallo cuente como "continuar"
     [Header("Victoria")]
-    // Se escribe en los mismos textos: 合格 es "aprobado"
-    [SerializeField] private string[] victoryWords = { "合", "格" };
     [SerializeField] private Color victoryColor = new Color(0.29f, 0.45f, 0.24f);
     private bool showingGameOver = false;
+    [Tooltip("Lo que se escribe en las dos páginas al acabar la partida")]
+    [SerializeField] private EndPages endPages;
 
     [Header("Progreso")]
     // El acto va dentro de LifeHUD: se ve y se esconde junto con la vida.
@@ -79,7 +76,9 @@ public class HUDManager : MonoBehaviour
 
     private GraphicRaycaster[] pageRaycasters; // los clics de los Canvas de las páginas
     private bool startingTutorial = false; // evita empezar dos veces con un doble clic
-    private Vector4 originalPadding = new Vector4(0, 0, 1.3f, 0);
+    // Tapa el texto entero: tiene que pasar del ancho de la máscara más ancha (Tutorial, 1.3017).
+    // Desde Unity 6.7 el padding se mide en la escala de la máscara, no en la del Canvas
+    private Vector4 originalPadding = new Vector4(0, 0, 1.31f, 0);
 
     private void Awake()
     {
@@ -93,6 +92,10 @@ public class HUDManager : MonoBehaviour
             .SelectMany(canvas => canvas.GetComponentsInChildren<GraphicRaycaster>(true)).ToArray();
 
         GameManager.Instance.GameOver += OnGameOver;
+
+        // Sin escribir hasta que se abra el libro: el padding guardado en la escena no llega a taparlos
+        HideMasks(masksMainMenu);
+        HideMasks(masksStartMenu);
 
         confirmPanel.SetActive(false);
         RefreshLoadButton();
@@ -112,6 +115,14 @@ public class HUDManager : MonoBehaviour
             GameManager.Instance.menuIsReady = false;
 
             AnimateMasks(masksMainMenu, 2f, 0.5f, 1f, false);
+        }
+
+        // Partida acabada, con la página del nivel todavía a la vista: se queda como estaba y no se puede pulsar
+        if (GameManager.Instance.keepLevelPage)
+        {
+            foreach (GraphicRaycaster raycaster in pageRaycasters)
+                raycaster.enabled = false;
+            return;
         }
 
         // La vida se muestra mientras haya partida en curso.
@@ -410,28 +421,34 @@ public class HUDManager : MonoBehaviour
     void OnGameOver()
     {
         if (showingGameOver) return;
-        StartCoroutine(EndSequence(gameOverWords, gameOverColor));
+        StartCoroutine(EndSequence(gameOverColor, false));
     }
 
-    // Jefe vencido: como el game over, pero con otras palabras
+    // Jefe vencido: como el game over, pero aprobado y con el nivel desbloqueado
     public void ShowVictory()
     {
         if (showingGameOver) return;
-        StartCoroutine(EndSequence(victoryWords, victoryColor));
+        StartCoroutine(EndSequence(victoryColor, true));
     }
 
-    IEnumerator EndSequence(string[] words, Color color)
+    IEnumerator EndSequence(Color color, bool won)
     {
         showingGameOver = true;
-        inQuestions = false;
+        GameManager.Instance.keepLevelPage = true;
 
-        // 1) Una palabra en cada página: "GAME" y "OVER", o las de la victoria
-        EnsureGameOverTexts();
-        gameOverLeftText.text = words[0];
-        gameOverRightText.text = words[1];
-        gameOverLeftText.color = gameOverRightText.color = color;
-        gameOverLeftText.gameObject.SetActive(true);
-        gameOverRightText.gameObject.SetActive(true);
+        // 1) Un momento para ver la última respuesta, y se pasa a una hoja en blanco con el final:
+        //    a la derecha, la nota (suspenso o aprobado); a la izquierda, las estadísticas de la partida
+        yield return new WaitForSeconds(endPageDelay);
+
+        bool turned = false;
+        AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
+        {
+            GameManager.Instance.keepLevelPage = false;   // la hoja ya lleva impreso el nivel: puede limpiarse
+            inQuestions = false;
+            endPages.Show(GameManager.Instance.lastRun, color, won);
+        },
+        () => turned = true);
+        while (!turned) yield return null;
 
         // 2) Esperar a que el jugador haga clic (o toque la pantalla)
         yield return new WaitForSeconds(gameOverMinTime);
@@ -443,8 +460,7 @@ public class HUDManager : MonoBehaviour
         //    para empezar otra partida basta con pulsar Tutorial
         AnimatorController.Instance.VolverAlMenu(() =>
         {
-            gameOverLeftText.gameObject.SetActive(false);
-            gameOverRightText.gameObject.SetActive(false);
+            endPages.Hide();
             canvasTutorial.SetActive(false);
             canvasLife.SetActive(false);
             ShowMasks(masksStartMenu);
@@ -452,41 +468,5 @@ public class HUDManager : MonoBehaviour
             startButton.Select();
         },
         () => showingGameOver = false);
-    }
-
-    void EnsureGameOverTexts()
-    {
-        if (gameOverLeftText == null)
-            gameOverLeftText = CreatePageText(canvasTutorial.transform.Find("LeftPageCanvas"), "GAME");
-
-        if (gameOverRightText == null)
-            gameOverRightText = CreatePageText(canvasTutorial.transform.Find("RightPageCanvas"), "OVER");
-    }
-
-    // Crea un texto centrado que ocupa el centro de una página y se ajusta solo de tamaño
-    TextMeshProUGUI CreatePageText(Transform page, string content)
-    {
-        GameObject go = new GameObject("GameOver_" + content, typeof(RectTransform));
-        go.transform.SetParent(page, false);
-
-        RectTransform rt = (RectTransform)go.transform;
-        rt.anchorMin = new Vector2(0.1f, 0.35f);
-        rt.anchorMax = new Vector2(0.9f, 0.65f);
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
-
-        TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
-        tmp.text = content;
-        tmp.alignment = TextAlignmentOptions.Center;
-        tmp.enableAutoSizing = true;   // el canvas es world space: mejor que un tamaño fijo
-        tmp.fontSizeMin = 0f;
-        tmp.fontSizeMax = 1000f;
-        tmp.fontStyle = FontStyles.Bold;
-        tmp.color = gameOverColor;
-        tmp.raycastTarget = false;
-        if (lifeText != null) tmp.font = lifeText.font; // misma fuente que el resto del HUD
-
-        go.SetActive(false);
-        return tmp;
     }
 }

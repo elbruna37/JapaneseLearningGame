@@ -75,7 +75,7 @@ public class PatternLevel : MonoBehaviour
             StartCoroutine(Play());
         }
 
-        if (GameManager.Instance.isGameOver && !GameManager.Instance.isInMenu)
+        if (GameManager.Instance.LevelMustClear)
         {
             Clear();
             GameManager.Instance.isInMenu = true;
