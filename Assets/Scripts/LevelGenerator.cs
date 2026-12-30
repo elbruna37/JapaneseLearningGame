@@ -17,6 +17,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     public Image[] strokes;
     public Image apostrophe;
     public Image circle;
+    [Tooltip("Cuadro de caligrafía en el que se dibuja el kana. Está impreso en la hoja: la goma no lo borra")]
+    [SerializeField] private GameObject square;
 
     [Header("Dibujo")]
     [SerializeField] private float strokeDrawTime = 0.25f;      // segundos que tarda cada trazo (antes ~0,33 s)
@@ -101,7 +103,12 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         ClearAllRows();
     }
 
-    void OnEnable() => BookmarkPlay.EnterLevel(this);
+    void OnEnable()
+    {
+        BookmarkPlay.EnterLevel(this);
+        square.SetActive(true);
+    }
+
     void OnDisable() => BookmarkPlay.LeaveLevel(this);
 
     void Update()
@@ -119,6 +126,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             StopAllCoroutines();
 
             ClearAllStrokes();
+            square.SetActive(false);   // la página del final de la partida va en blanco
 
             answerContainer.SetActive(false);
 
