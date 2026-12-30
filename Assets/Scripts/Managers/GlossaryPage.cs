@@ -10,7 +10,7 @@ public enum GlossarySection { Kana, Vocabulary, Rules, Bookmarks, Levels }
 // Las páginas del glosario. HUDManager las abre desde el menú y las cierra con el botón Volver.
 // En Kanas: a la izquierda, los hiragana, los katakana o los kanji en orden, con ? en los que aún no han salido en el juego
 // (KanaStats.IsSeen); a la derecha se dibuja el que se pulse, trazo a trazo como en los tests.
-// Los demás apartados todavía están vacíos.
+// Vocabulario lo lleva VocabularyPage. Los demás apartados todavía están vacíos.
 public class GlossaryPage : MonoBehaviour
 {
     // Lo que hay en cada casilla. Los espacios son huecos: a la izquierda los básicos y a la derecha los que llevan tenten o maru
@@ -30,6 +30,7 @@ public class GlossaryPage : MonoBehaviour
 
     [Header("Apartados")]
     [SerializeField] private GameObject[] kanaRoots;       // lo de Kanas en cada página
+    [SerializeField] private VocabularyPage vocabulary;
     [SerializeField] private TMP_Text emptyTitle;          // el título de los apartados que aún no tienen nada
     [SerializeField] private string[] sectionNames = { "Kanas", "Vocabulario", "Reglas lingüísticas", "Marcapáginas", "Niveles" };
 
@@ -93,9 +94,12 @@ public class GlossaryPage : MonoBehaviour
     public void Open(GlossarySection section)
     {
         gameObject.SetActive(true);
-        bool kana = section == GlossarySection.Kana;
+        bool kana = section == GlossarySection.Kana, words = section == GlossarySection.Vocabulary;
         foreach (GameObject root in kanaRoots) root.SetActive(kana);
-        emptyTitle.gameObject.SetActive(!kana);
+        emptyTitle.gameObject.SetActive(!kana && !words);
+        if (words) vocabulary.Open();
+        else vocabulary.Close();
+
         if (kana) ShowTab(0);
         else emptyTitle.text = sectionNames[(int)section];
     }

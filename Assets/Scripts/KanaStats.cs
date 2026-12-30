@@ -38,10 +38,12 @@ public static class KanaStats
     {
         public List<Entry> entries = new List<Entry>();
         public string seenKanji = "";   // todos seguidos
+        public List<string> seenWords = new List<string>();   // Vocabulary.Word.key
     }
 
     static SaveData data;
     static Dictionary<(KanaScript, int), Entry> byKana;
+    static HashSet<string> seenWords;
 
     static string FilePath => Path.Combine(Application.persistentDataPath, "kana_stats.json");
 
@@ -98,6 +100,26 @@ public static class KanaStats
         return data.seenKanji.IndexOf(kanji) >= 0;
     }
 
+    // Palabras que han salido en un nivel: se ven en el vocabulario del glosario. Las null se ignoran
+    public static void MarkSeen(IEnumerable<Vocabulary.Word> words)
+    {
+        Load();
+        bool changed = false;
+        foreach (Vocabulary.Word word in words)
+        {
+            if (word == null || !seenWords.Add(word.key)) continue;
+            data.seenWords.Add(word.key);
+            changed = true;
+        }
+        if (changed) Save();
+    }
+
+    public static bool IsWordSeen(string key)
+    {
+        Load();
+        return seenWords.Contains(key);
+    }
+
     // Acierto: el peso baja 1 punto, sin bajar de 1
     public static void RegisterHit(KanaScript script, int kana)
     {
@@ -150,6 +172,7 @@ public static class KanaStats
     {
         data = new SaveData();
         byKana = new Dictionary<(KanaScript, int), Entry>();
+        seenWords = new HashSet<string>();
         Save();
     }
 
@@ -181,6 +204,7 @@ public static class KanaStats
             data = new SaveData();
         }
 
+        seenWords = new HashSet<string>(data.seenWords);
         byKana = new Dictionary<(KanaScript, int), Entry>();
         foreach (Entry e in data.entries)
         {
