@@ -144,6 +144,7 @@ public class MarubatsuPage : BossPage
     {
         KanaFace face = MarubatsuBoss.ScriptOf(board) == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana;
         string[] kana = Enumerable.Range(0, MarubatsuBoss.Size).Select(c => KanaDatabase.Get(Boss.KanaAt(board, c), face)).ToArray();
+        KanaStats.MarkSeen(string.Concat(kana));
         yield return boards[board].Write(kana);
 
         for (int i = 0; i < callButtons.Length; i++)

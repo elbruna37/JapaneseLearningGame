@@ -61,6 +61,9 @@ public class HUDManager : MonoBehaviour
     public RectMask2D [] masksStartMenu;
     [Tooltip("Los apartados del glosario, en la página derecha del menú")]
     [SerializeField] private RectMask2D[] masksGlossaryMenu;
+    [Tooltip("El botón Glossary del menú: al volver del glosario queda como pulsado, con sus apartados a la vista")]
+    [SerializeField] private TextSwitcher glossaryButton;
+    [SerializeField] private GlossaryPage glossary;
     [Tooltip("El botón Start del menú: al acabar una partida se vuelve con su apartado ya abierto")]
     [SerializeField] private TextSwitcher startButton;
 
@@ -77,7 +80,7 @@ public class HUDManager : MonoBehaviour
     private System.Action onConfirm;   // lo que se hace si se responde que sí
 
     private GraphicRaycaster[] pageRaycasters; // los clics de los Canvas de las páginas
-    private bool startingTutorial = false; // evita empezar dos veces con un doble clic
+    private bool leavingMenu = false; // evita salir dos veces del menú con un doble clic
     // Tapa el texto entero: tiene que pasar del ancho de la máscara más ancha (Tutorial, 1.3017).
     // Desde Unity 6.7 el padding se mide en la escala de la máscara, no en la del Canvas
     private Vector4 originalPadding = new Vector4(0, 0, 1.31f, 0);
@@ -90,7 +93,7 @@ public class HUDManager : MonoBehaviour
 
     private void Start()
     {
-        pageRaycasters = new[] { canvasMenu, canvasTutorial, canvasLife, canvasLevelSelector }
+        pageRaycasters = new[] { canvasMenu, canvasTutorial, canvasLife, canvasLevelSelector, glossary.gameObject }
             .SelectMany(canvas => canvas.GetComponentsInChildren<GraphicRaycaster>(true)).ToArray();
 
         GameManager.Instance.GameOver += OnGameOver;
@@ -260,7 +263,7 @@ public class HUDManager : MonoBehaviour
         AnimateMasks(masksStartMenu, 0.5f, 0.5f, 1f, false);
     }
 
-    // Botón Glossary: escribe sus apartados, que todavía no abren nada
+    // Botón Glossary: escribe sus apartados
     public void GlossaryPressed()
     {
         CloseConfirm();
@@ -268,17 +271,43 @@ public class HUDManager : MonoBehaviour
         AnimateMasks(masksGlossaryMenu, 0.3f, 0.25f, 0.8f, false);
     }
 
+    // Los apartados del glosario. 'section' es un GlossarySection (los botones de la escena solo pueden pasar números)
+    public void OpenGlossary(int section)
+    {
+        if (leavingMenu) return;
+        leavingMenu = true;
+        AnimatorController.Instance.PasarVariasPaginas(() =>
+        {
+            LeaveMenu();
+            glossary.Open((GlossarySection)section);
+        },
+        () => leavingMenu = false);
+    }
+
+    // Botón Volver del glosario
+    public void CloseGlossary()
+    {
+        if (AnimatorController.Instance.IsTurningPages) return;
+        AnimatorController.Instance.VolverAlMenu(() =>
+        {
+            glossary.Close();
+            ShowMasks(masksGlossaryMenu);
+            ShowMainMenu();
+            glossaryButton.Select();
+        });
+    }
+
     // Botón Tutorial: partida nueva. Si hay una guardada se perdería, así que antes pregunta
     public void StartTutorial()
     {
-        if (startingTutorial) return;
+        if (leavingMenu) return;
         if (SaveGame.Exists) Ask(newRunQuestion, StartNewRun);
         else StartNewRun();
     }
 
     void StartNewRun()
     {
-        if (startingTutorial) return;
+        if (leavingMenu) return;
         GameManager.Instance.NewRun();
         OpenSelector();
     }
@@ -286,7 +315,7 @@ public class HUDManager : MonoBehaviour
     // Botón Load: sigue la partida guardada por el selector en el que se dejó
     public void LoadPressed()
     {
-        if (startingTutorial) return;
+        if (leavingMenu) return;
         if (GameManager.Instance.LoadRun()) OpenSelector();
         else RefreshLoadButton();
     }
@@ -320,6 +349,15 @@ public class HUDManager : MonoBehaviour
             ShowMainMenu();
             TextSwitcher.DeselectCurrent();
         });
+    }
+
+    // Quita el menú y lo deja sin escribir
+    void LeaveMenu()
+    {
+        HideMasks(masksMainMenu);
+        HideSubmenus();
+        CloseConfirm();
+        canvasMenu.SetActive(false);
     }
 
     // El menú ya escrito, sin animación
@@ -373,21 +411,18 @@ public class HUDManager : MonoBehaviour
     // Pasa del menú al selector de nivel, con la partida ya en marcha
     void OpenSelector()
     {
-        startingTutorial = true;
+        leavingMenu = true;
         inQuestions = false;
         UpdateLifeDisplay();
 
         AnimatorController.Instance.PasarVariasPaginas(() =>
         {
-            HideMasks(masksMainMenu);
-            HideSubmenus();
-            CloseConfirm();
-            canvasMenu.SetActive(false);
+            LeaveMenu();
             canvasLife.SetActive(true);
             canvasLevelSelector.SetActive(true);
             GameManager.Instance.SaveRun();
         },
-        () => startingTutorial = false);
+        () => leavingMenu = false);
     }
     // Abre la página de nivel (Tutorial) con el modo del tipo de nivel elegido.
     // El test de kana usa LevelManager.currentScript para saber si es hiragana o katakana.

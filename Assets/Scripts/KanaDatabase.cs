@@ -29,6 +29,15 @@ public static class KanaDatabase
     // En Unicode cada katakana está 0x60 posiciones detrás de su hiragana (か U+304B -> カ U+30AB)
     public static string GetKatakana(int cod) => ((char)(Hiragana[cod][0] + 0x60)).ToString();
 
+    // Qué kana es una letra. false si no es un kana de la tabla (romaji, ー, los pequeños...)
+    public static bool TryFind(char letter, out KanaScript script, out int cod)
+    {
+        cod = System.Array.IndexOf(Hiragana, letter.ToString());
+        script = cod >= 0 ? KanaScript.Hiragana : KanaScript.Katakana;
+        if (cod < 0) cod = System.Array.IndexOf(Hiragana, ((char)(letter - 0x60)).ToString());
+        return cod >= 0;
+    }
+
     public static string GetRomaji(int cod)
     {
         LoadRomaji();

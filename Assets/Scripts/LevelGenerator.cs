@@ -1,10 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Xml;
-using System.Xml.Linq;
 using DG.Tweening;
 using TMPro;
 using Unity.VisualScripting;
@@ -14,8 +11,6 @@ using UnityEngine.UI;
 
 public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 {
-
-    XElement xmlDoc;
 
     // Imágenes de los trazos, en orden (Stroke0, Stroke1...). Si un kana necesita más trazos,
     // basta con añadir otra imagen al array en el inspector.
@@ -33,17 +28,6 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     private KanaEraseMask eraseMask;                    // la tinta que queda del kana
 
 
-
-    //KanaGenerator method variables
-    int kanaRandom;
-    string stringKanaRandom;
-    int kanaRandomAux;
-    string stringKanaRandomAux;
-    string nletter;
-
-    bool needApostrophe = false;
-    bool needCircle = false;
-    //bool isPaintFinish = true;
 
     // Opciones de respuesta de la pregunta actual: depende del acto (3 o 5)
     int optionCount = 3;
@@ -105,22 +89,11 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     [SerializeField] private int failedReturnWithin = 3;
     private readonly Dictionary<int, int> pendingFailed = new Dictionary<int, int>();
 
-    public class StrokeData
-    {
-        public Image.FillMethod fillMethod;
-        public int fillOrigin;
-        public bool clockwise;
-    }
-    // Datos del XML leídos una sola vez al arrancar, por escritura (código del kana -> datos)
-    private Dictionary<KanaScript, Dictionary<int, string>> kanaLetters = new Dictionary<KanaScript, Dictionary<int, string>>();
-    private Dictionary<KanaScript, Dictionary<int, List<StrokeData>>> kanaStrokes = new Dictionary<KanaScript, Dictionary<int, List<StrokeData>>>();
-
     // Escritura de las preguntas actuales. Se toma de LevelManager al generar cada kana.
     private KanaScript currentScript = KanaScript.Hiragana;
 
     void Start()
     {
-        XMLloader();
         CreateEraseMask();
         if (hourglass == null) hourglass = FindAnyObjectByType<RelojDeArena>();
         HideTimer();
@@ -155,108 +128,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         }
     }
 
-    void XMLloader()
-    {
-        // Se carga como TextAsset desde Resources para que funcione también en los builds
-        // (la carpeta Assets/ no existe fuera del editor).
-        TextAsset xmlAsset = Resources.Load<TextAsset>("XML Files/charList");
-
-        if (xmlAsset == null)
-        {
-            Debug.LogError("No se encontró Resources/XML Files/charList.xml");
-            return;
-        }
-
-        xmlDoc = XElement.Parse(xmlAsset.text);
-
-        LoadScript(KanaScript.Hiragana);
-        LoadScript(KanaScript.Katakana);
-    }
-
-    // Nombre del bloque del XML y de la carpeta de sprites de cada escritura
-    static string XmlBlockName(KanaScript script) => script == KanaScript.Katakana ? "katakana" : "hiragana";
-    static string SpriteFolder(KanaScript script) => script == KanaScript.Katakana ? "Sprites/Katakana/" : "Sprites/Hiragana/";
-
-    // Lee un bloque (<hiragana> o <katakana>) una vez y lo guarda en los diccionarios
-    void LoadScript(KanaScript script)
-    {
-        Dictionary<int, string> letters = new Dictionary<int, string>();
-        Dictionary<int, List<StrokeData>> strokesByCod = new Dictionary<int, List<StrokeData>>();
-        kanaLetters[script] = letters;
-        kanaStrokes[script] = strokesByCod;
-
-        XElement block = xmlDoc.Element(XmlBlockName(script));
-        if (block == null)
-        {
-            Debug.LogError("charList.xml: falta el bloque <" + XmlBlockName(script) + ">");
-            return;
-        }
-
-        foreach (XElement id in block.Elements("id"))
-        {
-            if (!int.TryParse((string)id.Attribute("cod"), out int cod))
-            {
-                Debug.LogError("charList.xml: hay un <id> con cod no válido: '" + (string)id.Attribute("cod") + "'");
-                continue;
-            }
-
-            string letter = (string)id.Element("letter") ?? "";
-            letters[cod] = letter;
-
-            // Los kana con tenten/maru (35-59) no tienen trazos propios: usan los de su letra base
-            List<XElement> strokeElements = id.Element("strokes")?.Elements("stroke").ToList();
-            if (strokeElements == null || strokeElements.Count == 0)
-                continue;
-
-            List<StrokeData> data = new List<StrokeData>();
-            for (int n = 0; n < strokeElements.Count; n++)
-                data.Add(ParseStroke(strokeElements[n], script, letter, cod, n));
-
-            if (data.Count > strokes.Length)
-                Debug.LogError("charList.xml: '" + letter + "' tiene " + data.Count + " trazos pero solo hay " + strokes.Length + " imágenes en 'strokes'. Añade más en el inspector.");
-
-            strokesByCod[cod] = data;
-        }
-    }
-
-    // Lee un <stroke>. Si algo está mal escrito, avisa de qué kana y qué trazo es, y usa un valor por defecto.
-    StrokeData ParseStroke(XElement stroke, KanaScript script, string letter, int cod, int index)
-    {
-        string where = "charList.xml: " + XmlBlockName(script) + " '" + letter + "' (cod " + cod + "), trazo " + index + ": ";
-        StrokeData data = new StrokeData { fillMethod = Image.FillMethod.Vertical, fillOrigin = 0, clockwise = true };
-
-        string method = (string)stroke.Element("fillMethod");
-        if (!System.Enum.TryParse(method, out data.fillMethod))
-        {
-            Debug.LogError(where + "fillMethod '" + method + "' no válido (Horizontal, Vertical, Radial90, Radial180 o Radial360).");
-            data.fillMethod = Image.FillMethod.Vertical;
-        }
-
-        string origin = (string)stroke.Element("fillOrigin");
-        if (!int.TryParse(origin, out data.fillOrigin))
-            Debug.LogError(where + "fillOrigin '" + origin + "' no es un número.");
-
-        // clockwise se lee en todos los radiales (90, 180 y 360), no solo en Radial360
-        bool isRadial = data.fillMethod == Image.FillMethod.Radial90
-                     || data.fillMethod == Image.FillMethod.Radial180
-                     || data.fillMethod == Image.FillMethod.Radial360;
-
-        string clockwise = (string)stroke.Element("clockwise");
-        if (clockwise != null)
-        {
-            if (!bool.TryParse(clockwise, out data.clockwise))
-                Debug.LogError(where + "clockwise '" + clockwise + "' debe ser true o false.");
-        }
-        else if (isRadial)
-        {
-            Debug.LogWarning(where + "falta <clockwise> en un trazo radial; se usa true.");
-        }
-
-        return data;
-    }
-
-    //Generates a random number and checks if the corresponding kana needs an apostrophe or circle
-
+    // Elige el kana de la pregunta y empieza a dibujarlo
     void TutorialKanaRandom()
     {
         // Hiragana o katakana, según el tipo de nivel elegido en el selector
@@ -289,6 +161,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
         optionCount = easyQuestion ? 3 : GetOptionCountForAct(act);
 
+        int kanaRandom;
         // El kana se elige de la misma lista que las opciones de respuesta,
         // así siempre está entre las opciones (antes había dos listas que no coincidían).
         if (forcedKana >= 0)
@@ -307,47 +180,21 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         lastGroup = GroupOf(kanaRandom);
         lastAnswer = LetterFinder(kanaRandom.ToString());
 
-        kanaRandomAux = kanaRandom;
+        // Con tenten o maru incluido (p. ej. "ga")
+        correctAnswer = lastAnswer;
 
-        if (kanaRandom >= 35 && kanaRandom <= 54) //If the number is between 35 and 54 it corresponds to a kana with an apostrophe
-        {
-            needApostrophe = true;
-            kanaRandom -= 35;
-        }
-        else if (kanaRandom >= 55 && kanaRandom <= 59) //If the number is between 55 and 59 it corresponds to a kana with an circle
-        {
-            needCircle = true;
-            kanaRandom -= 40;
-        }
-
-        stringKanaRandom = String.Format("{0}", kanaRandom);
-
-        nletter = LetterFinder(stringKanaRandom);
-
-        // nletter es la letra base (p. ej. "ka") y solo sirve para cargar los sprites de los trazos.
-        // La respuesta correcta sale del índice original, con tenten/maru incluido (p. ej. "ga").
-        correctAnswer = LetterFinder(kanaRandomAux.ToString());
-
-        StartCoroutine(ImageLoads(kanaRandom, nletter));
+        KanaStats.MarkSeen(QuestionText(kanaRandom));
+        StartCoroutine(DrawKana(kanaRandom));
     }
 
     //Finds the romaji of a kana of the current script by its code (read once from charList.xml)
     string LetterFinder(string numRandom)
     {
-        if (int.TryParse(numRandom, out int cod) && kanaLetters[currentScript].TryGetValue(cod, out string letter))
+        if (int.TryParse(numRandom, out int cod) && KanaStrokes.Letters(currentScript).TryGetValue(cod, out string letter))
             return letter;
 
-        Debug.LogError("charList.xml: no hay ningún " + XmlBlockName(currentScript) + " con cod " + numRandom);
+        Debug.LogError("charList.xml: no hay ningún " + currentScript + " con cod " + numRandom);
         return "";
-    }
-
-    List<StrokeData> GetStrokeData(int cod)
-    {
-        if (kanaStrokes[currentScript].TryGetValue(cod, out List<StrokeData> data))
-            return data;
-
-        Debug.LogError("charList.xml: no hay datos de trazo de " + XmlBlockName(currentScript) + " para el cod " + cod);
-        return new List<StrokeData>();
     }
 
     void ClearAllStrokes()
@@ -361,43 +208,13 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         if (eraseMask != null) eraseMask.Restore();
     }
 
-    //loads the kana sprites (hiragana or katakana) successively and in order
-    IEnumerator ImageLoads(int cod, string nLetter)
+    IEnumerator DrawKana(int kana)
     {
         isDrawing = true;
         SetAnswersInteractable(false);
 
         ClearAllStrokes();
-
-        List<StrokeData> strokeData = GetStrokeData(cod);
-        int count = Mathf.Min(strokeData.Count, strokes.Length);
-
-        // Un solo bucle para todos los trazos (antes había un bloque casi igual por cada trazo)
-        for (int i = 0; i < count; i++)
-        {
-            Image img = strokes[i];
-
-            img.fillMethod = strokeData[i].fillMethod;
-            img.fillOrigin = strokeData[i].fillOrigin;
-            img.fillClockwise = strokeData[i].clockwise;
-            img.sprite = Resources.Load<Sprite>(SpriteFolder(currentScript) + nLetter + i);
-
-            yield return FillImage(img);
-            yield return new WaitForSeconds(pauseBetweenStrokes);
-        }
-
-        if (needApostrophe)
-        {
-            apostrophe.sprite = Resources.Load<Sprite>("Sprites/apostrophe");
-            yield return FillImage(apostrophe);
-            needApostrophe = false;
-        }
-        if (needCircle)
-        {
-            circle.sprite = Resources.Load<Sprite>("Sprites/circle");
-            yield return FillImage(circle);
-            needCircle = false;
-        }
+        yield return KanaStrokes.Draw(currentScript, kana, strokes, apostrophe, circle, strokeDrawTime, pauseBetweenStrokes);
 
         // Kana terminado: se puede responder en cuanto acaben de escribirse las respuestas
         isDrawing = false;
@@ -477,19 +294,6 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
         Debug.Log("Tiempo agotado. Correcta: " + correctAnswer);
         ResolveQuestion();
-    }
-
-    // Rellena un trazo en strokeDrawTime segundos (por tiempo, no por frames)
-    IEnumerator FillImage(Image img)
-    {
-        float elapsed = 0f;
-        while (elapsed < strokeDrawTime)
-        {
-            elapsed += Time.deltaTime;
-            img.fillAmount = Mathf.Clamp01(elapsed / strokeDrawTime);
-            yield return null;
-        }
-        img.fillAmount = 1f;
     }
 
     // =========================
@@ -1039,7 +843,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             result.Add(v);
 
         HashSet<string> similarLetters = KanaSimilarity.SimilarBaseLetters(currentScript, LetterFinder(baseIndex.ToString()));
-        foreach (KeyValuePair<int, string> entry in kanaLetters[currentScript])
+        foreach (KeyValuePair<int, string> entry in KanaStrokes.Letters(currentScript))
         {
             if (KanaSimilarity.BaseIndex(entry.Key) == entry.Key && similarLetters.Contains(entry.Value))
                 foreach (int v in KanaSimilarity.Variants(entry.Key))
@@ -1353,8 +1157,6 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         hasAnswered = false;
         ForgetBookmarkQuestions();
         isDrawing = false;
-        needApostrophe = false;
-        needCircle = false;
         timerRoutine = null;
         HideTimer();
         StopTyping();

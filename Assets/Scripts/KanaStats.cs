@@ -27,7 +27,8 @@ public static class KanaStats
         public KanaScript script;
         public int kana;          // índice del XML, 0 a 70
         public int weight = MinWeight;
-        public int timesSeen;
+        public bool seen;         // ha salido escrito en algún nivel: se ve en el glosario
+        public int timesSeen;     // veces que se ha preguntado
         public int timesFailed;
         public int confusedWith = -1; // kana que elegiste la última vez que lo fallaste (-1: ninguno pendiente)
     }
@@ -36,6 +37,7 @@ public static class KanaStats
     class SaveData
     {
         public List<Entry> entries = new List<Entry>();
+        public string seenKanji = "";   // todos seguidos
     }
 
     static SaveData data;
@@ -58,6 +60,42 @@ public static class KanaStats
         return data.entries.Where(e => e.weight > MinWeight)
             .OrderByDescending(e => e.weight).ThenByDescending(e => e.timesFailed).Take(count)
             .Select(e => (e.script, e.kana)).ToList();
+    }
+
+    // Lo llaman los niveles con lo que escriben en las páginas: cada kana (o kanji del N5) que lleve el texto
+    // queda desbloqueado en el glosario. Lo demás (romaji, ー...) se ignora
+    public static void MarkSeen(string text)
+    {
+        Load();
+        bool changed = false;
+        foreach (char letter in text)
+        {
+            if (KanaDatabase.TryFind(letter, out KanaScript script, out int kana))
+            {
+                if (IsSeen(script, kana)) continue;
+                Get(script, kana).seen = true;
+                changed = true;
+            }
+            else if (KanjiDatabase.Get(letter) != null && !IsSeen(letter))
+            {
+                data.seenKanji += letter;
+                changed = true;
+            }
+        }
+        if (changed) Save();
+    }
+
+    // Los que se preguntaron antes de que existiera el glosario también cuentan
+    public static bool IsSeen(KanaScript script, int kana)
+    {
+        Load();
+        return byKana.TryGetValue((script, kana), out Entry e) && (e.seen || e.timesSeen > 0);
+    }
+
+    public static bool IsSeen(char kanji)
+    {
+        Load();
+        return data.seenKanji.IndexOf(kanji) >= 0;
     }
 
     // Acierto: el peso baja 1 punto, sin bajar de 1
