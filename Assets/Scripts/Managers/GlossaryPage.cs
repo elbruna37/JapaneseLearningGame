@@ -15,14 +15,14 @@ public class GlossaryPage : MonoBehaviour
 {
     // Lo que hay en cada casilla. Los espacios son huecos: a la izquierda los básicos y a la derecha los que llevan tenten o maru
     const int Columns = 10;
-    const string HiraganaTable =
-        "あいうえお     " +
-        "かきくけこがぎぐげご" +
-        "さしすせそざじずぜぞ" +
-        "たちつてとだぢづでど" +
-        "なにぬねの     " +
-        "はひふへほばびぶべぼ" +
-        "まみむめもぱぴぷぺぽ" +
+    const string KanaTable =
+        "あいうえおがぎぐげご" +
+        "かきくけこざじずぜぞ" +
+        "さしすせそだぢづでど" +
+        "たちつてとばびぶべぼ" +
+        "なにぬねのぱぴぷぺぽ" +
+        "はひふへほ     " +
+        "まみむめも     " +
         "や ゆ よ     " +
         "らりるれろ     " +
         "わ   を     " +
@@ -38,12 +38,20 @@ public class GlossaryPage : MonoBehaviour
     [SerializeField] private Button[] tabs;
     [Tooltip("Una casilla de muestra: las demás se copian de ella. Su sitio es el de la primera")]
     [SerializeField] private Button cell;
-    [SerializeField] private Vector2 cellStep = new Vector2(0.118f, 0.135f);
+    [SerializeField] private Sprite cellSprite;
+    [SerializeField] private Sprite selectedSprite;
+    [Tooltip("La de los que aún no se han visto")]
+    [SerializeField] private Sprite hiddenSprite;
+    [SerializeField] private Vector2 cellStep = new Vector2(0.117f, 0.122f);
     [Tooltip("Separación entre los básicos y los que llevan tenten o maru")]
     [SerializeField] private float blockGap = 0.06f;
-    [SerializeField] private float kanjiRowStep = 0.16f;
+    [SerializeField] private float kanjiRowStep = 0.13f;
+    [Tooltip("Las vocales de encima de las columnas. Con los kanji no se ven")]
+    [SerializeField] private GameObject vowels;
+    [Tooltip("Cuántos se han visto, rodeado a lápiz")]
     [SerializeField] private TMP_Text counter;
-    [SerializeField] private string counterFormat = "Vistos: {0} de {1}";
+    [SerializeField] private Vector2 kanaCounterPlace = new Vector2(0.3225f, -0.34f);
+    [SerializeField] private Vector2 kanjiCounterPlace = new Vector2(0.3225f, -0.62f);
 
     [Header("Página derecha")]
     [SerializeField] private Image[] strokes;
@@ -53,7 +61,11 @@ public class GlossaryPage : MonoBehaviour
     [SerializeField] private TMP_Text kanjiText;
     [SerializeField] private TMP_Text reading;
     [SerializeField] private TMP_Text hint;
-    [SerializeField] private string emptyHint = "Pulsa uno para ver cómo se escribe";
+    [Tooltip("Lo que hay en la nota de abajo: el truco de un kana o las lecturas de un kanji")]
+    [SerializeField] private TMP_Text hintTitle;
+    [SerializeField] private string kanaHintTitle = "Truco";
+    [SerializeField] private string kanjiHintTitle = "Lecturas";
+    [SerializeField] private string emptyHint = "Pulsa uno para ver sus trazos";
     [SerializeField] private float strokeTime = 0.25f;
     [SerializeField] private float pauseBetweenStrokes = 0.25f;
 
@@ -61,6 +73,9 @@ public class GlossaryPage : MonoBehaviour
     [SerializeField] private Color inkColor = new Color(0.11f, 0.153f, 0.2f);
     [SerializeField] private Color selectedColor = new Color(0.153f, 0.42f, 0.62f);
     [SerializeField] private Color unknownColor = new Color(0.11f, 0.153f, 0.2f, 0.35f);
+    [Tooltip("El recuadro de las casillas")]
+    [SerializeField] private Color frameColor = new Color(0.11f, 0.153f, 0.2f, 0.6f);
+    [SerializeField] private Color hiddenFrameColor = new Color(0.11f, 0.153f, 0.2f, 0.35f);
 
     private readonly List<Button> cells = new List<Button>();
     private Button selected;
@@ -93,21 +108,23 @@ public class GlossaryPage : MonoBehaviour
 
     void ShowTab(int tab)
     {
-        for (int i = 0; i < tabs.Length; i++) Paint(tabs[i], i == tab ? selectedColor : inkColor);
+        for (int i = 0; i < tabs.Length; i++) Paint(tabs[i], i == tab ? selectedColor : inkColor, selectedColor);
         ClearDrawing();
         hint.text = emptyHint;
 
-        // Casillas nuevas cada vez: si se cambia la letra de una, TextMeshPro le puede dejar el color de la anterior
         foreach (Button old in cells) Destroy(old.gameObject);
         cells.Clear();
 
         int seen = 0;
-        if (tab < 2)
+        bool isKana = tab < 2;
+        vowels.SetActive(isKana);
+        ((RectTransform)counter.transform).anchoredPosition = isKana ? kanaCounterPlace : kanjiCounterPlace;
+        if (isKana)
         {
             KanaScript script = tab == 0 ? KanaScript.Hiragana : KanaScript.Katakana;
-            for (int i = 0; i < HiraganaTable.Length; i++)
+            for (int i = 0; i < KanaTable.Length; i++)
             {
-                if (!KanaDatabase.TryFind(HiraganaTable[i], out _, out int kana)) continue;
+                if (!KanaDatabase.TryFind(KanaTable[i], out _, out int kana)) continue;
                 int column = i % Columns;
                 Vector2 place = new Vector2(column * cellStep.x + (column >= Columns / 2 ? blockGap : 0f), -(i / Columns) * cellStep.y);
                 string letter = KanaDatabase.Get(kana, script == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana);
@@ -127,7 +144,7 @@ public class GlossaryPage : MonoBehaviour
                 AddCell(new Vector2(i % Columns * step, -(i / Columns) * kanjiRowStep), known ? kanji.letter : null, () => Draw(kanji));
             }
         }
-        counter.text = string.Format(counterFormat, seen, cells.Count);
+        counter.text = seen + "/" + cells.Count;
     }
 
     // Escribe una casilla. Con 'letter' null todavía no se ha visto: lleva un ? y no se puede pulsar
@@ -136,22 +153,33 @@ public class GlossaryPage : MonoBehaviour
         Button button = Instantiate(cell, cell.transform.parent);
         cells.Add(button);
         ((RectTransform)button.transform).anchoredPosition = ((RectTransform)cell.transform).anchoredPosition + place;
-        button.GetComponent<TMP_Text>().text = letter ?? "?";
+        Label(button).text = letter ?? "?";
         button.interactable = letter != null;
         button.onClick.AddListener(() =>
         {
             ClearDrawing();
             selected = button;
-            Paint(button, selectedColor);
+            PaintCell(button);
             draw();
         });
-        Paint(button, inkColor);
+        PaintCell(button);
         button.gameObject.SetActive(true);
+    }
+
+    static TMP_Text Label(Button button) => button.GetComponentInChildren<TMP_Text>(true);
+
+    void PaintCell(Button button)
+    {
+        bool known = button.interactable, chosen = button == selected;
+        button.image.sprite = !known ? hiddenSprite : chosen ? selectedSprite : cellSprite;
+        Label(button).color = !known ? unknownColor : chosen ? selectedColor : inkColor;
+        Paint(button, chosen ? selectedColor : frameColor, hiddenFrameColor);
     }
 
     void Draw(KanaScript script, int kana)
     {
         reading.text = KanaDatabase.GetRomaji(kana);
+        hintTitle.text = kanaHintTitle;
         hint.text = KanaHints.Get(script, kana);
         StartCoroutine(KanaStrokes.Draw(script, kana, strokes, tenten, maru, strokeTime, pauseBetweenStrokes));
     }
@@ -160,6 +188,7 @@ public class GlossaryPage : MonoBehaviour
     {
         kanjiText.text = kanji.letter;
         reading.text = kanji.meaning;
+        hintTitle.text = kanjiHintTitle;
         hint.text = kanji.kun == "" ? kanji.on : kanji.on == "" ? kanji.kun : kanji.on + "   " + kanji.kun;
     }
 
@@ -169,18 +198,19 @@ public class GlossaryPage : MonoBehaviour
         StopAllCoroutines();
         foreach (Image stroke in strokes) stroke.fillAmount = 0f;
         tenten.fillAmount = maru.fillAmount = 0f;
-        kanjiText.text = reading.text = hint.text = "";
-        if (selected != null) Paint(selected, inkColor);
+        kanjiText.text = reading.text = hintTitle.text = hint.text = "";
+        Button last = selected;
         selected = null;
+        if (last != null) PaintCell(last);
     }
 
-    // El texto es blanco y el botón lo tiñe
-    void Paint(Button button, Color color)
+    // El texto de los botones de arriba y el recuadro de las casillas son blancos, y el botón los tiñe
+    void Paint(Button button, Color color, Color disabled)
     {
         ColorBlock colors = button.colors;
         colors.normalColor = colors.selectedColor = color;
         colors.highlightedColor = colors.pressedColor = selectedColor;
-        colors.disabledColor = unknownColor;
+        colors.disabledColor = disabled;
         button.colors = colors;
     }
 }
