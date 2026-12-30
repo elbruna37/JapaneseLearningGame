@@ -29,6 +29,23 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
     private KanaEraseMask eraseMask;                    // la tinta que queda del kana
 
+    [Header("Comentario tras responder")]
+    [Tooltip("Lo de debajo del cuadro: qué kana era y su truco. Solo se ve entre la respuesta y la goma")]
+    [SerializeField] private CanvasGroup feedback;
+    [SerializeField] private TMP_Text feedbackTitle;
+    [SerializeField] private TMP_Text feedbackHint;
+    [Tooltip("{0} es el kana y {1} cómo se lee")]
+    [SerializeField] private string rightFeedback = "¡Bien! Ese es {0}, «{1}»";
+    [SerializeField] private string wrongFeedback = "¡Casi! Ese es {0}, «{1}»";
+    [SerializeField] private string timeOutFeedback = "¡Tiempo! Ese es {0}, «{1}»";
+    [Tooltip("Segundos para leerlo antes de seguir. Con un clic se sigue sin esperar")]
+    [SerializeField] private float rightReadTime = 1.5f;
+    [SerializeField] private float wrongReadTime = 3f;
+    const float FeedbackFade = 0.2f;
+
+    // Se está enseñando el comentario: el final de la partida espera a que se lea (ver HUDManager.EndSequence)
+    public bool ShowingFeedback { get; private set; }
+
 
 
     // Opciones de respuesta de la pregunta actual: depende del acto (3 o 5)
@@ -107,6 +124,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         BookmarkPlay.EnterLevel(this);
         square.SetActive(true);
+        ClearFeedback();
     }
 
     void OnDisable() => BookmarkPlay.LeaveLevel(this);
@@ -126,6 +144,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             StopAllCoroutines();
 
             ClearAllStrokes();
+            ClearFeedback();
             square.SetActive(false);   // la página del final de la partida va en blanco
 
             answerContainer.SetActive(false);
@@ -954,7 +973,42 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         RunState run = GameManager.Instance.run;
         Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct + (isCorrect ? " (acierto)" : " (fallo)"));
 
-        StartCoroutine(ProceedToNextQuestion());
+        ShowFeedback(isCorrect ? rightFeedback : chosen.Length == 0 ? timeOutFeedback : wrongFeedback, isCorrect ? RightColor : WrongColor);
+        StartCoroutine(ProceedToNextQuestion(isCorrect ? rightReadTime : wrongReadTime));
+    }
+
+    // =========================
+    // COMENTARIO TRAS RESPONDER
+    // =========================
+
+    void ShowFeedback(string title, Color color)
+    {
+        feedbackTitle.text = string.Format(title, QuestionText(correctIndex), correctAnswer);
+        feedbackTitle.color = color;
+        feedbackHint.text = KanaHints.Get(currentScript, correctIndex);
+        FadeFeedback(1f);
+        ShowingFeedback = true;
+    }
+
+    void FadeFeedback(float alpha, float delay = 0f)
+    {
+        feedback.DOKill();
+        feedback.DOFade(alpha, FeedbackFade).SetDelay(delay).SetLink(feedback.gameObject);
+    }
+
+    void ClearFeedback()
+    {
+        feedback.DOKill();
+        feedback.alpha = 0f;
+        ShowingFeedback = false;
+    }
+
+    // Espera a que se lea el comentario, o a que se haga clic para seguir
+    IEnumerator ReadFeedback(float seconds)
+    {
+        yield return null;   // el clic de la respuesta no cuenta
+        for (float t = 0f; t < seconds && !Input.GetMouseButtonDown(0); t += Time.deltaTime) yield return null;
+        ShowingFeedback = false;
     }
 
     // =========================
@@ -1056,7 +1110,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         hasAnswered = true;
         StopTimer();
-        StartCoroutine(ProceedToNextQuestion());
+        StartCoroutine(ProceedToNextQuestion(0.5f));
     }
 
     // La descartada tiene que caber en lo que queda de acto
@@ -1105,23 +1159,22 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         GameManager.Instance.canPaint = true;
     }
 
-    IEnumerator ProceedToNextQuestion()
+    IEnumerator ProceedToNextQuestion(float wait)
     {
         // Un momento para ver el resultado. El viaje de la goma hasta el kana cuenta como parte de la espera
-        yield return new WaitForSeconds(Mathf.Max(0f, 0.5f - (deskEraser != null ? deskEraser.TravelTime : 0f)));
+        yield return ReadFeedback(Mathf.Max(0f, wait - (deskEraser != null ? deskEraser.TravelTime : 0f)));
 
+        // Si se ha perdido toda la vida, la hoja pasa con el kana y su comentario escritos, y Update la limpia después
+        if (GameManager.Instance.isGameOver)
+            yield break;
 
         // La fila respondida se apaga y se desactiva, conservando sus colores (verde, rojo, gris) y la correcta agrandada
         if (rows.Count > 0)
             StartCoroutine(FadeRow(CurrentRow));
 
         // Borrado con goma: una sola pasada de izquierda a derecha sobre todo el kana
+        FadeFeedback(0f, deskEraser != null ? deskEraser.TravelTime : 0f);   // cuando llega la goma
         yield return EraseKana();
-
-
-        // Si se ha perdido toda la vida, Update se encarga del game over
-        if (GameManager.Instance.isGameOver)
-            yield break;
 
         if (GameManager.Instance.run.round >= GameManager.Instance.RoundsInCurrentAct && BookmarkPlay.FailsAct())
             yield break;

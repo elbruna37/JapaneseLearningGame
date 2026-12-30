@@ -492,6 +492,8 @@ public class HUDManager : MonoBehaviour
         // 1) Un momento para ver la última respuesta, y se pasa a una hoja en blanco con el final:
         //    a la derecha, la nota (suspenso o aprobado); a la izquierda, las estadísticas de la partida
         yield return new WaitForSeconds(endPageDelay);
+        LevelGenerator test = kanaTestMode != null ? kanaTestMode.GetComponent<LevelGenerator>() : null;
+        while (test != null && test.isActiveAndEnabled && test.ShowingFeedback) yield return null;   // da tiempo a leer el último fallo
 
         bool turned = false;
         AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () =>
