@@ -19,9 +19,10 @@ MonoBehaviour:
   disadvantage: Pierdes todos tus yenes.
   givesMoney: 0
   needsUnlock: 1
+  unlockHint: "Llegar al acto 3 sin usar ning\xFAn marcap\xE1ginas."
   priceOverride: 5
   icon: {fileID: 21300000, guid: 4f5ff749b1d740eb93be7e3da218d318, type: 3}
   borde: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: ff158d3c0e1771d43b9dda55066d7675, type: 2}

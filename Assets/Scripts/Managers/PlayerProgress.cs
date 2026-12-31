@@ -54,13 +54,28 @@ public static class PlayerProgress
         PlayerPrefs.Save();
     }
 
-    // Para pruebas: vuelve a bloquear todos los niveles
+    // Marcapáginas que el jugador ha tenido alguna vez, comprados o regalados. Son los que se ven en el glosario
+    static string ObtainedKey(string id) => "bookmark_obtained_" + id;
+
+    public static bool IsBookmarkObtained(string id) => PlayerPrefs.GetInt(ObtainedKey(id), 0) == 1;
+
+    public static void MarkBookmarkObtained(string id)
+    {
+        if (IsBookmarkObtained(id)) return;
+        PlayerPrefs.SetInt(ObtainedKey(id), 1);
+        PlayerPrefs.Save();
+    }
+
+    // Para pruebas: vuelve a bloquear todos los niveles y los marcapáginas
     public static void ResetAll()
     {
         foreach (CourseLevel level in System.Enum.GetValues(typeof(CourseLevel)))
             PlayerPrefs.DeleteKey(Key(level));
         foreach (BookmarkDefinition b in BookmarkCatalog.All)
+        {
             PlayerPrefs.DeleteKey(BookmarkKey(b.id));
+            PlayerPrefs.DeleteKey(ObtainedKey(b.id));
+        }
         PlayerPrefs.Save();
     }
 }

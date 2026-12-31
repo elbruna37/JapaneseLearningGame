@@ -164,6 +164,23 @@ public class BookmarkInventory : MonoBehaviour
         return ready;
     }
 
+    // Para el glosario, que saca los suyos al mismo sitio: con uno sacado, los clicks no llegan a los botones que tapa
+    public bool BlockClicks { get; set; }
+    public float OpenDuration => openDuration;
+
+    // Lleva un marcapáginas desde donde está ('t' = 0) hasta el sitio del sacado, delante de la cámara ('t' = 1)
+    public void PlaceInFront(Transform bookmark, float height, Vector3 outOfPage, float t)
+    {
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        float unit = transform.lossyScale.x;
+        Vector3 from = bookmark.position, to = FrontPosition(cam, height);
+        bookmark.position = Bezier(from, from + outOfPage * (arcHeight * unit), to, to, t);
+        bookmark.rotation = Quaternion.Slerp(bookmark.rotation, FrontRotation(cam), t);
+        bookmark.localScale = Vector3.Lerp(bookmark.localScale, Vector3.one * (openScale * unit / bookmark.parent.lossyScale.x), t);
+    }
+
     // Quita un marcapáginas de la partida (al usarlo o venderlo). Si hay dos iguales (Tanuki), el que está sacado o, si no, la copia. Los de su derecha ocupan su hueco y el último queda libre.
     public bool Remove(string id, out bool wasCopy)
     {
@@ -200,6 +217,8 @@ public class BookmarkInventory : MonoBehaviour
 
     Item Create(BookmarkDefinition definition, bool isCopy)
     {
+        PlayerProgress.MarkBookmarkObtained(definition.id);   // aquí pasan todos: comprados, regalados y los de una partida cargada
+
         BookmarkView view = Instantiate(bookmarkPrefab, transform);
         view.name = "Comodin_" + definition.id;
         view.Show(definition, isCopy && BookmarkPlay.IsCursedCopy(definition.id) ? BookmarkPlay.CopyDisadvantage : "");
@@ -296,7 +315,7 @@ public class BookmarkInventory : MonoBehaviour
 
         // Con uno sacado, los clicks no llegan a los botones que tapa (p. ej. las respuestas).
         // Se quita al soltar el botón, para que el click que lo guarda tampoco pulse nada.
-        if (opened != null) clickBlocker.SetActive(true);
+        if (opened != null || BlockClicks) clickBlocker.SetActive(true);
         else if (clickBlocker.activeSelf && !Input.GetMouseButton(0) && !Input.GetMouseButtonUp(0)) clickBlocker.SetActive(false);
     }
 
@@ -448,13 +467,19 @@ public class BookmarkInventory : MonoBehaviour
         Camera cam = Camera.main;
         if (cam == null) return p;
 
-        Transform c = cam.transform;
-        Vector3 center = cam.ViewportToWorldPoint(new Vector3(openScreenPosition.x, openScreenPosition.y, openDistance));
-        float halfHeight = it.height * openScale * transform.lossyScale.x * 0.5f;
-        p.position = transform.InverseTransformPoint(center - c.up * halfHeight);
-        p.rotation = Quaternion.Inverse(transform.rotation) * Quaternion.LookRotation(-c.forward, c.up);
+        p.position = transform.InverseTransformPoint(FrontPosition(cam, it.height));
+        p.rotation = Quaternion.Inverse(transform.rotation) * FrontRotation(cam);
         return p;
     }
+
+    // En el mundo. La posición es la del borde de abajo del marcapáginas
+    Vector3 FrontPosition(Camera cam, float height)
+    {
+        Vector3 center = cam.ViewportToWorldPoint(new Vector3(openScreenPosition.x, openScreenPosition.y, openDistance));
+        return center - cam.transform.up * (height * openScale * transform.lossyScale.x * 0.5f);
+    }
+
+    static Quaternion FrontRotation(Camera cam) => Quaternion.LookRotation(-cam.transform.forward, cam.transform.up);
 
     static Vector3 Bezier(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t)
     {

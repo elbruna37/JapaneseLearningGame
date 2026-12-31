@@ -26,6 +26,15 @@ public class BookmarkView : MonoBehaviour
     [SerializeField, TextArea(2, 4)] string advantageFormat = "<b><size=+0.5><allcaps><color=black>VENTAJA</color></allcaps></size></b>\n<lowercase>{0}";
     [Tooltip("{0} es el texto de la desventaja")]
     [SerializeField, TextArea(2, 4)] string disadvantageFormat = "<b><size=+0.5><allcaps><color=black>DESVENTAJA</color></allcaps></size></b>\n<lowercase>{0}";
+    [Header("Los que aún no se han conseguido (glosario)")]
+    [Tooltip("El ? que va en el sitio del sprite")]
+    [SerializeField] Sprite unknownIcon;
+    [SerializeField] string unknownName = "???";
+    [SerializeField, TextArea(2, 4)] string notObtainedText = "<lowercase>Todavía no comprado";
+    [Tooltip("{0} es lo que hay que hacer para desbloquearlo")]
+    [SerializeField, TextArea(2, 4)] string unlockFormat = "<b><size=+0><allcaps><color=black>DESBLOQUEO</color></allcaps></size></b>\n<lowercase>{0}";
+
+    [Header("Sitio del contenido")]
     [Tooltip("Coloca Contenido sobre el interior del anverso. Desmárcalo para moverlo tú a mano")]
     [SerializeField] bool alignToFace = true;
     [Tooltip("Separación de Contenido por delante de la cara, en proporción a su ancho")]
@@ -47,6 +56,7 @@ public class BookmarkView : MonoBehaviour
 
     public BookmarkDefinition Bookmark => bookmark;
     string extra = "";
+    string unknown;   // lo que se lee en uno que aún no se ha conseguido, o null
 
     void OnEnable()
     {
@@ -73,6 +83,16 @@ public class BookmarkView : MonoBehaviour
     {
         bookmark = definition;
         extra = extraDisadvantage;
+        unknown = null;
+        Apply();
+    }
+
+    // Uno que aún no se ha conseguido: los colores de su rareza, con un ? y lo que hace falta para desbloquearlo (vacío: solo comprarlo)
+    public void ShowUnknown(BookmarkDefinition definition, string unlockHint)
+    {
+        bookmark = definition;
+        extra = "";
+        unknown = string.IsNullOrEmpty(unlockHint) ? notObtainedText : string.Format(unlockFormat, unlockHint);
         Apply();
     }
 
@@ -117,19 +137,30 @@ public class BookmarkView : MonoBehaviour
     {
         if (content == null) return;
         if (alignToFace) AlignContentToFace();
+        if (unknown != null)
+        {
+            Write(unknownName, unknown, "", unknownIcon);
+            return;
+        }
         if (bookmark == null) return;   // sin marcapáginas se queda el texto de ejemplo del prefab
 
-        if (nameText != null) nameText.text = bookmark.displayName;
-        if (advantageText != null) advantageText.text = string.Format(advantageFormat, bookmark.advantage);
-        if (disadvantageText != null) disadvantageText.text = string.Format(disadvantageFormat, string.IsNullOrEmpty(extra) ? bookmark.disadvantage : bookmark.disadvantage + "\n+ " + extra);
+        string disadvantage = string.IsNullOrEmpty(extra) ? bookmark.disadvantage : bookmark.disadvantage + "\n+ " + extra;
+        Write(bookmark.displayName, string.Format(advantageFormat, bookmark.advantage), string.Format(disadvantageFormat, disadvantage), bookmark.icon);
+    }
+
+    void Write(string title, string upper, string lower, Sprite sprite)
+    {
+        if (nameText != null) nameText.text = title;
+        if (advantageText != null) advantageText.text = upper;
+        if (disadvantageText != null) disadvantageText.text = lower;
         if (icon != null)
         {
-            icon.sprite = bookmark.icon;
-            icon.enabled = bookmark.icon != null;
+            icon.sprite = sprite;
+            icon.enabled = sprite != null;
             float scale = 1f;
-            if (bookmark.icon != null)
+            if (sprite != null)
             {
-                Vector2 s = bookmark.icon.bounds.size;
+                Vector2 s = sprite.bounds.size;
                 if (s.x > 0f && s.y > 0f) scale = Mathf.Min(iconSize.x / s.x, iconSize.y / s.y);
             }
             icon.transform.localScale = new Vector3(scale, scale, 1f);

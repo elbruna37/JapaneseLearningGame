@@ -19,6 +19,8 @@ public class BookmarkDefinition : ScriptableObject
     public bool givesMoney;
     [Tooltip("Solo sale en la tienda después de desbloquearlo (PlayerProgress.UnlockBookmark)")]
     public bool needsUnlock;
+    [Tooltip("Qué hay que hacer para desbloquearlo. Se lee en el glosario mientras no se consigue")]
+    [TextArea(1, 3)] public string unlockHint;
 
     [Header("Tienda")]
     [Tooltip("Precio en yenes. Con -1 usa el de su rareza (EconomySettings.pricesByRarity)")]
