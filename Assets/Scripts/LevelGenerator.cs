@@ -951,6 +951,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
         // Con dos respuestas no se sabe cuál era la buena: el acierto no cuenta para la memoria de kana
         if (!two || !isCorrect) RegisterResult(isCorrect, chosen.Length > 0 ? currentOptions[chosen[0]] : null);
+        else KanaStats.CountHit();
 
         for (int i = 0; i < currentOptions.Count; i++)
         {

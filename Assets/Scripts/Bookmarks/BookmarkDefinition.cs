@@ -17,7 +17,7 @@ public class BookmarkDefinition : ScriptableObject
     [TextArea(2, 4)] public string disadvantage;
     [Tooltip("Sirve para ganar yenes: con Maneki-neko sale más en la tienda")]
     public bool givesMoney;
-    [Tooltip("Solo sale en la tienda después de desbloquearlo (PlayerProgress.UnlockBookmark)")]
+    [Tooltip("Solo sale en la tienda después de desbloquearlo. La condición está en BookmarkUnlocks")]
     public bool needsUnlock;
     [Tooltip("Qué hay que hacer para desbloquearlo. Se lee en el glosario mientras no se consigue")]
     [TextArea(1, 3)] public string unlockHint;

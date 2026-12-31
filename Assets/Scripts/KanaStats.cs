@@ -37,6 +37,7 @@ public static class KanaStats
     class SaveData
     {
         public List<Entry> entries = new List<Entry>();
+        public int otherHits;           // aciertos que no cambian el peso de ningún kana (ver CountHit)
         public string seenKanji = "";   // todos seguidos
         public List<string> seenWords = new List<string>();   // Vocabulary.Word.key
     }
@@ -127,6 +128,24 @@ public static class KanaStats
         e.timesSeen++;
         e.weight = Mathf.Max(MinWeight, e.weight - HitDecrease);
         Save();
+    }
+
+    // Acierto que no cuenta para los pesos: las parejas y Doble Personalidad
+    public static void CountHit()
+    {
+        Load();
+        data.otherHits++;
+        Save();
+    }
+
+    // Kana acertados en todas las partidas
+    public static int TotalHits
+    {
+        get
+        {
+            Load();
+            return data.otherHits + data.entries.Sum(e => e.timesSeen - e.timesFailed);
+        }
     }
 
     // Fallo: el peso sube 2 puntos, hasta 5. 'chosen' es el kana que eligió el jugador (-1 si se acabó el tiempo)

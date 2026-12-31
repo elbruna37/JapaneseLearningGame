@@ -66,6 +66,29 @@ public static class PlayerProgress
         PlayerPrefs.Save();
     }
 
+    // Lo que llevan contado las condiciones de BookmarkUnlocks, sumando todas las partidas
+    const string BookmarksUsedKey = "bookmarks_used";
+    const string TimedStreakKey = "timed_streak";
+
+    public static int BookmarksUsed
+    {
+        get => PlayerPrefs.GetInt(BookmarksUsedKey, 0);
+        set => SetCount(BookmarksUsedKey, value);
+    }
+
+    // Aciertos seguidos en preguntas con temporizador
+    public static int TimedStreak
+    {
+        get => PlayerPrefs.GetInt(TimedStreakKey, 0);
+        set => SetCount(TimedStreakKey, value);
+    }
+
+    static void SetCount(string key, int value)
+    {
+        PlayerPrefs.SetInt(key, value);
+        PlayerPrefs.Save();
+    }
+
     // Para pruebas: vuelve a bloquear todos los niveles y los marcapáginas
     public static void ResetAll()
     {
@@ -76,6 +99,8 @@ public static class PlayerProgress
             PlayerPrefs.DeleteKey(BookmarkKey(b.id));
             PlayerPrefs.DeleteKey(ObtainedKey(b.id));
         }
+        PlayerPrefs.DeleteKey(BookmarksUsedKey);
+        PlayerPrefs.DeleteKey(TimedStreakKey);
         PlayerPrefs.Save();
     }
 }

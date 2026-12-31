@@ -462,6 +462,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         foreach (Card c in chosen)
             Resolve(c, matchedColor);
 
+        KanaStats.CountHit();
         BookmarkPlay.Hit();
         EndAttempt();
     }

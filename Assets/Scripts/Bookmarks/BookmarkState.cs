@@ -8,6 +8,7 @@ public class BookmarkState
     [System.Serializable]
     public class RoundRules
     {
+        public bool timed;               // la pregunta actual tiene temporizador, sea cual sea
         public bool shortTimer;          // temporizador normal del nivel
         public float longTimer;          // temporizador de Instinto Rápido, en segundos (0 = no)
         public bool blocked;             // no se pueden usar marcapáginas
@@ -55,6 +56,9 @@ public class BookmarkState
     public string lastLegendary = "";                        // el último legendario que ha hecho su efecto (Bakeneko)
     public List<string> tanukiCopies = new List<string>();   // copias de Tanuki que todavía se llevan
     public List<string> cleanCopies = new List<string>();    // de esas, las que no suman la desventaja (con Yamauba)
+    public bool usedAny;          // ha usado alguno o ha jugado con uno que actúa solo (BookmarkUnlocks)
+    public int legendariesUsed;   // legendarios que han hecho su efecto
+    public bool toriiCounted;     // Torii no Kago ya está en legendariesUsed: salva un fallo en cada acto, pero es el mismo
     public int maxLifeLost;                                  // vida máxima perdida con Bakeneko
 
     public void ClearAct()
