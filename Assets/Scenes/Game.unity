@@ -14704,8 +14704,8 @@ MonoBehaviour:
   counterFormat: '{0}/{1} conseguidos'
   bookmarkPrefab: {fileID: 2059149568166810777, guid: c6dca4467ceb4a61b0a7edfa52ba982d, type: 3}
   scale: 0.3
-  columnStep: 0.325
-  columns: 4
+  columnStep: 0.42
+  columns: 3
   rowHeights:
   - 0
   - -0.745

@@ -22,8 +22,8 @@ public class BookmarksPage : MonoBehaviour
 
     [Header("Sitio de los modelos")]
     [SerializeField] private float scale = 0.3f;
-    [SerializeField] private float columnStep = 0.325f;
-    [SerializeField] private int columns = 4;
+    [SerializeField] private float columnStep = 0.42f;
+    [SerializeField] private int columns = 3;
     [Tooltip("Altura en la página del borde de abajo de cada fila")]
     [SerializeField] private float[] rowHeights = { 0f, -0.745f };
     [Tooltip("Cuánto se separan del papel, para que no lo atraviesen")]
