@@ -8,6 +8,7 @@ using UnityEngine.UI;
 // El apartado Marcapáginas del glosario. Lo abre y lo cierra GlossaryPage.
 // Los de la rareza elegida arriba, repartidos entre las dos páginas. Son los mismos modelos 3D que en la partida. Los que aún no se
 // han conseguido (PlayerProgress.IsBookmarkObtained) llevan un ? y lo que hace falta para tenerlos.
+// Los que no caben siguen en otra hoja, con las flechas de abajo, como en Vocabulario.
 // Con un click se ponen delante de la cámara, en el mismo sitio que los de la partida (BookmarkInventory.PlaceInFront). Un click en
 // otro lo cambia y un click fuera lo devuelve a la página.
 public class BookmarksPage : MonoBehaviour
@@ -18,6 +19,10 @@ public class BookmarksPage : MonoBehaviour
     [SerializeField] private Button[] tabs;
     [SerializeField] private TMP_Text counter;
     [SerializeField] private string counterFormat = "{0}/{1} conseguidos";
+    [Tooltip("Las flechas y el número de hoja solo se ven si la rareza no cabe en las dos páginas")]
+    [SerializeField] private Button previous;
+    [SerializeField] private Button next;
+    [SerializeField] private TMP_Text sheetNumber;
     [SerializeField] private BookmarkView bookmarkPrefab;
 
     [Header("Sitio de los modelos")]
@@ -61,6 +66,11 @@ public class BookmarksPage : MonoBehaviour
 
     private readonly List<Item> items = new List<Item>();
     private Item opened;
+    private List<BookmarkDefinition> all = new List<BookmarkDefinition>();   // los de la rareza elegida
+    private int sheet;
+
+    private int SheetSize => columns * pages.Length * rowHeights.Length;
+    private int SheetCount => Mathf.Max(1, Mathf.CeilToInt((float)all.Count / SheetSize));
 
     void Awake()
     {
@@ -69,6 +79,8 @@ public class BookmarksPage : MonoBehaviour
             int rarity = i;
             tabs[i].onClick.AddListener(() => ShowRarity((BookmarkRarity)rarity, true));
         }
+        previous.onClick.AddListener(() => Turn(-1));
+        next.onClick.AddListener(() => Turn(1));
     }
 
     // Al abrir ya están puestos, para que vayan impresos en la hoja que gira
@@ -103,16 +115,35 @@ public class BookmarksPage : MonoBehaviour
     void ShowRarity(BookmarkRarity rarity, bool animate)
     {
         for (int i = 0; i < tabs.Length; i++) Paint(tabs[i], i == (int)rarity ? selectedColor : inkColor);
+        all = BookmarkCatalog.All.Where(b => b.rarity == rarity).ToList();
+        counter.text = string.Format(counterFormat, all.Count(b => PlayerProgress.IsBookmarkObtained(b.id)), all.Count);
+        ShowSheet(0, animate);
+    }
+
+    // Pasa la hoja y pone los siguientes o los anteriores
+    void Turn(int step)
+    {
+        int target = sheet + step;
+        if (AnimatorController.Instance.IsTurningPages || target < 0 || target >= SheetCount) return;
+        if (step > 0) AnimatorController.Instance.NextRound(TipoDePagina.Blanca, TipoDePagina.Blanca, () => ShowSheet(target, false));
+        else AnimatorController.Instance.PreviousPage(TipoDePagina.Blanca, TipoDePagina.Blanca, () => ShowSheet(target, false));
+    }
+
+    void ShowSheet(int index, bool animate)
+    {
+        sheet = index;
         Clear();
+        previous.gameObject.SetActive(sheet > 0);
+        next.gameObject.SetActive(sheet < SheetCount - 1);
+        sheetNumber.text = SheetCount > 1 ? (sheet + 1) + "/" + SheetCount : "";
 
         // Cada fila va de lado a lado del cuaderno: primero la página izquierda, luego la derecha y después la fila de abajo
-        List<BookmarkDefinition> all = BookmarkCatalog.All.Where(b => b.rarity == rarity).ToList();
-        for (int i = 0; i < all.Count; i++)
+        List<BookmarkDefinition> shown = all.Skip(sheet * SheetSize).Take(SheetSize).ToList();
+        for (int i = 0; i < shown.Count; i++)
         {
             int row = i / (columns * pages.Length), column = i % columns, page = i / columns % pages.Length;
-            Add(pages[page], all[i], new Vector3((column - (columns - 1) / 2f) * columnStep, rowHeights[row], -lift));
+            Add(pages[page], shown[i], new Vector3((column - (columns - 1) / 2f) * columnStep, rowHeights[row], -lift));
         }
-        counter.text = string.Format(counterFormat, all.Count(b => PlayerProgress.IsBookmarkObtained(b.id)), all.Count);
 
         for (int i = 0; animate && i < items.Count; i++)
         {
