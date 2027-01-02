@@ -23,6 +23,9 @@ public class GameManager : MonoBehaviour
     // Rondas (preguntas) de cada acto. Al responder la última se pasa página y vuelve el selector de nivel.
     // Por ahora 3 actos; para añadir más, basta con añadir números aquí o en el inspector.
     [SerializeField] private int[] roundsPerAct = { 10, 10, 15 };
+    [Tooltip("Las del nivel 1. Cada acto añade un tema de su glosario")]
+    [SerializeField] private int[] level1RoundsPerAct = { 10, 12, 13, 15 };
+    int[] RoundsPerAct => run.level == CourseLevel.Tutorial ? roundsPerAct : level1RoundsPerAct;
 
     public RunState run = new RunState();
     // Cómo acabó la última partida: 'run' ya está a cero cuando se enseña el final
@@ -43,16 +46,16 @@ public class GameManager : MonoBehaviour
     public static int MaxLife => Mathf.Max(1, BaseMaxLife - Instance.run.bookmarkState.maxLifeLost);   // Bakeneko la baja
 
     // Actos normales (sin contar el del jefe)
-    public int ActCount => roundsPerAct.Length;
+    public int ActCount => RoundsPerAct.Length;
     // Número del acto del jefe: el siguiente al último acto normal
     public int BossAct => ActCount + 1;
-    public bool IsBossAct => bossActEnabled && run.act == BossAct;
+    // El nivel 1 todavía no tiene jefe: se queda en su último acto
+    bool HasBoss => bossActEnabled && run.level == CourseLevel.Tutorial;
+    public bool IsBossAct => HasBoss && run.act == BossAct;
     bool IsReviewAct => run.act == RunState.FirstAct;
     // Ahora toca un repaso: el acto 0 es solo eso, y en el tutorial hay uno obligatorio antes de cada acto
     public bool IsReviewNext => IsReviewAct || run.reviewPending;
-    // El Nivel 1 todavía no tiene tipos de nivel propios: de momento no sale del acto 0, que es solo el repaso
-    bool OnlyHasReview => run.level != CourseLevel.Tutorial;
-    public int RoundsInCurrentAct => roundsPerAct.Length == 0 ? 1 : roundsPerAct[Mathf.Clamp(run.act - 1, 0, roundsPerAct.Length - 1)];
+    public int RoundsInCurrentAct => RoundsPerAct.Length == 0 ? 1 : RoundsPerAct[Mathf.Clamp(run.act - 1, 0, RoundsPerAct.Length - 1)];
 
     // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
     public event System.Action GameOver;
@@ -202,7 +205,7 @@ public class GameManager : MonoBehaviour
             run.act++;
             Debug.Log("Acto " + (run.act - 1) + " completado. Empieza el acto " + run.act);
         }
-        else if (bossActEnabled && run.act == ActCount)
+        else if (HasBoss && run.act == ActCount)
         {
             // Tras el último acto normal llega el jefe, elegido al azar entre los que hay
             run.act = BossAct;
@@ -226,12 +229,11 @@ public class GameManager : MonoBehaviour
     }
 
     // Repaso acabado. En el acto 0 es lo único que hay y se pasa al 1, sin recompensa. En los demás, ya se puede jugar el acto.
-    // Mientras el nivel no tenga nada más que el repaso, se queda en el acto 0 y el selector lo vuelve a ofrecer
     public void CompleteReview()
     {
         run.page++;
         run.reviewPending = false;
-        if (IsReviewAct && !OnlyHasReview) run.act++;
+        if (IsReviewAct) run.act++;
     }
 
     // Lo llama BookmarkPlay con cada acierto

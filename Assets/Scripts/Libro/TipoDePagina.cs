@@ -15,7 +15,8 @@ public static class TiposDePagina
     {
         switch (nivel)
         {
-            case LevelType.Test:
+            case LevelType.Test:   // las palabras no caben en las casillas
+                return GameManager.Instance.run.level == CourseLevel.Tutorial ? TipoDePagina.Genkouyoshi : TipoDePagina.Blanca;
             case LevelType.Writing:
             case LevelType.Pairs:
                 return TipoDePagina.Genkouyoshi;

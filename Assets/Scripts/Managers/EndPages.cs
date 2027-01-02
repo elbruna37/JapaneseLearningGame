@@ -49,13 +49,14 @@ public class EndPages : MonoBehaviour
         boss.text = run.boss == BossType.None ? "" : (won ? "Jefe vencido: " : "Jefe: ") + run.boss.DisplayName();
         seed.text = "Semilla: " + run.seed;
 
-        kanaTitle.text = run.missedKana.Count > 0 ? "Kana fallados" : "Ningún kana fallado";
+        bool words = run.level != CourseLevel.Tutorial;
+        kanaTitle.text = run.missedKana.Count > 0 ? (words ? "Palabras falladas" : "Kana fallados") : words ? "Ninguna palabra fallada" : "Ningún kana fallado";
         for (int i = 0; i < kanaCells.Length; i++)
         {
             bool used = i < run.missedKana.Count;
             kanaCells[i].root.SetActive(used);
             if (!used) continue;
-            kanaCells[i].letter.text = run.missedKana[i].letter;
+            WriteLetter(kanaCells[i].letter, run.missedKana[i].letter);
             kanaCells[i].times.text = "x" + run.missedKana[i].times;
         }
         int rest = run.missedKana.Count - kanaCells.Length;
@@ -66,6 +67,17 @@ public class EndPages : MonoBehaviour
         defeatNote.SetActive(!won);
         victoryNote.SetActive(won);
         statsPage.SetActive(true);
+    }
+
+    // Un kana, o una palabra: entonces se encoge hasta que cabe
+    private float letterSize;
+    void WriteLetter(TMP_Text label, string text)
+    {
+        if (letterSize <= 0f) letterSize = label.fontSize;
+        label.text = text;
+        label.fontSize = letterSize;
+        float width = label.GetPreferredValues(text, Mathf.Infinity, Mathf.Infinity).x, room = label.rectTransform.sizeDelta.x;
+        if (text.Length > 1 && width > room) label.fontSize = letterSize * room / width;
     }
 
     public void Hide()

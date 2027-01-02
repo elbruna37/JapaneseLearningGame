@@ -43,6 +43,16 @@ public class PageGridLayout : MonoBehaviour
     [Tooltip("Alto mínimo de un kana, en tamaños de letra")]
     [SerializeField] private float kanaHeight = 0.8f;
 
+    [Header("Palabras en vez de kana (Wide)")]
+    [Tooltip("Izquierda y derecha de las filas, en fracciones de la hoja")]
+    [SerializeField] private float wideLeft = 0.07f;
+    [SerializeField] private float wideRight = 0.93f;
+    [Tooltip("Ancho mínimo que se cuenta al ajustar la letra, en tamaños de letra: así las palabras cortas salen todas igual")]
+    [SerializeField] private float wideMinWidth = 4.2f;
+
+    // Los botones se reparten a lo ancho de la hoja, sin seguir las casillas
+    public bool Wide { get; set; }
+
     // Tamaño de letra original de cada texto: los niveles lo multiplican para resaltar y eso no debe deshacerse al encajar
     private readonly Dictionary<TMP_Text, float> baseFontSize = new Dictionary<TMP_Text, float>();
     private readonly Dictionary<TMP_Text, string> fittedText = new Dictionary<TMP_Text, string>();
@@ -118,7 +128,13 @@ public class PageGridLayout : MonoBehaviour
             }
 
             int[] cols = shown.Count <= 5 && columns == 5 ? ColumnsFor[shown.Count] : null;
-            if (shown.Count > columns)
+            if (Wide)
+            {
+                float slot = (wideRight - wideLeft) / Mathf.Max(1, shown.Count);
+                for (int i = 0; i < shown.Count; i++)
+                    PlaceButton(shown[i], wideLeft + (i + 0.5f) * slot, rowCenter, slot * PageWidth, cellH);
+            }
+            else if (shown.Count > columns)
             {
                 // Más opciones que columnas (marcapáginas): a partes iguales por todo el ancho, sin seguir las casillas
                 float slot = (gridRight - gridLeft) / shown.Count;
@@ -232,6 +248,8 @@ public class PageGridLayout : MonoBehaviour
         // Casillas estrechas (más opciones que columnas): todas las letras del mismo tamaño, como un romaji de dos letras
         if (cellW < columnWidth * PageWidth * 0.99f) size.x = Mathf.Max(size.x, baseSize);
 
+        if (Wide) size.x = Mathf.Max(size.x, baseSize * wideMinWidth);
+
         float scale = Mathf.Min(cellW * fillWidth / size.x, cellH * fillH / size.y);
         rt.localScale = new Vector3(scale, scale, 1f);
         // Centrar las letras (no la línea) en la casilla
@@ -243,7 +261,7 @@ public class PageGridLayout : MonoBehaviour
     static bool IsLatin(string s)
     {
         foreach (char c in s)
-            if (c > 0x7F) return false;
+            if (c > 0xFF) return false;   // con tildes y ñ, para las palabras en español
         return true;
     }
 }

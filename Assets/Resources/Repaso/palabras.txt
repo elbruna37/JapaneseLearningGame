@@ -37,7 +37,7 @@
 く	ku	nueve	numero_9	1
 じゅう	juu	diez	numero_10	1
 とお	too	diez (cosas)	numero_10	1
-わたくし	watakushi	yo (muy formal)	yo_formal	1
+わたくし	watakushi	yo (formal)	yo_formal	1
 これ	kore	esto	esto	2
 それ	sore	eso	eso	2
 あれ	are	aquello	aquello	2

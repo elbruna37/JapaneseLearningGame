@@ -8,6 +8,7 @@ public class LevelOptionButton : MonoBehaviour
 
     private LevelType levelType;
     private KanaScript script;
+    private WordTest wordTest = WordTest.None;
 
     // 'detail' va debajo del nombre, en pequeño: de qué va a ser el nivel. 'script' es la escritura con la que se jugará
     public void Setup(LevelType type, KanaScript script, string detail)
@@ -15,6 +16,15 @@ public class LevelOptionButton : MonoBehaviour
         levelType = type;
         this.script = script;
         label.text = type.DisplayName() + "\n<size=50%>" + detail + "</size>";
+        FitText();
+    }
+
+    // Una variante del test de palabras
+    public void SetupWordTest(WordTest test)
+    {
+        levelType = LevelType.Test;
+        wordTest = test;
+        label.text = test.DisplayName() + "\n<size=60%>" + test.Description() + "</size>";
         FitText();
     }
 
@@ -38,6 +48,6 @@ public class LevelOptionButton : MonoBehaviour
 
     public void OnClick()
     {
-        LevelManager.Instance.SelectNextLevel(levelType, script);
+        LevelManager.Instance.SelectNextLevel(levelType, script, wordTest);
     }
 }

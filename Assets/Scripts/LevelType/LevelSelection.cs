@@ -10,6 +10,11 @@ public class LevelSelection : MonoBehaviour
     [SerializeField] private float buttonSpacing = 0.75f;
     [Tooltip("Altura del centro de la hoja")]
     [SerializeField] private float centerY = 0f;
+    [Header("Variantes del test del nivel 1: más botones, más pequeños")]
+    [SerializeField] private float wordTestScale = 0.74f;
+    [SerializeField] private float wordTestSpacing = 0.41f;
+    [SerializeField] private float wordTestCenterY = 0.09f;
+    [Space]
     [Tooltip("Para decir en su boton de que van a ser las parejas")]
     [SerializeField] private PairsLevel pairsLevel;
 
@@ -23,10 +28,16 @@ public class LevelSelection : MonoBehaviour
     void GenerateOptions()
     {
         ClearButtons();
+        float spacing = buttonSpacing, center = centerY, scale = 1f;
 
         SeededRandom random = RunRandom.For(RandomStream.Selector, GameManager.Instance.run.page);
         if (GameManager.Instance.IsReviewNext) AddReviews();
         else if (GameManager.Instance.IsBossAct) AddBoss();
+        else if (GameManager.Instance.run.level != CourseLevel.Tutorial)
+        {
+            AddWordTests();
+            (spacing, center, scale) = (wordTestSpacing, wordTestCenterY, wordTestScale);
+        }
         else
         {
             foreach (LevelType type in GetRandomOptions(optionsCount, random))
@@ -36,7 +47,8 @@ public class LevelSelection : MonoBehaviour
         for (int i = 0; i < buttons.Count; i++)
         {
             RectTransform rt = buttons[i].GetComponent<RectTransform>();
-            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, centerY + buttonSpacing * ((buttons.Count - 1) / 2f - i));
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, center + spacing * ((buttons.Count - 1) / 2f - i));
+            rt.localScale = Vector3.one * scale;
         }
     }
 
@@ -45,6 +57,13 @@ public class LevelSelection : MonoBehaviour
     {
         AddOption(LevelType.Review, KanaScript.Hiragana);
         if (GameManager.Instance.run.level == CourseLevel.Tutorial) AddOption(LevelType.Review, KanaScript.Katakana);
+    }
+
+    // El nivel 1 es de palabras: se elige cómo se preguntan
+    void AddWordTests()
+    {
+        foreach (WordTest test in new[] { WordTest.Meaning, WordTest.Word, WordTest.Drawing, WordTest.Kanji })
+            AddButton().SetupWordTest(test);
     }
 
     // En el acto del jefe solo hay una opcion: el jefe

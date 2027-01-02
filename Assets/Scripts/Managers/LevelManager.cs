@@ -77,6 +77,9 @@ public class LevelManager : MonoBehaviour
     // y los sprites, y PairsLevel para los tableros con un solo tipo de kana
     public KanaScript currentScript = KanaScript.Hiragana;
 
+    // Variante del test de palabras (nivel 1). None en los tests de kana
+    public WordTest currentWordTest = WordTest.None;
+
     public List<LevelData> levelPool;
 
     private void Awake()
@@ -111,7 +114,7 @@ public class LevelManager : MonoBehaviour
         canvas.SetActive(true);
     }
 
-    public void SelectNextLevel(LevelType type, KanaScript script = KanaScript.Hiragana)
+    public void SelectNextLevel(LevelType type, KanaScript script = KanaScript.Hiragana, WordTest wordTest = WordTest.None)
     {
         Debug.Log("Jugador eligió: " + type);
 
@@ -122,6 +125,7 @@ public class LevelManager : MonoBehaviour
         // Guardas la elección
         currentLevelType = type;
         currentScript = script;
+        currentWordTest = wordTest;
 
         // Aquí decides qué hacer
         StartNextLevel();

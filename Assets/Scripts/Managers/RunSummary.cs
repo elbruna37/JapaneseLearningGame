@@ -5,18 +5,20 @@ using System.Linq;
 public class RunSummary
 {
     public readonly int seed;
+    public readonly CourseLevel level;
     public readonly int act;
     public readonly BossType boss;   // None si no se llegó al acto del jefe
     public readonly int mistakes;
     public readonly int hitPercent;   // -1 si no se llegó a responder nada
     public readonly int bestStreak;
     public readonly int seconds;
-    // Los kana fallados y cuántas veces cada uno, de más a menos
+    // Los kana fallados (o las palabras, en el nivel 1) y cuántas veces cada uno, de más a menos
     public readonly List<(string letter, int times)> missedKana;
 
     public RunSummary(RunState run, bool inBossAct)
     {
         seed = run.seed;
+        level = run.level;
         act = run.act;
         boss = inBossAct ? run.boss : BossType.None;
         mistakes = run.mistakes;

@@ -33,6 +33,17 @@ public static class KanaStats
         public int confusedWith = -1; // kana que elegiste la última vez que lo fallaste (-1: ninguno pendiente)
     }
 
+    // Lo mismo para las palabras del test del nivel 1
+    [System.Serializable]
+    class WordEntry
+    {
+        public string key;        // Vocabulary.Word.key
+        public int weight = MinWeight;
+        public int timesSeen;
+        public int timesFailed;
+        public string confusedWith = "";
+    }
+
     [System.Serializable]
     class SaveData
     {
@@ -40,6 +51,7 @@ public static class KanaStats
         public int otherHits;           // aciertos que no cambian el peso de ningún kana (ver CountHit)
         public string seenKanji = "";   // todos seguidos
         public List<string> seenWords = new List<string>();   // Vocabulary.Word.key
+        public List<WordEntry> words = new List<WordEntry>();
     }
 
     static SaveData data;
@@ -184,6 +196,59 @@ public static class KanaStats
             e.confusedWith = -1;
             Save();
         }
+    }
+
+    // ---------- Palabras, con las mismas reglas que los kana ----------
+
+    static WordEntry FindWord(string key)
+    {
+        Load();
+        return data.words.Find(w => w.key == key);
+    }
+
+    static WordEntry GetWord(string key)
+    {
+        WordEntry w = FindWord(key);
+        if (w == null) data.words.Add(w = new WordEntry { key = key });
+        return w;
+    }
+
+    public static int WordWeight(string key) => FindWord(key)?.weight ?? MinWeight;
+
+    public static void RegisterWordHit(string key)
+    {
+        WordEntry w = GetWord(key);
+        w.timesSeen++;
+        w.weight = Mathf.Max(MinWeight, w.weight - HitDecrease);
+        Save();
+    }
+
+    // 'chosen' es la palabra que eligió el jugador ("" si se acabó el tiempo)
+    public static void RegisterWordFail(string key, string chosen)
+    {
+        WordEntry w = GetWord(key);
+        w.timesSeen++;
+        w.timesFailed++;
+        w.weight = Mathf.Min(MaxWeight, w.weight + FailIncrease);
+        if (chosen != "" && chosen != key) w.confusedWith = chosen;
+        Save();
+    }
+
+    public static void AddWordWeight(string key, int amount)
+    {
+        WordEntry w = GetWord(key);
+        w.weight = Mathf.Clamp(w.weight + amount, MinWeight, MaxWeight);
+        Save();
+    }
+
+    public static string WordConfusion(string key) => FindWord(key)?.confusedWith ?? "";
+
+    public static void ClearWordConfusion(string key)
+    {
+        WordEntry w = FindWord(key);
+        if (w == null || w.confusedWith == "") return;
+        w.confusedWith = "";
+        Save();
     }
 
     // Borra toda la memoria de fallos (por ejemplo, para un botón de "reiniciar progreso")

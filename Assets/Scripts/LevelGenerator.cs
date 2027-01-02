@@ -9,6 +9,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 
+// El test: una pregunta a la derecha y sus opciones a la izquierda. De qué pregunta lo dice TestSubject: kana o palabras.
+// "Kana" es aquí el índice de lo que se pregunta, también cuando es una palabra.
 public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 {
 
@@ -19,6 +21,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     public Image circle;
     [Tooltip("Cuadro de caligrafía en el que se dibuja el kana. Está impreso en la hoja: la goma no lo borra")]
     [SerializeField] private GameObject square;
+    [Tooltip("Donde se escribe la pregunta del test de palabras, en vez del cuadro")]
+    [SerializeField] private WordQuestion wordQuestion;
 
     [Header("Dibujo")]
     [SerializeField] private float strokeDrawTime = 0.25f;      // segundos que tarda cada trazo (antes ~0,33 s)
@@ -98,7 +102,8 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     private int lastGroup = -1;
     private string lastAnswer = null;
     private int historyAct = -1;                         // acto al que pertenece este historial
-    private KanaScript historyScript = KanaScript.Hiragana;
+    private string historySubject;
+    private readonly HashSet<int> asked = new HashSet<int>();   // lo que ya ha salido en el acto (TestSubject.AsksAllFirst)
     private int historyRun = -1;                         // y partida: si se pierde en otro nivel, este no se entera
 
     // Kana fallados en este acto -> preguntas que les quedan para volver a salir.
@@ -108,8 +113,9 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     [SerializeField] private int failedReturnWithin = 3;
     private readonly Dictionary<int, int> pendingFailed = new Dictionary<int, int>();
 
-    // Escritura de las preguntas actuales. Se toma de LevelManager al generar cada kana.
-    private KanaScript currentScript = KanaScript.Hiragana;
+    // De qué son las preguntas: lo elegido en el selector
+    private TestSubject subject = new KanaSubject(KanaScript.Hiragana);
+    private PageGridLayout answerLayout;
 
     void Start()
     {
@@ -123,11 +129,30 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     void OnEnable()
     {
         BookmarkPlay.EnterLevel(this);
-        square.SetActive(true);
+        ReadSubject();
+        square.SetActive(!(subject is WordSubject));
         ClearFeedback();
     }
 
-    void OnDisable() => BookmarkPlay.LeaveLevel(this);
+    void OnDisable()
+    {
+        BookmarkPlay.LeaveLevel(this);
+        SetWideAnswers(false);   // las parejas usan las mismas filas
+    }
+
+    void ReadSubject()
+    {
+        LevelManager manager = LevelManager.Instance;
+        if (manager == null) return;
+        subject = manager.currentWordTest != WordTest.None ? (TestSubject)new WordSubject(manager.currentWordTest) : new KanaSubject(manager.currentScript);
+        SetWideAnswers(subject is WordSubject);
+    }
+
+    void SetWideAnswers(bool wide)
+    {
+        if (answerLayout == null && answerContainer != null) answerLayout = answerContainer.GetComponent<PageGridLayout>();
+        if (answerLayout != null) answerLayout.Wide = wide;
+    }
 
     void Update()
     {
@@ -158,9 +183,6 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     // Elige el kana de la pregunta y empieza a dibujarlo
     void TutorialKanaRandom()
     {
-        // Hiragana o katakana, según el tipo de nivel elegido en el selector
-        currentScript = LevelManager.Instance != null ? LevelManager.Instance.currentScript : KanaScript.Hiragana;
-
         // Fila de respuestas de esta ronda
         currentRowIndex = RowIndexForRound(GameManager.Instance.run.round);
 
@@ -176,7 +198,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             BookmarkPlay.BeginRound();
             easyQuestion = false;
             twoAnswers = false;
-            currentModifier = GetModifierForAct(act);
+            currentModifier = PickModifier(act);
             if (postponedKana >= 0 && GameManager.Instance.run.round >= postponedRound)
             {
                 forcedKana = postponedKana;
@@ -186,7 +208,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         }
         if (easyQuestion) currentModifier = QuestionModifier.None;
 
-        optionCount = easyQuestion ? 3 : GetOptionCountForAct(act);
+        optionCount = easyQuestion ? 3 : subject.OptionCount(act);
 
         int kanaRandom;
         // El kana se elige de la misma lista que las opciones de respuesta,
@@ -197,31 +219,22 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             forcedKana = -1;
             excludedKana = -1;
             pendingFailed.Remove(kanaRandom);
-            currentPool = easyQuestion ? KanaForAct(1) : act == 2 && GroupOf(kanaRandom) != VowelGroup ? ConsonantRows[GroupOf(kanaRandom)] : KanaForAct(act);
+            currentPool = easyQuestion ? subject.ForAct(1) : subject.PoolOf(kanaRandom, act);
         }
         else kanaRandom = PickKana(act, out currentPool);
         correctIndex = kanaRandom;
+        asked.Add(kanaRandom);
 
         secondLastKana = lastKana;
         lastKana = kanaRandom;
-        lastGroup = GroupOf(kanaRandom);
-        lastAnswer = LetterFinder(kanaRandom.ToString());
+        lastGroup = subject.GroupOf(kanaRandom);
+        lastAnswer = subject.Answer(kanaRandom);
 
         // Con tenten o maru incluido (p. ej. "ga")
         correctAnswer = lastAnswer;
 
-        KanaStats.MarkSeen(QuestionText(kanaRandom));
+        subject.MarkSeen(kanaRandom);
         StartCoroutine(DrawKana(kanaRandom));
-    }
-
-    //Finds the romaji of a kana of the current script by its code (read once from charList.xml)
-    string LetterFinder(string numRandom)
-    {
-        if (int.TryParse(numRandom, out int cod) && KanaStrokes.Letters(currentScript).TryGetValue(cod, out string letter))
-            return letter;
-
-        Debug.LogError("charList.xml: no hay ningún " + currentScript + " con cod " + numRandom);
-        return "";
     }
 
     void ClearAllStrokes()
@@ -233,6 +246,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         // Dejar la máscara y la goma listas (por si un game over cortó el borrado a medias)
         if (deskEraser != null) deskEraser.ReturnHome();
         if (eraseMask != null) eraseMask.Restore();
+        wordQuestion.Clear();
     }
 
     IEnumerator DrawKana(int kana)
@@ -241,7 +255,12 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         SetAnswersInteractable(false);
 
         ClearAllStrokes();
-        yield return KanaStrokes.Draw(currentScript, kana, strokes, apostrophe, circle, strokeDrawTime, pauseBetweenStrokes);
+        if (subject is WordSubject words)
+        {
+            Sprite drawing = words.Drawing(kana);
+            yield return drawing != null ? wordQuestion.Draw(drawing) : wordQuestion.Write(words.Question(kana));
+        }
+        else yield return KanaStrokes.Draw(((KanaSubject)subject).script, kana, strokes, apostrophe, circle, strokeDrawTime, pauseBetweenStrokes);
 
         // Kana terminado: se puede responder en cuanto acaben de escribirse las respuestas
         isDrawing = false;
@@ -360,7 +379,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     // Al acabar, la goma vuelve sola a su sitio mientras sigue el juego.
     IEnumerator EraseKana()
     {
-        if (deskEraser != null) yield return deskEraser.Erase(eraseMask).WaitForCompletion();
+        if (deskEraser != null) yield return deskEraser.Erase(subject is WordSubject ? wordQuestion.Ink : eraseMask).WaitForCompletion();
 
         ClearAllStrokes(); // vacía los trazos y repone la tinta
     }
@@ -542,30 +561,30 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         // 2) Distractores de la misma lista, sin repetir romaji
         //    (p. ej. じ y ぢ son los dos "ji": nunca saldrán juntos en la misma pregunta).
         //    Con el modificador de kana parecidos, primero van todos los parecidos que quepan y luego el resto al azar.
-        List<int> candidates = validIndices.Where(i => i != correctIndex).OrderBy(_ => RunRandom.Level.Value).ToList();
+        List<int> candidates = validIndices.Where(i => i != correctIndex && !subject.AlsoCorrect(correctIndex, i)).OrderBy(_ => RunRandom.Level.Value).ToList();
 
         // El kana sacado de la lista (por haber salido 2 veces seguidas) tampoco sale como opción incorrecta,
         // salvo que sin él no haya romaji distintos suficientes para llenar la fila (p. ej. filas de 5 kana con 5 opciones)
         if (excludedKana >= 0)
         {
-            string excludedLetter = LetterFinder(excludedKana.ToString());
-            List<int> withoutExcluded = candidates.Where(i => LetterFinder(i.ToString()) != excludedLetter).ToList();
-            int distinct = withoutExcluded.Select(i => LetterFinder(i.ToString())).Where(l => l != correctAnswer).Distinct().Count();
+            string excludedLetter = subject.Answer(excludedKana);
+            List<int> withoutExcluded = candidates.Where(i => subject.Answer(i) != excludedLetter).ToList();
+            int distinct = withoutExcluded.Select(i => subject.Answer(i)).Where(l => l != correctAnswer).Distinct().Count();
             if (distinct >= optionCount - 1)
                 candidates = withoutExcluded;
         }
 
         if (currentModifier == QuestionModifier.SimilarKana)
         {
-            HashSet<int> similar = GetSimilarIndices(correctIndex);
+            HashSet<int> similar = subject.Similar(correctIndex);
             candidates = candidates.OrderBy(i => similar.Contains(i) && validIndices.Contains(i) ? 0 : 1).ToList(); // OrderBy es estable: el azar se mantiene dentro de cada grupo
         }
 
         // Si la última vez confundiste este kana con otro, ese otro sale como distractor el primero
         // (solo si está en la lista de esta pregunta y no es el kana sacado por repetirse)
-        int confused = KanaStats.Confusion(currentScript, correctIndex);
+        int confused = subject.Confusion(correctIndex);
         bool usedConfusion = false;
-        if (confused >= 0 && validIndices.Contains(confused) && candidates.Contains(confused) && LetterFinder(confused.ToString()) != correctAnswer)
+        if (confused >= 0 && validIndices.Contains(confused) && candidates.Contains(confused) && subject.Answer(confused) != correctAnswer)
         {
             candidates.Remove(confused);
             candidates.Insert(0, confused);
@@ -576,19 +595,19 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         {
             if (currentOptions.Count >= optionCount) break;
 
-            string letter = LetterFinder(index.ToString());
+            string letter = subject.Answer(index);
             if (!currentOptions.Contains(letter))
                 currentOptions.Add(letter);
         }
 
         if (currentOptions.Count < optionCount)
         {
-            Debug.LogError("No hay suficientes romaji distintos en el acto " + GameManager.Instance.run.act);
+            Debug.LogError("No hay suficientes respuestas distintas en el acto " + GameManager.Instance.run.act);
             return;
         }
 
         if (usedConfusion)
-            KanaStats.ClearConfusion(currentScript, correctIndex);
+            subject.ClearConfusion(correctIndex);
 
         // 3) Barajar para que la correcta no esté siempre en la misma posición
         currentOptions = currentOptions.OrderBy(_ => RunRandom.Level.Value).ToList();
@@ -626,42 +645,16 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         Debug.Log("Botones configurados. Correcta: " + correctAnswer);
     }
 
-    // Filas de consonantes para el acto 2: cada una con sus versiones con tenten y maru.
-    // Índices según charList.xml: 0-34 básicos, 35-54 con tenten, 55-59 con maru, 60-65 wa/wo/n/ya/yo/yu, 66-70 vocales.
-    static readonly List<int>[] ConsonantRows =
-    {
-        Concat(Range(0, 4), Range(35, 39)),                     // k + g
-        Concat(Range(5, 9), Range(40, 44)),                     // s + z
-        Concat(Range(10, 14), Range(45, 49)),                   // t + d
-        Concat(Concat(Range(15, 19), Range(50, 54)), Range(55, 59)), // h + b + p
-        Range(20, 24),                                          // n
-        Range(25, 29),                                          // m
-        Range(30, 34),                                          // r
-        Range(60, 65),                                          // y, w y n
-    };
-
-    // Grupo de las vocales, después de las filas de consonantes
-    static readonly int VowelGroup = ConsonantRows.Length;
-
-    // Grupo de kana al que pertenece un índice: su fila de consonante (con tenten y maru) o las vocales
-    static int GroupOf(int index)
-    {
-        for (int g = 0; g < ConsonantRows.Length; g++)
-            if (ConsonantRows[g].Contains(index))
-                return g;
-        return VowelGroup;
-    }
-
     // Al cambiar de partida, de acto o de escritura el historial de repeticiones empieza de cero
     void ResetHistoryIfActChanged(int act)
     {
         int run = GameManager.Instance.run.finishedRuns;
-        if (run == historyRun && act == historyAct && currentScript == historyScript)
+        if (run == historyRun && act == historyAct && subject.Id == historySubject)
             return;
 
         historyRun = run;
         historyAct = act;
-        historyScript = currentScript;
+        historySubject = subject.Id;
         ClearHistory();
     }
 
@@ -672,20 +665,21 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         lastGroup = -1;
         lastAnswer = null;
         pendingFailed.Clear();
+        asked.Clear();
     }
 
     // ¿Puede ser 'index' la respuesta correcta de esta pregunta, según las reglas de repetición?
     // - Siempre: el mismo kana puede salir 2 veces seguidas, pero no 3.
-    // - Desde el acto 2: ni el mismo grupo de kana ni la misma respuesta (romaji) que en la pregunta anterior.
+    // - Desde el acto 2 (en las palabras, siempre): ni el mismo grupo de kana ni la misma respuesta (romaji) que en la pregunta anterior.
     bool IsAllowedAnswer(int index, int act)
     {
         if (lastKana >= 0 && lastKana == secondLastKana && index == lastKana)
             return false;
 
-        if (act >= 2)
+        if (subject.AvoidsRepeats(act))
         {
-            if (GroupOf(index) == lastGroup) return false;
-            if (lastAnswer != null && LetterFinder(index.ToString()) == lastAnswer) return false;
+            if (subject.GroupOf(index) == lastGroup) return false;
+            if (lastAnswer != null && subject.Answer(index) == lastAnswer) return false;
         }
 
         return true;
@@ -705,54 +699,52 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         // ahora se evita su grupo y su respuesta para que la regla de no repetir no le cierre el paso
         HashSet<int> reservedGroups = new HashSet<int>();
         HashSet<string> reservedAnswers = new HashSet<string>();
-        if (due < 0 && act >= 2 && !BookmarkPlay.WeightsInverted)
+        if (due < 0 && subject.AvoidsRepeats(act) && !BookmarkPlay.WeightsInverted)
         {
             foreach (KeyValuePair<int, int> p in pendingFailed)
             {
                 if (p.Value > 2) continue;
-                reservedGroups.Add(GroupOf(p.Key));
-                reservedAnswers.Add(LetterFinder(p.Key.ToString()));
+                reservedGroups.Add(subject.GroupOf(p.Key));
+                reservedAnswers.Add(subject.Answer(p.Key));
             }
         }
-        Func<int, bool> notReserved = i => !reservedGroups.Contains(GroupOf(i)) && !reservedAnswers.Contains(LetterFinder(i.ToString()));
+        Func<int, bool> notReserved = i => !reservedGroups.Contains(subject.GroupOf(i)) && !reservedAnswers.Contains(subject.Answer(i));
 
-        if (act == 2)
+        List<int>[] kanaRows = subject.RowsForAct(act);
+        if (kanaRows != null)
         {
-            // Acto 2: una fila de consonante en cada pregunta (p. ej. ka, ke, ki, ko, ku),
-            // mezclada con sus versiones con tenten y maru si las tiene (ga, gi...).
-            // La fila no puede ser la misma que en la pregunta anterior.
+            // Una fila en cada pregunta. No puede ser la misma que en la anterior
             if (due >= 0)
             {
-                pool = ConsonantRows[GroupOf(due)];
+                pool = subject.PoolOf(due, act);
             }
             else
             {
-                List<int> rowsOk = Enumerable.Range(0, ConsonantRows.Length)
-                    .Where(r => ConsonantRows[r].Any(i => IsAllowedAnswer(i, act)))
+                List<int> rowsOk = Enumerable.Range(0, kanaRows.Length)
+                    .Where(r => kanaRows[r].Any(i => IsAllowedAnswer(i, act)))
                     .ToList();
-                if (rowsOk.Count == 0) rowsOk = Enumerable.Range(0, ConsonantRows.Length).ToList();
+                if (rowsOk.Count == 0) rowsOk = Enumerable.Range(0, kanaRows.Length).ToList();
 
-                List<int> rowsFree = rowsOk.Where(r => ConsonantRows[r].Any(i => IsAllowedAnswer(i, act) && notReserved(i))).ToList();
+                List<int> rowsFree = rowsOk.Where(r => kanaRows[r].Any(i => IsAllowedAnswer(i, act) && notReserved(i))).ToList();
                 if (rowsFree.Count > 0) rowsOk = rowsFree;
 
                 if (BookmarkPlay.OnlyHeavy)
-                    rowsOk = Heaviest(rowsOk, r => ConsonantRows[r].Where(i => IsAllowedAnswer(i, act)).Select(i => Weight(i)).DefaultIfEmpty(0f).Max());
+                    rowsOk = Heaviest(rowsOk, r => kanaRows[r].Where(i => IsAllowedAnswer(i, act)).Select(i => Weight(i)).DefaultIfEmpty(0f).Max());
 
                 // Cada fila pesa la media de sus kana: con todos a 1 todas las filas salen igual que antes,
                 // y una fila con kana fallados sale más
                 int row = WeightedPick(rowsOk, r =>
                 {
-                    List<int> ok = ConsonantRows[r].Where(i => IsAllowedAnswer(i, act)).ToList();
-                    if (ok.Count == 0) ok = ConsonantRows[r];
+                    List<int> ok = kanaRows[r].Where(i => IsAllowedAnswer(i, act)).ToList();
+                    if (ok.Count == 0) ok = kanaRows[r];
                     return (float)ok.Average(i => Weight(i));
                 });
-                pool = ConsonantRows[row];
+                pool = kanaRows[row];
             }
         }
         else
         {
-            // Acto 1: solo vocales. Acto 3: los 71 kana, con tenten y maru
-            pool = KanaForAct(act);
+            pool = subject.ForAct(act);
         }
 
         int picked = due;
@@ -764,8 +756,14 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             List<int> free = choices.Where(notReserved).ToList();
             if (free.Count > 0) choices = free;
 
+            if (subject.AsksAllFirst)
+            {
+                List<int> fresh = choices.Where(i => !asked.Contains(i)).ToList();
+                if (fresh.Count > 0) choices = fresh;
+            }
+
             if (BookmarkPlay.OnlyHeavy) choices = Heaviest(choices, Weight);
-            picked = WeightedPick(choices, i => Weight(i));
+            picked = WeightedPick(choices, i => Weight(i) * subject.Boost(i, act));
         }
 
         // El kana que sale deja de estar pendiente; a los demás fallados les queda una pregunta menos
@@ -782,16 +780,16 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         switch (act)
         {
             case 0:
-            case 1: return Range(66, 70);
-            case 2: return ConsonantRows.SelectMany(r => r).ToList();
-            default: return Range(0, 70);
+            case 1: return Enumerable.Range(66, 5).ToList();   // las vocales
+            case 2: return KanaSubject.ConsonantRows.SelectMany(r => r).ToList();
+            default: return Enumerable.Range(0, 71).ToList();
         }
     }
 
     // Kana fallado al que se le ha acabado el plazo y que puede salir ya según las reglas (-1 si no hay)
     int DueFailedKana(int act)
     {
-        List<int> actKana = KanaForAct(act);
+        List<int> actKana = subject.ForAct(act);
         List<int> due = pendingFailed
             .Where(p => p.Value <= 1 && actKana.Contains(p.Key) && IsAllowedAnswer(p.Key, act))
             .OrderBy(p => p.Value).ThenBy(_ => RunRandom.Level.Value)
@@ -823,7 +821,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     }
 
     // Peso de un kana; Gyakuten los invierte (el más fallado pasa a ser el que menos sale)
-    float Weight(int kana) => InvertIfNeeded(KanaStats.Weight(currentScript, kana));
+    float Weight(int kana) => InvertIfNeeded(subject.Weight(kana));
 
     public static float InvertIfNeeded(float weight) =>
         BookmarkPlay.WeightsInverted ? KanaStats.MinWeight + KanaStats.MaxWeight - weight : weight;
@@ -834,57 +832,24 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     {
         if (isCorrect)
         {
-            KanaStats.RegisterHit(currentScript, correctIndex);
+            subject.RegisterHit(correctIndex);
             return;
         }
 
         // Kana que eligió el jugador: el de la lista con ese romaji (para usarlo de distractor la próxima vez)
         int chosen = chosenLetter == null ? -1 :
-            currentPool.Where(i => i != correctIndex && LetterFinder(i.ToString()) == chosenLetter).DefaultIfEmpty(-1).First();
+            currentPool.Where(i => i != correctIndex && subject.Answer(i) == chosenLetter).DefaultIfEmpty(-1).First();
 
-        KanaStats.RegisterFail(currentScript, correctIndex, chosen);
+        subject.RegisterFail(correctIndex, chosen);
         pendingFailed[correctIndex] = failedReturnWithin;
     }
 
-    // Opciones de respuesta según el acto: 3 en el acto 1 y 5 a partir del 2
-    static int GetOptionCountForAct(int act)
+    // En los actos difíciles: parecidos o temporizador, al azar en cada pregunta
+    QuestionModifier PickModifier(int act)
     {
-        return act == 1 ? 3 : 5;
-    }
-
-    // A partir del acto 3: kana parecidos o temporizador, al azar en cada pregunta
-    static QuestionModifier GetModifierForAct(int act)
-    {
-        if (act < 3) return QuestionModifier.None;
+        if (!subject.IsHard(act)) return QuestionModifier.None;
         return RunRandom.Level.Value < 0.5f ? QuestionModifier.SimilarKana : QuestionModifier.Timer;
     }
-
-    // Kanas parecidos al de 'index' en la escritura actual: sus versiones con tenten y maru,
-    // y las letras de su grupo en KanaSimilarity con sus versiones
-    HashSet<int> GetSimilarIndices(int index)
-    {
-        var result = new HashSet<int>();
-        int baseIndex = KanaSimilarity.BaseIndex(index);
-
-        foreach (int v in KanaSimilarity.Variants(baseIndex))
-            result.Add(v);
-
-        HashSet<string> similarLetters = KanaSimilarity.SimilarBaseLetters(currentScript, LetterFinder(baseIndex.ToString()));
-        foreach (KeyValuePair<int, string> entry in KanaStrokes.Letters(currentScript))
-        {
-            if (KanaSimilarity.BaseIndex(entry.Key) == entry.Key && similarLetters.Contains(entry.Value))
-                foreach (int v in KanaSimilarity.Variants(entry.Key))
-                    result.Add(v);
-        }
-
-        result.Remove(index);
-        return result;
-    }
-
-    // Lista de enteros de from a to, ambos incluidos
-    static List<int> Range(int from, int to) => Enumerable.Range(from, to - from + 1).ToList();
-
-    static List<int> Concat(List<int> a, List<int> b) => a.Concat(b).ToList();
 
     void CheckAnswer(int index)
     {
@@ -946,12 +911,12 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         }
 
         hasAnswered = true;
-        float weight = KanaStats.Weight(currentScript, correctIndex);   // antes de que el fallo lo suba
+        float weight = subject.Weight(correctIndex);   // antes de que el fallo lo suba
         bool two = chosen.Length == 2;
 
         // Con dos respuestas no se sabe cuál era la buena: el acierto no cuenta para la memoria de kana
         if (!two || !isCorrect) RegisterResult(isCorrect, chosen.Length > 0 ? currentOptions[chosen[0]] : null);
-        else KanaStats.CountHit();
+        else subject.CountHit();
 
         for (int i = 0; i < currentOptions.Count; i++)
         {
@@ -968,8 +933,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         }
 
         if (isCorrect) BookmarkPlay.Hit();
-        else BookmarkPlay.Miss(1, correctIndex, weight, two,
-            KanaDatabase.Get(correctIndex, currentScript == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana));
+        else BookmarkPlay.Miss(1, correctIndex, weight, two, subject.MistakeName(correctIndex));
 
         RunState run = GameManager.Instance.run;
         Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct + (isCorrect ? " (acierto)" : " (fallo)"));
@@ -984,9 +948,9 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
     void ShowFeedback(string title, Color color)
     {
-        feedbackTitle.text = string.Format(title, QuestionText(correctIndex), correctAnswer);
+        feedbackTitle.text = string.Format(title, subject.FullName(correctIndex), subject.Reading(correctIndex));
         feedbackTitle.color = color;
-        feedbackHint.text = KanaHints.Get(currentScript, correctIndex);
+        feedbackHint.text = subject.Hint(correctIndex);
         FadeFeedback(1f);
         ShowingFeedback = true;
     }
@@ -1043,15 +1007,15 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     public void PrepareQuestion() { }
 
     public int Kana => correctIndex;
-    public string QuestionText(int kana) => KanaDatabase.Get(kana, currentScript == KanaScript.Katakana ? KanaFace.Katakana : KanaFace.Hiragana);
-    public string AnswerText(int kana) => LetterFinder(kana.ToString());
+    public string QuestionText(int kana) => subject.Question(kana);
+    public string AnswerText(int kana) => subject.Answer(kana);
 
     // Primero de los que salen en el acto; si no quedan, cualquiera
     public int OtherKana(int[] except)
     {
         HashSet<string> used = new HashSet<string>(except.Select(AnswerText));
-        List<int> free = KanaForAct(GameManager.Instance.run.act).Where(k => !used.Contains(AnswerText(k))).ToList();
-        if (free.Count == 0) free = Range(0, 70).Where(k => !used.Contains(AnswerText(k))).ToList();
+        List<int> free = subject.ForAct(GameManager.Instance.run.act).Where(k => !used.Contains(AnswerText(k))).ToList();
+        if (free.Count == 0) free = subject.All.Where(k => !used.Contains(AnswerText(k))).ToList();
         return free.Count > 0 ? free[RunRandom.Level.Range(0, free.Count)] : -1;
     }
 
@@ -1062,7 +1026,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         List<int> wrong = WrongOptions();
         if (wrong.Count == 0) return -1;
         string letter = currentOptions[wrong[RunRandom.Level.Range(0, wrong.Count)]];
-        return Range(0, 70).First(k => AnswerText(k) == letter);
+        return subject.All.First(k => AnswerText(k) == letter);
     }
 
     public int WrongCount => WrongOptions().Count;
@@ -1080,7 +1044,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         return new List<int> { correctIndex };
     }
 
-    public void AddWeight(int kana, int amount) => KanaStats.AddWeight(currentScript, kana, amount);
+    public void AddWeight(int kana, int amount) => subject.AddWeight(kana, amount);
 
     static void FadeText(TextMeshProUGUI tmp, float alpha)
     {
@@ -1135,11 +1099,11 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         if (chosen != correctIndex) ReplaceQuestion(chosen, false);
     }
 
-    // La más fácil: una vocal (el acto 1), la que menos fallas
+    // La más fácil: una del acto 1 (una vocal, en los kana), la que menos fallas
     public void MakeEasier()
     {
-        int kana = KanaForAct(1).Where(k => k != correctIndex)
-            .OrderBy(k => KanaStats.Weight(currentScript, k)).ThenBy(_ => RunRandom.Level.Value).First();
+        int kana = subject.ForAct(1).Where(k => k != correctIndex)
+            .OrderBy(k => subject.Weight(k)).ThenBy(_ => RunRandom.Level.Value).First();
         ReplaceQuestion(kana, true);
     }
 
