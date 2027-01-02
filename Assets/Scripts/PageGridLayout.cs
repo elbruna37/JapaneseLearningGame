@@ -50,6 +50,8 @@ public class PageGridLayout : MonoBehaviour
     [Tooltip("Ancho mínimo que se cuenta al ajustar la letra, en tamaños de letra: así las palabras cortas salen todas igual")]
     [SerializeField] private float wideMinWidth = 4.2f;
 
+    [Tooltip("Parte de su hueco que puede ocupar una palabra. Deja sitio para la acertada, que va más grande y en negrita")]
+    [SerializeField] private float wideFill = 0.78f;
     [Tooltip("Lo que se levanta la letra del renglón, en partes del alto de la fila. El renglón es el borde de abajo")]
     [SerializeField] private float wideLift = 0.1f;
     [Tooltip("Lo que bajan los kana de la línea base, en tamaños de letra")]
@@ -255,7 +257,7 @@ public class PageGridLayout : MonoBehaviour
 
         if (Wide) size.x = Mathf.Max(size.x, baseSize * wideMinWidth);
 
-        float scale = Mathf.Min(cellW * fillWidth / size.x, cellH * fillH / size.y);
+        float scale = Mathf.Min(cellW * (Wide ? wideFill : fillWidth) / size.x, cellH * fillH / size.y);
         rt.localScale = new Vector3(scale, scale, 1f);
         // Centrar las letras (no la línea) en la casilla
         Vector2 position = -center * scale;
