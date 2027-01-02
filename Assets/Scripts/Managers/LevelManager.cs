@@ -147,6 +147,7 @@ public class LevelManager : MonoBehaviour
 
             case LevelType.Review:
                 GameManager.Instance.run.lastPageWasExtra = true;
+                GameManager.Instance.run.reviewScript = currentScript;
                 GameManager.Instance.run.lastExtraPage = currentLevelType;
                 HUDManager.Instance.ShowLevel(currentLevelType);
                 break;

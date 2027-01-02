@@ -7,8 +7,7 @@ public enum PatternKind
 {
     OneKana,       // el kana que comparten las 4 palabras, sin letras que se le parezcan
     TwoKana,       // un kana en dos de las palabras y otro en las otras dos
-    SimilarKana,   // como OneKana, pero con letras parecidas a él
-    Katakana       // como OneKana, en katakana
+    SimilarKana    // como OneKana, pero con letras parecidas a él
 }
 
 // Un tablero de "Descubrir el patrón": 4 palabras y el kana (o los dos) que se repite en ellas.
@@ -26,23 +25,21 @@ public class PatternBoard
     static string Letter(KanaScript script, int kana) =>
         KanaDatabase.Get(kana, script == KanaScript.Hiragana ? KanaFace.Hiragana : KanaFace.Katakana);
 
-    // Prefiere kana del acto, cuanto más peso más probable. 'used' son los tableros anteriores del nivel:
+    // 'all' son las palabras que pueden salir y 'pool' los kana que vienen en el acto: cuanto más peso, más probable.
+    // 'used' son los tableros anteriores del nivel:
     // sus kana no se repiten, y sus palabras solo si no queda otra. Si con lo ideal no hay palabras, afloja poco a poco.
-    public static PatternBoard Create(PatternKind kind, int act, List<PatternBoard> used)
+    // null si no hay ningún tablero posible
+    public static PatternBoard Create(PatternKind kind, KanaScript script, List<Word> all, List<int> pool, List<PatternBoard> used)
     {
-        KanaScript script = kind == PatternKind.Katakana ? KanaScript.Katakana : KanaScript.Hiragana;
-        List<Word> all = PatternWords.All.Where(w => w.script == script).ToList();
-        List<Word> fresh = all.Where(w => !used.Any(b => b.Words.Contains(w))).ToList();
-        List<int> usedKana = used.Where(b => b.Script == script).SelectMany(b => b.Kana).ToList();
-        List<int> actKana = LevelGenerator.KanaForAct(act).Except(usedKana).ToList();
-        List<int> anyKana = Enumerable.Range(0, KanaDatabase.Count).Except(usedKana).ToList();
+        List<Word> fresh = all.Where(w => !used.Any(b => b.Words.Exists(o => o.kana == w.kana))).ToList();
+        List<int> usedKana = used.SelectMany(b => b.Kana).ToList();
+        List<int> freshKana = pool.Except(usedKana).ToList();
 
         // El último número son las palabras con letras parecidas que se exigen en SimilarKana. Con 0 vale cualquier grupo
-        return Find(kind, script, actKana, fresh, 2)
-            ?? Find(kind, script, actKana, fresh, 1)
-            ?? Find(kind, script, actKana, all, 0)
-            ?? Find(kind, script, anyKana, fresh, 1)
-            ?? Find(kind, script, anyKana, all, 0);
+        return Find(kind, script, freshKana, fresh, 2)
+            ?? Find(kind, script, freshKana, fresh, 1)
+            ?? Find(kind, script, freshKana, all, 0)
+            ?? Find(kind, script, pool, all, 0);
     }
 
     static PatternBoard Find(PatternKind kind, KanaScript script, List<int> pool, List<Word> words, int minSimilar)
@@ -89,7 +86,7 @@ public class PatternBoard
             bestSimilar = count;
         }
 
-        if (best == null || minSimilar == 0 || kind == PatternKind.Katakana) return best;
+        if (best == null || minSimilar == 0) return best;
         return (kind == PatternKind.SimilarKana ? bestSimilar >= minSimilar : bestSimilar == 0) ? best : null;
     }
 

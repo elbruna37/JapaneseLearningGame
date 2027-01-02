@@ -41,6 +41,9 @@ public class LevelSelection : MonoBehaviour
             else
             {
                 KanaScript script = random.Value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
+                // Justo después de un repaso toca lo que se ha repasado
+                RunState run = GameManager.Instance.run;
+                if (run.lastPageWasExtra) script = run.reviewScript;
                 btn.Setup(option, script, Detail(option, script));
             }
 
@@ -59,13 +62,14 @@ public class LevelSelection : MonoBehaviour
         {
             case LevelType.Test: return script.ToString();
             case LevelType.Pairs: return pairsLevel.Description(script);
-            case LevelType.Review: return "Descubrir el patr\u00f3n";
+            case LevelType.Review: return GameManager.Instance.run.level == CourseLevel.Tutorial
+                ? "Descubrir el patrón: " + script.ToString().ToLowerInvariant() : "Descubrir el patrón";
             default: return "";
         }
     }
 
     // Tipos de nivel distintos, en orden aleatorio. Si hay menos tipos que botones
-    // se muestran solo los que hay (antes sal�an repetidos: 3 botones con 2 tipos).
+    // se muestran solo los que hay (antes salían repetidos: 3 botones con 2 tipos).
     List<LevelType> GetRandomOptions(int count, SeededRandom random)
     {
         RunState run = GameManager.Instance.run;

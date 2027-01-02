@@ -53,6 +53,8 @@ public class RunState
     // Última página que no es un acto (repaso): no se ofrecen dos seguidas
     public LevelType lastExtraPage = LevelType.Review;
     public bool lastPageWasExtra = false;
+    // La escritura del último repaso: el nivel que viene justo después es de la misma
+    public KanaScript reviewScript = KanaScript.Hiragana;
 
     // Jefe del acto final, elegido al azar al llegar a él
     public BossType boss = BossType.None;
@@ -79,6 +81,7 @@ public class RunState
         bestStreak = 0;
         seconds = 0f;
         lastPageWasExtra = false;
+        reviewScript = KanaScript.Hiragana;
         boss = BossType.None;
     }
 }

@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// El vocabulario del glosario, por niveles: el 1 es el N5 (más las palabras del repaso), el 2 el N4 y el 3 el N3.
+// El vocabulario del glosario, por los niveles del juego (el N5 se reparte en varios). El 1 tiene sus 40 palabras;
+// el 2, de momento, solo las que salen en los repasos, y el 3 está vacío.
 // Cada nivel está en Resources/Glosario/vocabulario_N.txt. Una línea "# Nombre" empieza un tema y las demás son palabras:
 // kana, kanji (vacío si no se escribe con los de su nivel), significado y truco, separados por tabuladores.
 // Las que no se leen como se escriben llevan además su romaji, con las sílabas separadas por espacios.

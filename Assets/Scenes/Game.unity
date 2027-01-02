@@ -18236,7 +18236,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92c9b302b50c43e5acdea3a169b20de9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  boards: 00000000010000000200000003000000i
+  boards: 00000000010000000200000000000000i
   pageRoots:
   - {fileID: 863130745}
   - {fileID: 389392079}

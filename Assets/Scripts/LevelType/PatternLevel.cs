@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -7,6 +8,8 @@ using UnityEngine.UI;
 
 // Repaso "Descubrir el patrón": en la página izquierda hay 4 palabras con un kana en común y hay que rodearlo.
 // Los descubiertos se quedan en la página derecha con su romaji y su truco. Son varios tableros, cada vez más difíciles.
+// Prepara para lo que viene: en el tutorial, los kana del acto en la escritura que tocará después (ver LevelSelection);
+// en el nivel 1, sus palabras.
 // Es una página extra: no cuenta como acto (menos en el acto 0, que es solo este nivel), no se pierde vida y los pesos de los kana no cambian. Por eso tampoco es
 // un nivel para los marcapáginas (no llama a BookmarkPlay).
 // Entre tableros no se pasa la hoja: las palabras se desvanecen y se escriben las nuevas.
@@ -23,7 +26,7 @@ public class PatternLevel : MonoBehaviour
     }
 
     [SerializeField] private PatternKind[] boards =
-        { PatternKind.OneKana, PatternKind.TwoKana, PatternKind.SimilarKana, PatternKind.Katakana };
+        { PatternKind.OneKana, PatternKind.TwoKana, PatternKind.SimilarKana, PatternKind.OneKana };
 
     [Header("Páginas")]
     [Tooltip("Lo que se enseña y se esconde en cada página")]
@@ -86,9 +89,23 @@ public class PatternLevel : MonoBehaviour
     {
         foreach (GameObject root in pageRoots) root.SetActive(true);
 
+        RunState run = GameManager.Instance.run;
+        bool tutorial = run.level == CourseLevel.Tutorial;
+        KanaScript script = tutorial ? LevelManager.Instance.currentScript : KanaScript.Hiragana;
+        List<PatternWords.Word> pool = PatternWords.For(run.level, script);
+        // En el acto 0, los del acto 1: las vocales. En el nivel 1 ya se saben todos
+        List<int> kana = tutorial ? LevelGenerator.KanaForAct(run.act) : Enumerable.Range(0, KanaDatabase.Count).ToList();
+
         var played = new List<PatternBoard>();
         foreach (PatternKind kind in boards)
         {
+            PatternBoard board = PatternBoard.Create(kind, script, pool, kana, played);
+            if (board == null)
+            {
+                Debug.LogError("PatternLevel: no hay palabras para un tablero " + kind + " en " + script);
+                continue;
+            }
+
             if (played.Count > 0)
             {
                 messageText.text = "";
@@ -96,11 +113,11 @@ public class PatternLevel : MonoBehaviour
                 yield return new WaitForSeconds(writeTime);
             }
 
-            Board = PatternBoard.Create(kind, GameManager.Instance.run.act, played);
+            Board = board;
             played.Add(Board);
             found.Clear();
             KanaStats.MarkSeen(string.Concat(Board.Words.ConvertAll(w => w.text)));
-            KanaStats.MarkSeen(Board.Words.ConvertAll(w => Vocabulary.Find(w.text, w.meaning)));
+            KanaStats.MarkSeen(Board.Words.ConvertAll(w => Vocabulary.Find(w.kana, w.meaning)));
             for (int i = 0; i < words.Length; i++)
                 words[i].Write(Board.Words[i], writeTime, i * writeDelay, OnLetterClicked);
             yield return new WaitForSeconds(writeTime + writeDelay * (words.Length - 1));
