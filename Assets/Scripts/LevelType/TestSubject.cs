@@ -28,6 +28,8 @@ public abstract class TestSubject
 
     public abstract string Question(int index);
     public abstract string Answer(int index);
+    // Cómo se escribe una respuesta en su botón
+    public virtual string OnButton(string answer) => answer;
     // En el comentario de después: qué era, qué se lee al lado y el truco. El nombre sale también en los fallos del final
     public abstract string Name(int index);
     public abstract string Reading(int index);

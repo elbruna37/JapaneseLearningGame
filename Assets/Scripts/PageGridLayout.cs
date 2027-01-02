@@ -45,25 +45,39 @@ public class PageGridLayout : MonoBehaviour
 
     [Header("Palabras en vez de kana (Wide)")]
     [Tooltip("Izquierda y derecha de las filas, en fracciones de la hoja")]
-    [SerializeField] private float wideLeft = 0.13f;   // después del margen de la hoja de líneas
-    [SerializeField] private float wideRight = 0.95f;
-    [Tooltip("Ancho mínimo que se cuenta al ajustar la letra, en tamaños de letra: así las palabras cortas salen todas igual")]
-    [SerializeField] private float wideMinWidth = 4.2f;
-
-    [Tooltip("Parte de su hueco que puede ocupar una palabra. Deja sitio para la acertada, que va más grande y en negrita")]
-    [SerializeField] private float wideFill = 0.78f;
+    [SerializeField] private float wideLeft = 0.07f;   // después del margen de la hoja de líneas
+    [SerializeField] private float wideRight = 0.965f;
+    [Tooltip("Tamaño de letra de las palabras en español. IndieFlower se ve más pequeña que la de los kana: con estos dos se igualan")]
+    [SerializeField] private float wideLatinSize = 0.09f;
+    [Tooltip("Tamaño de letra de las palabras en kana")]
+    [SerializeField] private float wideKanaSize = 0.08f;
+    [Tooltip("Hueco entre palabras, en tamaños de letra. Deja sitio para la acertada, que va en negrita. Si la fila no cabe, encoge entera")]
+    [SerializeField] private float wideGap = 0.6f;
+    [Tooltip("Separación de los renglones de una palabra en dos líneas, en centésimas de letra (0 es la de la fuente)")]
+    [SerializeField] private float wideLineSpacing = -50f;
+    [Tooltip("Lo que encoge una palabra en dos líneas, para que quepan en su fila")]
+    [SerializeField] private float wideTwoLines = 0.84f;
     [Tooltip("Lo que se levanta la letra del renglón, en partes del alto de la fila. El renglón es el borde de abajo")]
     [SerializeField] private float wideLift = 0.1f;
     [Tooltip("Lo que bajan los kana de la línea base, en tamaños de letra")]
     [SerializeField] private float kanaDescent = 0.12f;
 
-    // Los botones se reparten a lo ancho de la hoja de líneas, sin seguir las casillas, y el texto se apoya en su renglón
+    // Los botones se reparten a lo ancho de la hoja de líneas, sin seguir las casillas, y el texto se apoya en su renglón.
+    // Todas las palabras llevan el mismo tamaño de letra; las largas le quitan sitio a las cortas
     public bool Wide { get; set; }
 
     // Tamaño de letra original de cada texto: los niveles lo multiplican para resaltar y eso no debe deshacerse al encajar
     private readonly Dictionary<TMP_Text, float> baseFontSize = new Dictionary<TMP_Text, float>();
     private readonly Dictionary<TMP_Text, string> fittedText = new Dictionary<TMP_Text, string>();
     private readonly Dictionary<TMP_Text, float> fittedWidth = new Dictionary<TMP_Text, float>();
+    private readonly Dictionary<TMP_Text, WordSize> wordSizes = new Dictionary<TMP_Text, WordSize>();
+
+    // Una palabra de la hoja de líneas, medida en tamaños de letra
+    struct WordSize
+    {
+        public string content;
+        public float left, right, baseline;   // la línea base es la del renglón de abajo
+    }
 
     // Columnas usadas según cuántos botones hay visibles en la fila (5 columnas): repartidos y centrados
     static readonly int[][] ColumnsFor =
@@ -137,9 +151,7 @@ public class PageGridLayout : MonoBehaviour
             int[] cols = shown.Count <= 5 && columns == 5 ? ColumnsFor[shown.Count] : null;
             if (Wide)
             {
-                float slot = (wideRight - wideLeft) / Mathf.Max(1, shown.Count);
-                for (int i = 0; i < shown.Count; i++)
-                    PlaceButton(shown[i], wideLeft + (i + 0.5f) * slot, rowCenter, slot * PageWidth, cellH);
+                PlaceWords(shown, rowCenter, cellH);
             }
             else if (shown.Count > columns)
             {
@@ -168,6 +180,101 @@ public class PageGridLayout : MonoBehaviour
         if (text != null) FitText(text, cellW, cellH);
     }
 
+    void PlaceWords(List<RectTransform> buttons, float rowCenter, float cellH)
+    {
+        if (buttons.Count == 0) return;
+        float room = (wideRight - wideLeft) * PageWidth;
+        var texts = new TMP_Text[buttons.Count];
+        var words = new WordSize[buttons.Count];
+        var sizes = new float[buttons.Count];
+        var slots = new float[buttons.Count];   // primero, lo que necesita cada una
+        float total = 0f;
+        for (int i = 0; i < buttons.Count; i++)
+        {
+            texts[i] = buttons[i].GetComponentInChildren<TMP_Text>(true);
+            if (texts[i] == null) continue;
+            words[i] = MeasureWord(texts[i]);
+            sizes[i] = IsLatin(words[i].content) ? wideLatinSize : wideKanaSize;
+            if (words[i].content.Contains("\n")) sizes[i] *= wideTwoLines;
+            slots[i] = (words[i].right - words[i].left + wideGap) * sizes[i];
+            total += slots[i];
+        }
+        float fit = Mathf.Min(1f, room / Mathf.Max(total, 0.0001f));
+        for (int i = 0; i < slots.Length; i++) slots[i] *= fit;
+        ShareRoom(slots, room);
+
+        float x = wideLeft * PageWidth;
+        for (int i = 0; i < buttons.Count; i++)
+        {
+            SetRect(buttons[i], CanvasToLocal(buttons[i].parent, PagePoint((x + slots[i] / 2f) / PageWidth, rowCenter)), new Vector2(slots[i], cellH));
+            x += slots[i];
+            if (texts[i] != null) FitWord(texts[i], words[i], sizes[i] * fit, slots[i], cellH);
+        }
+    }
+
+    // A partes iguales, salvo las que necesitan más: esas se llevan lo suyo y el resto se reparte entre las demás
+    static void ShareRoom(float[] slots, float room)
+    {
+        var done = new bool[slots.Length];
+        int left = slots.Length;
+        bool again = true;
+        while (again && left > 0)
+        {
+            again = false;
+            float share = room / left;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (done[i] || slots[i] <= share) continue;
+                done[i] = again = true;
+                room -= slots[i];
+                left--;
+            }
+        }
+        for (int i = 0; i < slots.Length; i++)
+            if (!done[i]) slots[i] = room / left;
+    }
+
+    WordSize MeasureWord(TMP_Text text)
+    {
+        PrepareText(text);
+        string content = text.text ?? "";
+        if (wordSizes.TryGetValue(text, out WordSize word) && word.content == content) return word;
+
+        word = new WordSize { content = content };
+        if (content != "" && text.fontSize > 0f)
+        {
+            if (text.lineSpacing != wideLineSpacing) text.lineSpacing = wideLineSpacing;
+            text.ForceMeshUpdate();
+            word.left = float.MaxValue;
+            word.right = float.MinValue;
+            for (int i = 0; i < text.textInfo.characterCount; i++)
+            {
+                TMP_CharacterInfo ci = text.textInfo.characterInfo[i];
+                if (char.IsWhiteSpace(ci.character)) continue;
+                word.left = Mathf.Min(word.left, ci.origin / text.fontSize);
+                word.right = Mathf.Max(word.right, ci.xAdvance / text.fontSize);
+                word.baseline = ci.baseLine / text.fontSize;
+            }
+            if (word.left > word.right) word.left = word.right = 0f;
+        }
+        wordSizes[text] = word;
+        return word;
+    }
+
+    void FitWord(TMP_Text text, WordSize word, float size, float slot, float cellH)
+    {
+        float baseSize = BaseSize(text);
+        if (word.content == "" || baseSize <= 0f) return;
+        if (fittedText.TryGetValue(text, out string last) && last == word.content && Mathf.Approximately(fittedWidth[text], slot)) return;
+
+        float scale = size / baseSize;
+        text.rectTransform.localScale = new Vector3(scale, scale, 1f);
+        float bottom = word.baseline - (IsLatin(word.content) ? 0f : kanaDescent);
+        text.rectTransform.anchoredPosition = new Vector2(-(word.left + word.right) / 2f * size, cellH * (wideLift - 0.5f) - bottom * size);
+        fittedText[text] = word.content;
+        fittedWidth[text] = slot;
+    }
+
     static void SetRect(RectTransform rt, Vector3 localPosition, Vector2 size)
     {
         Vector2 half = new Vector2(0.5f, 0.5f);
@@ -180,7 +287,7 @@ public class PageGridLayout : MonoBehaviour
         if ((rt.localPosition - localPosition).sqrMagnitude > 1e-12f) rt.localPosition = localPosition;
     }
 
-    void FitText(TMP_Text text, float cellW, float cellH)
+    static void PrepareText(TMP_Text text)
     {
         RectTransform rt = text.rectTransform;
         if (rt.anchorMin != Vector2.zero) rt.anchorMin = Vector2.zero;
@@ -198,12 +305,23 @@ public class PageGridLayout : MonoBehaviour
         if (text.margin != Vector4.zero) text.margin = Vector4.zero;
         // El clic lo recibe la imagen del botón, que mide justo una casilla
         if (Application.isPlaying && text.raycastTarget) text.raycastTarget = false;
+    }
 
+    float BaseSize(TMP_Text text)
+    {
         if (!baseFontSize.TryGetValue(text, out float baseSize) || baseSize <= 0f)
         {
             baseSize = text.fontSize;
             baseFontSize[text] = baseSize;
         }
+        return baseSize;
+    }
+
+    void FitText(TMP_Text text, float cellW, float cellH)
+    {
+        PrepareText(text);
+        RectTransform rt = text.rectTransform;
+        float baseSize = BaseSize(text);
 
         string content = text.text;
         if (string.IsNullOrEmpty(content) || baseSize <= 0f || text.fontSize <= 0f) return;
@@ -255,18 +373,10 @@ public class PageGridLayout : MonoBehaviour
         // Casillas estrechas (más opciones que columnas): todas las letras del mismo tamaño, como un romaji de dos letras
         if (cellW < columnWidth * PageWidth * 0.99f) size.x = Mathf.Max(size.x, baseSize);
 
-        if (Wide) size.x = Mathf.Max(size.x, baseSize * wideMinWidth);
-
-        float scale = Mathf.Min(cellW * (Wide ? wideFill : fillWidth) / size.x, cellH * fillH / size.y);
+        float scale = Mathf.Min(cellW * fillWidth / size.x, cellH * fillH / size.y);
         rt.localScale = new Vector3(scale, scale, 1f);
         // Centrar las letras (no la línea) en la casilla
-        Vector2 position = -center * scale;
-        if (Wide)
-        {
-            float bottom = (baseline - (IsLatin(content) ? 0f : kanaDescent * fs)) * toBase;
-            position.y = cellH * (wideLift - 0.5f) - bottom * scale;
-        }
-        rt.anchoredPosition = position;
+        rt.anchoredPosition = -center * scale;
         fittedText[text] = content;
         fittedWidth[text] = cellW;
     }

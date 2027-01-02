@@ -79,6 +79,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
     [SerializeField] private float typeButtonPause = 0.08f;   // pausa entre una respuesta y la siguiente
     [SerializeField] private float answeredRowAlpha = 0.75f;  // opacidad de las filas ya respondidas (se apagan un 25 %)
     [SerializeField] private float highlightScale = 1.15f;    // cuánto crece la respuesta correcta al marcarla
+    [SerializeField] private float wordHighlightScale = 1.05f; // y si es una palabra: con más, toca a la de al lado
     [SerializeField] private float rowFadeTime = 0.25f;
 
     private readonly List<Transform> rows = new List<Transform>();
@@ -619,7 +620,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
             // Asignar el texto, todavía invisible: se escribe letra a letra
             TextMeshProUGUI tmp = answerButton.GetComponentInChildren<TextMeshProUGUI>();
-            tmp.text = currentOptions[i];
+            tmp.text = subject.OnButton(currentOptions[i]);
             tmp.maxVisibleCharacters = 0;
 
             // Reset color
@@ -925,7 +926,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
             tmp.color = !wasChosen ? Color.gray : isCorrect ? RightColor : WrongColor;   // en gris, cuál era la correcta
             if (wasChosen && !isCorrect) continue;
             tmp.fontStyle = FontStyles.Bold;
-            tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * highlightScale;
+            tmp.fontSize = (baseFontSize > 0f ? baseFontSize : tmp.fontSize) * (subject is WordSubject ? wordHighlightScale : highlightScale);
         }
 
         if (isCorrect) BookmarkPlay.Hit();

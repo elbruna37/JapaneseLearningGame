@@ -89,6 +89,10 @@ public class WordSubject : TestSubject
 
     public override string Question(int index) => test == WordTest.Meaning ? Entries[index].word.text : Entries[index].word.meaning;
     public override string Answer(int index) => test == WordTest.Meaning ? Entries[index].word.meaning : Entries[index].word.text;
+    public override string OnButton(string answer) => InTwoLines(answer);
+
+    // «yo (formal)» no cabe en una línea: la aclaración va debajo
+    public static string InTwoLines(string text) => text.Replace(" (", "\n(");
 
     public override string Name(int index) => Entries[index].word.text;
     public override string Reading(int index) => Entries[index].word.meaning;
