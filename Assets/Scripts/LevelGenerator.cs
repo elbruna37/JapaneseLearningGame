@@ -255,11 +255,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         SetAnswersInteractable(false);
 
         ClearAllStrokes();
-        if (subject is WordSubject words)
-        {
-            Sprite drawing = words.Drawing(kana);
-            yield return drawing != null ? wordQuestion.Draw(drawing) : wordQuestion.Write(words.Question(kana));
-        }
+        if (subject is WordSubject) yield return wordQuestion.Write(subject.Question(kana));
         else yield return KanaStrokes.Draw(((KanaSubject)subject).script, kana, strokes, apostrophe, circle, strokeDrawTime, pauseBetweenStrokes);
 
         // Kana terminado: se puede responder en cuanto acaben de escribirse las respuestas
@@ -933,7 +929,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
         }
 
         if (isCorrect) BookmarkPlay.Hit();
-        else BookmarkPlay.Miss(1, correctIndex, weight, two, subject.MistakeName(correctIndex));
+        else BookmarkPlay.Miss(1, correctIndex, weight, two, subject.Name(correctIndex));
 
         RunState run = GameManager.Instance.run;
         Debug.Log("Acto " + run.act + ", ronda " + run.round + "/" + GameManager.Instance.RoundsInCurrentAct + (isCorrect ? " (acierto)" : " (fallo)"));
@@ -948,7 +944,7 @@ public class LevelGenerator : MonoBehaviour, IBookmarkLevel
 
     void ShowFeedback(string title, Color color)
     {
-        feedbackTitle.text = string.Format(title, subject.FullName(correctIndex), subject.Reading(correctIndex));
+        feedbackTitle.text = string.Format(title, subject.Name(correctIndex), subject.Reading(correctIndex));
         feedbackTitle.color = color;
         feedbackHint.text = subject.Hint(correctIndex);
         FadeFeedback(1f);

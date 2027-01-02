@@ -45,12 +45,17 @@ public class PageGridLayout : MonoBehaviour
 
     [Header("Palabras en vez de kana (Wide)")]
     [Tooltip("Izquierda y derecha de las filas, en fracciones de la hoja")]
-    [SerializeField] private float wideLeft = 0.07f;
-    [SerializeField] private float wideRight = 0.93f;
+    [SerializeField] private float wideLeft = 0.11f;   // después del margen de la hoja de líneas
+    [SerializeField] private float wideRight = 0.95f;
     [Tooltip("Ancho mínimo que se cuenta al ajustar la letra, en tamaños de letra: así las palabras cortas salen todas igual")]
     [SerializeField] private float wideMinWidth = 4.2f;
 
-    // Los botones se reparten a lo ancho de la hoja, sin seguir las casillas
+    [Tooltip("Lo que se levanta la letra del renglón, en partes del alto de la fila. El renglón es el borde de abajo")]
+    [SerializeField] private float wideLift = 0.1f;
+    [Tooltip("Lo que bajan los kana de la línea base, en tamaños de letra")]
+    [SerializeField] private float kanaDescent = 0.12f;
+
+    // Los botones se reparten a lo ancho de la hoja de líneas, sin seguir las casillas, y el texto se apoya en su renglón
     public bool Wide { get; set; }
 
     // Tamaño de letra original de cada texto: los niveles lo multiplican para resaltar y eso no debe deshacerse al encajar
@@ -253,7 +258,13 @@ public class PageGridLayout : MonoBehaviour
         float scale = Mathf.Min(cellW * fillWidth / size.x, cellH * fillH / size.y);
         rt.localScale = new Vector3(scale, scale, 1f);
         // Centrar las letras (no la línea) en la casilla
-        rt.anchoredPosition = -center * scale;
+        Vector2 position = -center * scale;
+        if (Wide)
+        {
+            float bottom = (baseline - (IsLatin(content) ? 0f : kanaDescent * fs)) * toBase;
+            position.y = cellH * (wideLift - 0.5f) - bottom * scale;
+        }
+        rt.anchoredPosition = position;
         fittedText[text] = content;
         fittedWidth[text] = cellW;
     }

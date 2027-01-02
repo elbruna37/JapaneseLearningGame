@@ -13,7 +13,7 @@ Shader "Ukiyo/Hoja"
         _Tinte1 ("Tinte 1", Color) = (0.9529,0.902,0.7686,1)
         [NoScaleOffset] _Pagina2 ("Pagina 2 (dibujo del kana)", 2D) = "white" {}
         _Tinte2 ("Tinte 2", Color) = (0.9529,0.902,0.7686,1)
-        [NoScaleOffset] _Pagina3 ("Pagina 3 (libre)", 2D) = "white" {}
+        [NoScaleOffset] _Pagina3 ("Pagina 3 (10 lineas)", 2D) = "white" {}
         _Tinte3 ("Tinte 3", Color) = (0.9529,0.902,0.7686,1)
 
         [Header(Sombras)]

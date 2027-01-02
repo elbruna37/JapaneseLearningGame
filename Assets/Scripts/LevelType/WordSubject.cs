@@ -7,9 +7,7 @@ public enum WordTest
 {
     None,      // test de kana
     Meaning,   // sale la palabra y se elige qué significa
-    Word,      // sale el significado y se elige la palabra
-    Drawing,   // sale el dibujo y se elige la palabra
-    Kanji      // sale escrita con kanji y se elige cómo se lee. Solo las que lo tienen
+    Word       // sale el significado y se elige la palabra
 }
 
 public static class WordTestExtensions
@@ -20,8 +18,6 @@ public static class WordTestExtensions
         {
             case WordTest.Meaning: return "Test: significado";
             case WordTest.Word: return "Test: traducción";
-            case WordTest.Drawing: return "Test: dibujo";
-            case WordTest.Kanji: return "Test: kanji";
             default: return "Test";
         }
     }
@@ -32,8 +28,6 @@ public static class WordTestExtensions
         {
             case WordTest.Meaning: return "De japonés a español";
             case WordTest.Word: return "De español a japonés";
-            case WordTest.Drawing: return "Del dibujo a la palabra";
-            case WordTest.Kanji: return "Del kanji a cómo se lee";
             default: return "";
         }
     }
@@ -44,8 +38,8 @@ public class WordSubject : TestSubject
 {
     class Entry
     {
-        public PatternWords.Word word;    // el dibujo y el significado en una sola palabra
-        public Vocabulary.Word glossary;  // el kanji y el truco
+        public PatternWords.Word word;    // con el significado en una sola palabra
+        public Vocabulary.Word glossary;  // con el truco
         public int theme;                 // desde 0, en el orden del glosario
         public string baseMeaning;        // sin la aclaración: "yo (formal)" es "yo"
     }
@@ -53,9 +47,6 @@ public class WordSubject : TestSubject
     const int Level = (int)CourseLevel.N5;
     const float NewWordBoost = 3f;
     const int SimilarCount = 5;
-
-    // Dibujos que se pueden confundir: no salen juntos
-    static readonly string[][] AlikeDrawings = { new[] { "persona", "quien" } };
 
     static List<Entry> entries;
 
@@ -86,12 +77,8 @@ public class WordSubject : TestSubject
 
     public static int ThemeCount => Vocabulary.Level(Level).Count;
 
-    public Sprite Drawing(int index) => test == WordTest.Drawing ? Entries[index].word.LoadDrawing() : null;
-
-    bool CanAsk(Entry e) => test != WordTest.Kanji || e.glossary.kanji != "";
-
     public override string Id => test.ToString();
-    public override List<int> All => Enumerable.Range(0, Entries.Count).Where(i => CanAsk(Entries[i])).ToList();
+    public override List<int> All => Enumerable.Range(0, Entries.Count).ToList();
     public override List<int> ForAct(int act) => All.Where(i => Entries[i].theme < Mathf.Max(1, act)).ToList();
 
     public override int GroupOf(int index) => index;
@@ -100,28 +87,12 @@ public class WordSubject : TestSubject
     public override int OptionCount(int act) => act == 1 ? 3 : 4;   // las palabras ocupan más que el romaji: con 5 no caben
     public override bool IsHard(int act) => act >= ThemeCount;
 
-    // Con dibujo no hay texto que enseñar en los marcapáginas: se pone qué es
-    public override string Question(int index)
-    {
-        switch (test)
-        {
-            case WordTest.Meaning: return Entries[index].word.text;
-            case WordTest.Kanji: return Entries[index].glossary.kanji;
-            default: return Entries[index].word.meaning;
-        }
-    }
-
+    public override string Question(int index) => test == WordTest.Meaning ? Entries[index].word.text : Entries[index].word.meaning;
     public override string Answer(int index) => test == WordTest.Meaning ? Entries[index].word.meaning : Entries[index].word.text;
 
-    public override string FullName(int index)
-    {
-        Entry e = Entries[index];
-        return test == WordTest.Kanji ? e.glossary.kanji + " (" + e.word.text + ")" : e.word.text;
-    }
-
+    public override string Name(int index) => Entries[index].word.text;
     public override string Reading(int index) => Entries[index].word.meaning;
     public override string Hint(int index) => Entries[index].glossary.hint;
-    public override string MistakeName(int index) => Entries[index].word.text;
 
     public override HashSet<int> Similar(int index) =>
         new HashSet<int>(All.Where(i => i != index).OrderByDescending(i => Likeness(Entries[index], Entries[i])).Take(SimilarCount));
@@ -131,12 +102,7 @@ public class WordSubject : TestSubject
         - Mathf.Abs(a.word.text.Length - b.word.text.Length) + (a.theme == b.theme ? 1 : 0);
 
     // く y きゅう son «nueve», y わたし y わたくし, «yo»
-    public override bool AlsoCorrect(int index, int other)
-    {
-        Entry a = Entries[index], b = Entries[other];
-        return a.baseMeaning == b.baseMeaning || a.word.drawing == b.word.drawing
-            || test == WordTest.Drawing && AlikeDrawings.Any(d => d.Contains(a.word.drawing) && d.Contains(b.word.drawing));
-    }
+    public override bool AlsoCorrect(int index, int other) => Entries[index].baseMeaning == Entries[other].baseMeaning;
 
     // Las que trae el acto salen más que las de los anteriores
     public override float Boost(int index, int act) => Entries[index].theme == act - 1 ? NewWordBoost : 1f;
@@ -145,7 +111,7 @@ public class WordSubject : TestSubject
 
     public override void MarkSeen(int index)
     {
-        KanaStats.MarkSeen(Entries[index].word.text + (test == WordTest.Kanji ? Entries[index].glossary.kanji : ""));
+        KanaStats.MarkSeen(Entries[index].word.text);
         KanaStats.MarkSeen(new[] { Entries[index].glossary });
     }
 

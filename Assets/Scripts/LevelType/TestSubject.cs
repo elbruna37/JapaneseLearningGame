@@ -28,12 +28,10 @@ public abstract class TestSubject
 
     public abstract string Question(int index);
     public abstract string Answer(int index);
-    // En el comentario de después: qué era, qué se lee al lado y el truco
-    public abstract string FullName(int index);
+    // En el comentario de después: qué era, qué se lee al lado y el truco. El nombre sale también en los fallos del final
+    public abstract string Name(int index);
     public abstract string Reading(int index);
     public abstract string Hint(int index);
-    // Como sale en la lista de fallos del final de la partida
-    public abstract string MistakeName(int index);
 
     public abstract HashSet<int> Similar(int index);
     // 'other' también valdría como respuesta a 'index': no puede salir como incorrecta
@@ -106,10 +104,9 @@ public class KanaSubject : TestSubject
         return "";
     }
 
-    public override string FullName(int index) => Question(index);
+    public override string Name(int index) => Question(index);
     public override string Reading(int index) => Answer(index);
     public override string Hint(int index) => KanaHints.Get(script, index);
-    public override string MistakeName(int index) => Question(index);
 
     // Sus versiones con tenten y maru, y las letras de su grupo en KanaSimilarity con las suyas
     public override HashSet<int> Similar(int index)

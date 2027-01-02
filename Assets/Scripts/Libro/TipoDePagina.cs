@@ -6,6 +6,7 @@ public enum TipoDePagina
     Blanca = 0,       // provisional: menú, selector de nivel, tienda, repaso y Marubatsu
     Genkouyoshi = 1,  // cuadrícula: respuestas de los tests de kana, parejas y los kana de Bōkeshi
     Dibujo = 2,       // donde se dibuja el kana en los tests. Todavía sin textura: se ve igual que la blanca
+    Lineas = 3,       // 10 renglones con margen: respuestas de los tests de palabras
 }
 
 public static class TiposDePagina
@@ -15,8 +16,8 @@ public static class TiposDePagina
     {
         switch (nivel)
         {
-            case LevelType.Test:   // las palabras no caben en las casillas
-                return GameManager.Instance.run.level == CourseLevel.Tutorial ? TipoDePagina.Genkouyoshi : TipoDePagina.Blanca;
+            case LevelType.Test:   // las palabras no caben en las casillas: van en renglones
+                return GameManager.Instance.run.level == CourseLevel.Tutorial ? TipoDePagina.Genkouyoshi : TipoDePagina.Lineas;
             case LevelType.Writing:
             case LevelType.Pairs:
                 return TipoDePagina.Genkouyoshi;
