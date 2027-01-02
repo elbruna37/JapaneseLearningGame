@@ -39,6 +39,7 @@ public class CamaraDeFotos
     private readonly List<RenderTexture> texturas = new List<RenderTexture>();
     private readonly int capa = 1 << LayerMask.NameToLayer("UI");
     private Camera camara;
+    private UkiyoCamara contorno;        // el de los modelos 3D que haya en las páginas
     private Camera escondida;            // cámara del juego que ahora no ve los Canvas
 
     // 'reposo' es la curva de la página en el espacio de 'papel'. Devuelve null si no hay cámara que la vea.
@@ -80,6 +81,9 @@ public class CamaraDeFotos
         camara.projectionMatrix = Matrix4x4.Frustum(ventana.xMin * escala, ventana.xMax * escala,
             ventana.yMin * escala, ventana.yMax * escala, cerca, lejos);
 
+        contorno.enabled = juego.TryGetComponent(out UkiyoCamara delJuego) && delJuego.enabled;
+        if (contorno.enabled) contorno.PreparePhoto(delJuego, giro, ventana, distancia);
+
         RenderTexture textura = CrearTextura(juego, papel, reposo[borde], ventana);
         camara.targetTexture = textura;
         camara.Render();
@@ -118,6 +122,7 @@ public class CamaraDeFotos
         camara.backgroundColor = Color.clear;
         camara.cullingMask = capa;
         camara.allowHDR = false;
+        contorno = go.AddComponent<UkiyoCamara>();
     }
 
     public void EsconderCanvas()

@@ -78,6 +78,11 @@ public class GameManager : MonoBehaviour
         run.act = RunState.FirstAct;   // la escena tiene guardado otro valor
     }
 
+    void Start()
+    {
+        BookmarkUnlocks.CheckSaved();
+    }
+
     private void Update()
     {
         // Tiempo de la partida: no corre en el menú ni con la ventana en segundo plano
@@ -85,6 +90,7 @@ public class GameManager : MonoBehaviour
 
         if (life <= 0)
         {
+            BookmarkUnlocks.RunLost();
             EndRun();
             GameOver?.Invoke();
         }
@@ -181,6 +187,7 @@ public class GameManager : MonoBehaviour
     {
         run.page++;
         BookmarkPlay.ActCompleted();
+        BookmarkUnlocks.ActCompleted();
 
         // Recompensa de moneda según la vida que se ha perdido en el acto
         Economy.RewardActCompleted(run, life, economy);
@@ -202,6 +209,8 @@ public class GameManager : MonoBehaviour
             // Todavía no hay final: se repite el último acto
             Debug.Log("Último acto completado. De momento se repite el acto " + run.act);
         }
+
+        BookmarkUnlocks.ActReached(run.act);
 
         run.round = 1;
         run.lifeAtActStart = life;
@@ -241,6 +250,8 @@ public class GameManager : MonoBehaviour
     {
         Debug.Log("Jefe " + run.boss + " superado. Se desbloquea " + CourseLevel.N5.DisplayName());
         PlayerProgress.Unlock(CourseLevel.N5);
+        BookmarkUnlocks.ActCompleted();
+        BookmarkUnlocks.BossDefeated();
 
         // Provisional, hasta que exista el Nivel 1: entonces la partida seguirá, y aquí se cobrará Economy.RewardBossDefeated
         EndRun();

@@ -27,7 +27,8 @@ public static class KanaStats
         public KanaScript script;
         public int kana;          // índice del XML, 0 a 70
         public int weight = MinWeight;
-        public int timesSeen;
+        public bool seen;         // ha salido escrito en algún nivel: se ve en el glosario
+        public int timesSeen;     // veces que se ha preguntado
         public int timesFailed;
         public int confusedWith = -1; // kana que elegiste la última vez que lo fallaste (-1: ninguno pendiente)
     }
@@ -36,10 +37,14 @@ public static class KanaStats
     class SaveData
     {
         public List<Entry> entries = new List<Entry>();
+        public int otherHits;           // aciertos que no cambian el peso de ningún kana (ver CountHit)
+        public string seenKanji = "";   // todos seguidos
+        public List<string> seenWords = new List<string>();   // Vocabulary.Word.key
     }
 
     static SaveData data;
     static Dictionary<(KanaScript, int), Entry> byKana;
+    static HashSet<string> seenWords;
 
     static string FilePath => Path.Combine(Application.persistentDataPath, "kana_stats.json");
 
@@ -60,6 +65,62 @@ public static class KanaStats
             .Select(e => (e.script, e.kana)).ToList();
     }
 
+    // Lo llaman los niveles con lo que escriben en las páginas: cada kana (o kanji del N5) que lleve el texto
+    // queda desbloqueado en el glosario. Lo demás (romaji, ー...) se ignora
+    public static void MarkSeen(string text)
+    {
+        Load();
+        bool changed = false;
+        foreach (char letter in text)
+        {
+            if (KanaDatabase.TryFind(letter, out KanaScript script, out int kana))
+            {
+                if (IsSeen(script, kana)) continue;
+                Get(script, kana).seen = true;
+                changed = true;
+            }
+            else if (KanjiDatabase.Get(letter) != null && !IsSeen(letter))
+            {
+                data.seenKanji += letter;
+                changed = true;
+            }
+        }
+        if (changed) Save();
+    }
+
+    // Los que se preguntaron antes de que existiera el glosario también cuentan
+    public static bool IsSeen(KanaScript script, int kana)
+    {
+        Load();
+        return byKana.TryGetValue((script, kana), out Entry e) && (e.seen || e.timesSeen > 0);
+    }
+
+    public static bool IsSeen(char kanji)
+    {
+        Load();
+        return data.seenKanji.IndexOf(kanji) >= 0;
+    }
+
+    // Palabras que han salido en un nivel: se ven en el vocabulario del glosario. Las null se ignoran
+    public static void MarkSeen(IEnumerable<Vocabulary.Word> words)
+    {
+        Load();
+        bool changed = false;
+        foreach (Vocabulary.Word word in words)
+        {
+            if (word == null || !seenWords.Add(word.key)) continue;
+            data.seenWords.Add(word.key);
+            changed = true;
+        }
+        if (changed) Save();
+    }
+
+    public static bool IsWordSeen(string key)
+    {
+        Load();
+        return seenWords.Contains(key);
+    }
+
     // Acierto: el peso baja 1 punto, sin bajar de 1
     public static void RegisterHit(KanaScript script, int kana)
     {
@@ -67,6 +128,24 @@ public static class KanaStats
         e.timesSeen++;
         e.weight = Mathf.Max(MinWeight, e.weight - HitDecrease);
         Save();
+    }
+
+    // Acierto que no cuenta para los pesos: las parejas y Doble Personalidad
+    public static void CountHit()
+    {
+        Load();
+        data.otherHits++;
+        Save();
+    }
+
+    // Kana acertados en todas las partidas
+    public static int TotalHits
+    {
+        get
+        {
+            Load();
+            return data.otherHits + data.entries.Sum(e => e.timesSeen - e.timesFailed);
+        }
     }
 
     // Fallo: el peso sube 2 puntos, hasta 5. 'chosen' es el kana que eligió el jugador (-1 si se acabó el tiempo)
@@ -112,6 +191,7 @@ public static class KanaStats
     {
         data = new SaveData();
         byKana = new Dictionary<(KanaScript, int), Entry>();
+        seenWords = new HashSet<string>();
         Save();
     }
 
@@ -143,6 +223,7 @@ public static class KanaStats
             data = new SaveData();
         }
 
+        seenWords = new HashSet<string>(data.seenWords);
         byKana = new Dictionary<(KanaScript, int), Entry>();
         foreach (Entry e in data.entries)
         {

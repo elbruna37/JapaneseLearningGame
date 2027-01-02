@@ -24,4 +24,4 @@ MonoBehaviour:
   borde: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}
   interiorAnverso: {fileID: 0}
   interiorReverso: {fileID: 0}
-  borla: {fileID: 0}
+  borla: {fileID: 2100000, guid: 26bfc91d7abcbd94497c90e7d2a8a0b5, type: 2}

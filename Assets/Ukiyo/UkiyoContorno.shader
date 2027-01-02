@@ -97,5 +97,70 @@ Shader "Hidden/Ukiyo/Contorno"
             }
             ENDCG
         }
+
+        // Para las fotos de las páginas (CamaraDeFotos): la misma línea, medida en la pantalla y no en la foto.
+        // Donde no hay ningún modelo está la página, y ahí la línea se guarda en el alfa. Sin fibra de papel: ya la pone
+        // la cámara del juego al dibujar la hoja con su foto.
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            #pragma target 3.0
+            #include "UnityCG.cginc"
+
+            sampler2D _MainTex, _Papel;
+            float4 _MainTex_TexelSize, _Papel_TexelSize;
+            UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
+            fixed4 _Tinta;
+            float _Grosor, _Sensibilidad, _TanFov;
+            float4x4 _APantalla, _DePantalla;   // entre la foto y la pantalla, las dos de 0 a 1
+            float4 _Pantalla;                   // píxeles de la pantalla
+            float _Fondo;                       // distancia a la página
+
+            // Inversa de la profundidad que tiene en la cámara del juego ese punto de la pantalla
+            float Inverse(float2 screen)
+            {
+                float3 p = mul((float3x3)_DePantalla, float3(screen, 1));
+                float2 uv = p.xy / p.z;
+                float raw = SAMPLE_DEPTH_TEXTURE_LOD(_CameraDepthTexture, float4(uv, 0, 0));
+                float depth = Linear01Depth(raw) > 0.999 ? _Fondo : LinearEyeDepth(raw);
+                return _Fondo / (depth * dot(_APantalla[2].xyz, float3(uv, 1)));
+            }
+
+            float Edge(float2 screen, float2 d, float center)
+            {
+                return abs((Inverse(screen + d) + Inverse(screen - d) - 2 * center) / center);
+            }
+
+            fixed4 frag(v2f_img i) : SV_Target
+            {
+                fixed4 col = tex2D(_MainTex, i.uv);
+
+                float2 uv = i.uv;
+                #if UNITY_UV_STARTS_AT_TOP
+                if (_MainTex_TexelSize.y < 0) uv.y = 1 - uv.y;
+                #endif
+                float3 p = mul((float3x3)_APantalla, float3(uv, 1));
+                float2 screen = p.xy / p.z;
+
+                // Igual que en la pasada de arriba
+                float ink = tex2Dlod(_Papel, float4(screen * _Pantalla.xy * _Papel_TexelSize.xy * 0.13, 0, 0)).r;
+                float c = Inverse(screen);
+                float far = lerp(1, 0.6, saturate((1 / c - 3) / 4));
+                float radius = max(_Grosor * far * _Pantalla.y / 1080 * lerp(0.8, 1.2, ink) * 0.5, 0.75);
+                float2 px = radius / _Pantalla.xy;
+
+                float e = max(
+                    max(Edge(screen, float2(px.x, 0), c), Edge(screen, float2(0, px.y), c)),
+                    max(Edge(screen, px * 0.7071, c), Edge(screen, float2(px.x, -px.y) * 0.7071, c)));
+                float angle = radius * 2 * _TanFov / _Pantalla.y;
+                float edge = smoothstep(_Sensibilidad, _Sensibilidad * 2, e / angle) * _Tinta.a;
+
+                // La foto lleva el color multiplicado por su alfa
+                return lerp(col, fixed4(_Tinta.rgb, 1), edge);
+            }
+            ENDCG
+        }
     }
 }

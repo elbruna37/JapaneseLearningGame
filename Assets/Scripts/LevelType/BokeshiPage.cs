@@ -129,6 +129,7 @@ public class BokeshiPage : BossPage
             yield return new WaitForSeconds(fadeTime);
         }
         ClearKana();
+        KanaStats.MarkSeen(string.Concat(Boss.Grid.ConvertAll(KanaText)));
 
         for (int i = 0; i < buttons.Length; i++)
         {

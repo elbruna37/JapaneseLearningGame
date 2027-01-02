@@ -42,9 +42,12 @@ public static class BookmarkCatalog
         }
     }
 
+    // Necesita desbloquearse y todavía no lo está
+    public static bool IsLocked(BookmarkDefinition b) => b.needsUnlock && !PlayerProgress.IsBookmarkUnlocked(b.id);
+
     // Los que pueden salir en la tienda: terminados y, si lo necesitan, desbloqueados (o con debugIncludeLocked)
     public static bool CanAppearInShop(BookmarkDefinition b, EconomySettings settings) =>
-        b.IsFinished && (!b.needsUnlock || settings.debugIncludeLocked || PlayerProgress.IsBookmarkUnlocked(b.id));
+        b.IsFinished && (!IsLocked(b) || settings.debugIncludeLocked);
 
     // Saca 'count' ofertas distintas: primero se sortea la rareza con sus pesos y después un marcapáginas de esa rareza.
     // No salen los que ya tiene el jugador. Si una rareza no tiene ninguno disponible, se sortea entre las que sí.

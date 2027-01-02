@@ -298,6 +298,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
 
             remaining -= inThisRow;
         }
+        KanaStats.MarkSeen(string.Concat(specs.Select(s => KanaDatabase.Get(s.cod, s.face))));
 
         if (remaining > 0)
             Debug.LogWarning("PairsLevel: no caben " + remaining + " cartas en " + container.name);
@@ -461,6 +462,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
         foreach (Card c in chosen)
             Resolve(c, matchedColor);
 
+        KanaStats.CountHit();
         BookmarkPlay.Hit();
         EndAttempt();
     }
@@ -745,6 +747,7 @@ public class PairsLevel : MonoBehaviour, IBookmarkLevel
     {
         card.cod = cod;
         card.text.text = KanaDatabase.Get(cod, card.face);
+        KanaStats.MarkSeen(card.text.text);
     }
 
     public void AllowTwoAnswers()

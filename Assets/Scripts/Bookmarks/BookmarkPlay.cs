@@ -62,6 +62,7 @@ public static class BookmarkPlay
         Consume(id);
         effect.Activate(Level, 1);
         if (effect.CanBeRepeated) State.lastUsed = id;
+        BookmarkUnlocks.Used();
         if (id != "bakeneko") LegendaryUsed(id);
         return true;
     }
@@ -69,7 +70,14 @@ public static class BookmarkPlay
     // Para Bakeneko: un legendario ha hecho su efecto
     static void LegendaryUsed(string id)
     {
-        if (BookmarkCatalog.Get(id)?.rarity == BookmarkRarity.Legendary) State.lastLegendary = id;
+        if (BookmarkCatalog.Get(id)?.rarity != BookmarkRarity.Legendary) return;
+        State.lastLegendary = id;
+        if (id == "torii_no_kago")
+        {
+            if (State.toriiCounted) return;
+            State.toriiCounted = true;
+        }
+        BookmarkUnlocks.LegendaryUsed();
     }
 
     // ---------- Vender ----------
@@ -173,6 +181,9 @@ public static class BookmarkPlay
         s.longTimerRounds = Mathf.Max(0, s.longTimerRounds - 1);
         if (s.rushRounds > 0) s.rushStarted = true;
         s.round = r;
+
+        // Jugar con uno que actúa solo también es usarlo. Kōban no hace nada: solo se vende
+        if (Run.bookmarks.Any(id => id != "koban" && BookmarkEffects.Get(id)?.IsActive == false)) s.usedAny = true;
     }
 
     // Las opciones ya están a la vista: en el test, en cada pregunta; en parejas, al repartir el tablero
@@ -193,12 +204,14 @@ public static class BookmarkPlay
     {
         float seconds = levelWantsTimer || Round.shortTimer ? normal : 0f;
         if (Round.longTimer > 0f) seconds = seconds > 0f ? Mathf.Min(seconds, Round.longTimer) : Round.longTimer;
+        Round.timed = seconds > 0f;
         return seconds;
     }
 
     public static void Hit()
     {
         GameManager.Instance.RegisterHit();
+        BookmarkUnlocks.Hit(Round.timed);
         BookmarkState s = State;
         s.hits++;
         s.streak++;
@@ -292,6 +305,7 @@ public static class BookmarkPlay
 
         // 3) El fallo cuenta
         gm.RegisterMistake(letter);
+        BookmarkUnlocks.Miss(r.timed);
         s.streak = 0;
         s.missDouble = s.missTriple = s.missHalve = 0;
         s.halfLife = half;

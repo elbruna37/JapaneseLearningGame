@@ -54,13 +54,53 @@ public static class PlayerProgress
         PlayerPrefs.Save();
     }
 
-    // Para pruebas: vuelve a bloquear todos los niveles
+    // Marcapáginas que el jugador ha tenido alguna vez, comprados o regalados. Son los que se ven en el glosario
+    static string ObtainedKey(string id) => "bookmark_obtained_" + id;
+
+    public static bool IsBookmarkObtained(string id) => PlayerPrefs.GetInt(ObtainedKey(id), 0) == 1;
+
+    public static void MarkBookmarkObtained(string id)
+    {
+        if (IsBookmarkObtained(id)) return;
+        PlayerPrefs.SetInt(ObtainedKey(id), 1);
+        PlayerPrefs.Save();
+    }
+
+    // Lo que llevan contado las condiciones de BookmarkUnlocks, sumando todas las partidas
+    const string BookmarksUsedKey = "bookmarks_used";
+    const string TimedStreakKey = "timed_streak";
+
+    public static int BookmarksUsed
+    {
+        get => PlayerPrefs.GetInt(BookmarksUsedKey, 0);
+        set => SetCount(BookmarksUsedKey, value);
+    }
+
+    // Aciertos seguidos en preguntas con temporizador
+    public static int TimedStreak
+    {
+        get => PlayerPrefs.GetInt(TimedStreakKey, 0);
+        set => SetCount(TimedStreakKey, value);
+    }
+
+    static void SetCount(string key, int value)
+    {
+        PlayerPrefs.SetInt(key, value);
+        PlayerPrefs.Save();
+    }
+
+    // Para pruebas: vuelve a bloquear todos los niveles y los marcapáginas
     public static void ResetAll()
     {
         foreach (CourseLevel level in System.Enum.GetValues(typeof(CourseLevel)))
             PlayerPrefs.DeleteKey(Key(level));
         foreach (BookmarkDefinition b in BookmarkCatalog.All)
+        {
             PlayerPrefs.DeleteKey(BookmarkKey(b.id));
+            PlayerPrefs.DeleteKey(ObtainedKey(b.id));
+        }
+        PlayerPrefs.DeleteKey(BookmarksUsedKey);
+        PlayerPrefs.DeleteKey(TimedStreakKey);
         PlayerPrefs.Save();
     }
 }

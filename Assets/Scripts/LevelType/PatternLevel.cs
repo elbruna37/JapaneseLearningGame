@@ -99,6 +99,8 @@ public class PatternLevel : MonoBehaviour
             Board = PatternBoard.Create(kind, GameManager.Instance.run.act, played);
             played.Add(Board);
             found.Clear();
+            KanaStats.MarkSeen(string.Concat(Board.Words.ConvertAll(w => w.text)));
+            KanaStats.MarkSeen(Board.Words.ConvertAll(w => Vocabulary.Find(w.text, w.meaning)));
             for (int i = 0; i < words.Length; i++)
                 words[i].Write(Board.Words[i], writeTime, i * writeDelay, OnLetterClicked);
             yield return new WaitForSeconds(writeTime + writeDelay * (words.Length - 1));

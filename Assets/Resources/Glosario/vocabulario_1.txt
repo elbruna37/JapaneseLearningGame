@@ -1,0 +1,1069 @@
+# Animales
+いぬ		perro	INUyasha es mitad perro
+ねこ		gato	el maneki-NEKO es el gato de la suerte
+こいぬ	子いぬ	cachorro	KO es niño e INU, perro
+とり		pájaro	TORI: el pájaro del yakiTORI
+さかな		pez, pescado	SACA la CAÑA y pesca: SAKANA
+うさぎ		conejo	USAGI, Sailor Moon, lleva moños de conejo
+うま		caballo	un PUMA no: UMA es el caballo
+うし		vaca	USHI: la vaca dice «¡UUU, SHIIí!»
+ぶた		cerdo	BUTA: el cerdo en su BUTAca
+ひつじ		oveja	HITSUJI: cuéntalas y te duermes, JI...
+やぎ		cabra	YAGI: la cabra YA GIra monte arriba
+とら		tigre	TORA: el tigre que ATORA a su presa
+くま		oso	KUMAmon es el oso famoso de Kumamoto
+きつね		zorro	KITSUNE: el zorro de los templos Inari
+たぬき		tanuki	TANUKI: el traje de mapache de Mario
+さる		mono	SARU: el mono dice «SALÚ» y brinda
+ねずみ		ratón	NEZUMI: NEcio ZUMbido de ratón
+りす		ardilla	la ardilla se RÍE SUave: RISU
+しか		ciervo	SHIKAmaru cuida ciervos en Naruto
+いのしし		jabalí	INOSHISHI: Ino-SHIka-CHO empieza por él
+おおかみ		lobo	OOKAMI: OO, aúlla, y KAMI, dios
+ぞう		elefante	ZOU: el ZOO tiene un elefante
+ライオン		león	del inglés «lion»
+キリン		jirafa	de KIRIN, el animal mágico de la cerveza
+カバ		hipopótamo	se escribe «caballo de río»
+サイ		rinoceronte	«¡AY!», su cuerno pincha: SAI
+シマウマ		cebra	SHIMA son rayas y UMA, caballo
+ラクダ		camello	RAKU es cómodo: vas cómodo en camello
+アルパカ		alpaca	del español «alpaca»
+パンダ		panda	del inglés «panda»
+コアラ		koala	del inglés «koala»
+カンガルー		canguro	del inglés «kangaroo»
+ゴリラ		gorila	del inglés «gorilla»
+ナマケモノ		perezoso	NAMAKEMONO también es «vago» en japonés
+カワウソ		nutria	KAWA es río, y ahí vive
+ビーバー		castor	del inglés «beaver»
+ハリネズミ		erizo	HARI es aguja y NEZUMI, ratón
+こうもり		murciélago	KOUMORI: COMO en la noche, colgado boca abajo
+かめ		tortuga	KAME: el KAMEhameha del maestro Tortuga
+かえる		rana	KAERU: CAE RUidosa en la charca
+へび		serpiente	HEBI: una HEBra larga y viva
+わに		cocodrilo	WANI: «¡GUAU, NIño, no te acerques!»
+ペンギン		pingüino	del inglés «penguin»
+あざらし		foca	AZARASHI: AZAROSA foca sobre el hielo
+くじら		ballena	KUJIRA: GoJIRA, Godzilla, sale de gorila y KUJIRA
+いるか		delfín	IRUKA, el maestro de Naruto
+さめ		tiburón	SAME: siempre el mISMo miedo al tiburón
+たこ		pulpo	TAKOyaki: bolas de pulpo
+いか		calamar	IKA: el calamar pICA
+えび		gamba	EBI fry: la gamba rebozada
+かに		cangrejo	KANI anda de lado, CAsi NI avanza
+ざりがに		cangrejo de río	acaba en GANI, como KANI, cangrejo
+クラゲ		medusa	se escribe «luna de mar»
+にわとり		gallina	NIWA es jardín y TORI, pájaro
+ひよこ		pollito	«HIYO, HIYO», pía el pollito
+あひる		pato	AHIRU: «¡AHÍ RUeda el pato!»
+はと		paloma	HATO: un HATO de palomas en la plaza
+わし		águila	WASHI: Washington tiene un águila
+ふくろう		búho	FUKUROU: «FU, FU, ROU» en la noche
+むし		insecto	MUSHI: MUCHos bichos
+はち		abeja	HACHI: ¡HACHÍs!, y pica la abeja
+あり		hormiga	ARI: ARRÍmate y verás la fila
+くも		araña	KUMO: COMO una araña, teje
+てんとうむし		mariquita	TENTOU es el sol y MUSHI, insecto
+かたつむり		caracol	KATATSUMURI: despacio, como su nombre largo
+いもむし		oruga	IMO es patata y MUSHI, bicho
+さそり		escorpión	SASORI: SASORI de la Arena, en Naruto
+# Naturaleza y cielo
+やま	山	montaña	YAMA: la LLAMA vive en la montaña
+ふじさん		monte Fuji	SAN aquí es montaña, no «señor»
+かざん		volcán	KA es fuego y ZAN, montaña
+かわ	川	río	KAWA: el agua del río, casi AGUA
+うみ		mar	UMI: el mar, tan HÚMedo
+いけ		estanque	IKE tira una piedra al estanque
+しま		isla	HiroSHIMA lleva una isla en el nombre
+なみ		ola	tsuNAMI: ola de puerto
+いし		piedra	ISHI: «¡UY, SHI es una piedra!»
+もり		bosque	MORIr de miedo en el bosque
+はやし		bosque	HAYASHI: HAY ASÍ de árboles
+き	木	árbol	KI: KIko trepa al árbol
+はな		flor	HANA: en HANAmi se miran las flores
+さくら		flor de cerezo	SAKURA tiene el pelo rosa, como la flor
+ばら		rosa	BARA: una VARA con espinas
+ひまわり		girasol	HI es sol y MAWARI, girar: gira-sol
+もみじ		arce	MOMIJI: hojas rojas de otoño
+ヤシ		palmera	YA SHIento la brisa bajo la palmera
+サボテン		cactus	SABOTEN: el cactus SABOTEA tus dedos
+みどり		verde, vegetación	MIDORI: MI DORado campo se puso verde
+しぜん		naturaleza	SHIZEN: en la naturaleza estoy ZEN
+せかい		mundo	SEKAI: SÉ que CAE dentro todo el mundo
+ほのお		llama	HONOO: «¡OH, NOOO, fuego!»
+ひ	火	fuego	HI: «¡HIiii, quema!»
+あしあと		huellas	ASHI es pie y ATO, lo que queda detrás
+てんき	天気	tiempo (clima)	TEN es cielo y KI, ánimo: el ánimo del cielo
+そら		cielo	SORA, de Kingdom Hearts, mira al cielo
+たいよう		sol	TAIYOU: TAn YOUng y ya brilla
+つき	月	luna	TSUKI: Sailor Moon es TSUKIno Usagi
+ほし		estrella	HOSHI: en el menú, una estrella Michelin
+ながれぼし		estrella fugaz	NAGARE es fluir y HOSHI, estrella
+はれ		despejado	HARÉ una excursión: está despejado
+くもり		nublado	KUMO es nube: KUMORI, nublado
+あめ	雨	lluvia	AMÉrica bajo la lluvia
+ゆき		nieve	YUKI-onna es la mujer de la nieve
+ゆきだるま		muñeco de nieve	YUKI es nieve y DARUMA, el muñeco redondo
+かぜ		viento	KAMIKAZE: viento divino
+かみなり		rayo	KAMI es dios y NARI, sonar: ruge el dios
+にじ		arcoíris	NIJI: NI JIrones de nubes, solo colores
+はれる		despejarse	de HARE, despejado
+ふる		llover, nevar	FUURU: FUe a RUgir y cayó la lluvia
+かげ		sombra	KAGE bunshin: clones de sombra
+くもる		nublarse	KUMO es nube: KUMORU, nublarse
+ど		grado	un grado, un DO de temperatura
+# Fruta y verdura
+くだもの		fruta	KUDAMONO: CUIDA al MONO, le gusta la fruta
+りんご		manzana	RINGO: el RINGO de los Beatles, discográfica Apple
+みかん		mandarina	MIKAN: MI CANasta de mandarinas
+ぶどう		uvas	BUDOU: BUDA come uvas
+もも		melocotón	MOMOtarou, el niño que nació de un melocotón
+いちご		fresa	ICHI-GO: 1 y 5, el número de las fresas
+すいか		sandía	SUI es agua: una fruta llena de agua
+なし		pera	la pera japonesa también se llama NASHI
+くり		castaña	KURI: CRUJE la castaña asada
+さくらんぼ		cerezas	SAKURA es el cerezo
+バナナ		plátano	del inglés «banana»
+レモン		limón	del inglés «lemon»
+メロン		melón	del inglés «melon»
+マンゴー		mango	del inglés «mango»
+キウイ		kiwi	del inglés «kiwi»
+アボカド		aguacate	del inglés «avocado»
+オリーブ		aceituna	del inglés «olive»
+やさい		verdura	YA SÁI... ¡ya salió la verdura!
+にんじん		zanahoria	un NINJA naranja: NINJIN
+たまねぎ		cebolla	TAMA es bola y NEGI, cebolleta
+トマト		tomate	del inglés «tomato»
+レタス		lechuga	del inglés «lettuce»
+ピーマン		pimiento	del francés «piment»
+なす		berenjena	NASU, el de las berenjenas en brocheta
+とうもろこし		maíz	TOUMOROKOSHI: larga como una mazorca
+とうがらし		guindilla	KARASHI es picante: pica
+さつまいも		boniato	la IMO, patata, de SATSUMA, en el sur
+にんにく		ajo	NINNIKU: NINgún vampiro lo quiere
+まめ		judías	MAMÁ, MÁS judías: MAME
+えだまめ		edamame	EDA es rama y MAME, judía
+きのこ		seta	KI es árbol y KO, niño: los hijos del árbol
+# Comida
+たべもの		comida	TABERU es comer y MONO, cosa
+りょうり		cocina, plato	RYOURI: el RÍO de sopa del cocinero
+ごはん		arroz, comida	son GOHAN, el de Dragon Ball
+パン		pan	del portugués «pão»
+にく		carne	NIKU: NI CUchillo hace falta, de tierna
+ぎゅうにく		ternera	GYUU es vaca y NIKU, carne
+ぶたにく		cerdo (carne)	BUTA es cerdo y NIKU, carne
+とりにく		pollo (carne)	TORI es pájaro y NIKU, carne
+ステーキ		filete	del inglés «steak»
+ベーコン		beicon	del inglés «bacon»
+ハンバーガー		hamburguesa	del inglés «hamburger»
+たまご		huevo	TAMAGOtchi: la mascota que sale de un huevo
+チーズ		queso	del inglés «cheese»
+バター		mantequilla	del inglés «butter»
+しお		sal	SHIO: sin sal, SOSO
+さとう		azúcar	SATOU: el azúcar me deja SATisfechO
+しょうゆ		salsa de soja	SHOUYU: de ahí viene «soja»
+はちみつ		miel	HACHI es abeja y MITSU, néctar
+カレー		curry	del inglés «curry»
+スープ		sopa	del inglés «soup»
+サラダ		ensalada	del inglés «salad»
+パスタ		pasta	del italiano «pasta»
+ピザ		pizza	del italiano «pizza»
+タコス		taco	del español «tacos»
+ポテト		patatas fritas	del inglés «potato»
+すし		sushi	la palabra «sushi» viene de aquí
+おにぎり		bola de arroz	NIGIRU es apretar con la mano
+べんとう		comida en caja	BENTOU: comida para cuando te lleva el VIENTO
+うどん		fideos udon	gordos: «¡UY, DON fideo!»
+ラーメン		ramen	MEN son fideos
+おでん		oden	un guiso para ONDas de frío: ODEN
+かまぼこ		pastel de pescado	la rodaja blanca y rosa del ramen
+だんご		dango	tres bolas en un palo: DAN GOlosina
+おかし		dulces	OKASHI: ¡OH, CASI me los como todos!
+あまいもの		algo dulce	AMAI es dulce y MONO, cosa
+せんべい		galleta de arroz	las que les das a los ciervos de Nara
+あめ		caramelo	suena como lluvia: llueven caramelos
+ケーキ		tarta	del inglés «cake»
+パイ		pastel	del inglés «pie»
+プリン		flan	del inglés «pudding»
+アイス		helado	del inglés «ice»
+ドーナツ		dónut	del inglés «doughnut»
+ゆうはん		cena	YUU es tarde y HAN, comida
+# Bebidas y mesa
+のみもの		bebida	NOMU es beber y MONO, cosa
+みず	水	agua	MIZU: el MIZUkage manda en la aldea del agua
+おちゃ		té	O-CHA: el té CHAi suena igual
+こうちゃ		té negro	KOU es rojo y CHA, té: así ven su color
+ぎゅうにゅう		leche	GYUU es vaca y NYUU, leche
+ミルク		leche	del inglés «milk»
+コーヒー		café	del neerlandés «koffie»
+ジュース		zumo	del inglés «juice»
+おさけ		sake, alcohol	O-SAKE: el sake con su O de respeto
+ビール		cerveza	del neerlandés «bier»
+ワイン		vino	del inglés «wine»
+こおり		hielo	KOORI: COge frío y tirita
+コップ		vaso	del neerlandés «kop»
+カップ		taza	del inglés «cup»
+グラス		copa	del inglés «glass»
+ちゃわん		cuenco de arroz	CHA es té y WAN, cuenco
+おさら		plato	SARA con su O de respeto
+さら		plato	SARA fregó el plato
+はし		palillos	HASHI: HAz ASÍ con los dos palillos
+スプーン		cuchara	del inglés «spoon»
+フォーク		tenedor	del inglés «fork»
+# La casa
+いえ		casa	I-E: «Y Esta es mi casa»
+うち		casa, mi hogar	UCHI: «¡UY, CHIquillo, ven a casa!»
+へや		habitación	«¡HEY, YA!», y recoge tu habitación
+にわ		jardín	NIWA: NI WAter ni sofá, solo plantas
+もん		puerta de la calle	un MONte con dos puertas
+げんかん		recibidor	GEN KAN: ahí se deja el calzado
+ドア		puerta	del inglés «door»
+と		puerta corrediza	TOc, TOc
+とびら		puerta	TO es puerta y BIRA, hoja: la que se abre
+まど		ventana	MADOna saluda desde la ventana
+かべ		pared	KABE: en la pared CABE un cuadro
+だいどころ		cocina	DAI es mesa y DOKORO, sitio
+おふろ		bañera	O FURO: O FUEra ROpa y al agua
+おてあらい		aseo	TE es mano y ARAI, lavar
+トイレ		váter	del inglés «toilet»
+シャワー		ducha	del inglés «shower»
+かいだん		escaleras	KAI es piso y DAN, escalón
+エレベーター		ascensor	del inglés «elevator»
+アパート		apartamento	del inglés «apartment»
+プール		piscina	del inglés «pool»
+でんき	電気	luz, electricidad	DEN es electricidad: también en DENsha, tren
+つくえ		escritorio	TSUKUE: ahí ESTUdié para el examen
+テーブル		mesa	del inglés «table»
+いす		silla	I-SU: «Y SUbe los pies a la silla»
+ベッド		cama	del inglés «bed»
+ふとん		futón	la palabra «futón» viene de aquí
+ほんだな	本だな	estantería	HON es libro y TANA, estante
+れいぞうこ		nevera	REI es frío y KO, almacén
+せんたくき		lavadora	SENTAKU es colada y KI, máquina
+ストーブ		estufa	del inglés «stove»
+ランプ		lámpara	del neerlandés «lamp»
+カーテン		cortina	del inglés «curtain»
+かがみ		espejo	KAGAMI: el mochi redondo de Año Nuevo imita un espejo
+テレビ		televisión	del inglés «television», cortado
+ラジオ		radio	del inglés «radio»
+かびん		florero	KA es flor y BIN, botella
+せっけん		jabón	SEKKEN: SECAdo tras el jabón
+はいざら		cenicero	HAI es ceniza y SARA, plato
+テープ		cinta	del inglés «tape»
+ベル		timbre	del inglés «bell»
+つぼ		jarrón	TSUBO: un TUBO de barro
+ペンキ		pintura	del neerlandés «pek»
+# Cosas y herramientas
+もの		cosa	no hay MONO que no coja la cosa
+かぎ		llave	KAGI: CAE y GIra la llave
+かさ		paraguas	cuando llueve, el paraguas es tu CASA
+めがね		gafas	ME es ojo y KANE, metal
+かばん		bolso	KABAN todas las cosas en el bolso
+さいふ		cartera	SAI FU: ¡ZAS, FUera el dinero!
+おかね	お金	dinero	KANE es metal: monedas
+コイン		moneda	del inglés «coin»
+にもつ		equipaje	NIMOTSU: NI MOTO cabe en la maleta
+はこ		caja	HAKO: HAgo COsas de cartón
+ごみばこ		papelera	GOMI es basura y HAKO, caja
+バケツ		cubo	del inglés «bucket»
+ほうき		escoba	la escoba de HOUKI, la bruja KIKI
+はさみ		tijeras	HASAMI: HAz ASÍ con dos dedos
+ナイフ		cuchillo	del inglés «knife»
+はしご		escalera de mano	HASHIGO: «¡HASTA arriba SHI GO!»
+のこぎり		sierra	NOKOGIRI: KIRI es cortar, como en haraKIRI
+ハンマー		martillo	del inglés «hammer»
+ねじ		tornillo	NEJI, el de Naruto, gira como un tornillo
+おの		hacha	«¡OH, NO!», dice el árbol
+ロープ		cuerda	del inglés «rope»
+いと		hilo	un hIlITO: ITO
+けいと		lana	KE es pelo e ITO, hilo
+ろうそく		vela	ROUSOKU: ROja, SOla y con cuello
+マッチ		cerilla	del inglés «match»
+ライター		mechero	del inglés «lighter»
+たばこ		tabaco	del portugués «tabaco»
+ふうせん		globo	FUU es viento: globo lleno de aire
+でんち		pila	DEN es electricidad y CHI, depósito
+でんわ	電話	teléfono	DEN es electricidad y WA, hablar
+スマホ		móvil	«smartphone», cortado
+カメラ		cámara	del inglés «camera»
+フィルム		carrete, película	del inglés «film»
+パソコン		ordenador	«personal computer», cortado
+モニター		monitor	del inglés «monitor»
+マイク		micrófono	de «mike», micrófono en inglés
+メガホン		megáfono	del inglés «megaphone»
+はた		bandera	HATA: ATA la bandera al palo
+パラソル		sombrilla	del inglés «parasol»
+テント		tienda de campaña	del inglés «tent»
+かたな		katana	la palabra «katana» viene de aquí
+ゆみ		arco	YUMI tensa el arco
+ほうせき		gema	HOU es tesoro y SEKI, piedra
+メダル		medalla	del inglés «medal»
+わすれもの		objeto olvidado	WASURE es olvidar y MONO, cosa
+おみやげ		regalo de viaje	«¡OH, MI viAGE!», y saca los regalos
+プレゼント		regalo	del inglés «present»
+ぬいぐるみ		peluche	NUI es coser: un muñeco cosido
+# Ropa
+ふく		ropa	FUKU: fuera ropa, FUeron CUatro lavadoras
+ようふく		ropa occidental	YOU es Occidente y FUKU, ropa
+きもの		kimono	KI de vestir y MONO, cosa
+せびろ		traje	SEBIRO: dicen que de SAVILE ROw, calle de sastres
+スーツ		traje	del inglés «suit»
+ドレス		vestido	del inglés «dress»
+シャツ		camisa	del inglés «shirt»
+ワイシャツ		camisa de vestir	del inglés «white shirt»
+セーター		jersey	del inglés «sweater»
+うわぎ		chaqueta	UWA es arriba y GI, ropa
+コート		abrigo	del inglés «coat»
+スカート		falda	del inglés «skirt»
+ズボン		pantalón	del francés «jupon»
+ポケット		bolsillo	del inglés «pocket», como en POKÉmon
+ボタン		botón	del portugués «botão»
+ネクタイ		corbata	del inglés «necktie»
+マフラー		bufanda	del inglés «muffler»
+ぼうし		sombrero	BOUSHI: BOina de SHIco
+てぶくろ		guantes	TE es mano y FUKURO, bolsa
+ハンカチ		pañuelo	del inglés «handkerchief», cortado
+くつ		zapato	KUTSU: el CUTre zapato roto
+くつした	くつ下	calcetines	KUTSU es zapato y SHITA, debajo
+ブーツ		botas	del inglés «boots»
+ハイヒール		tacones	del inglés «high heels»
+サンダル		sandalias	del inglés «sandal»
+スリッパ		zapatillas de casa	del inglés «slippers»
+げた		sandalias geta	suenan «GETA, GETA» al andar
+ゆびわ		anillo	YUBI es dedo y WA, aro
+くちべに		pintalabios	KUCHI es boca y BENI, carmín
+# Cuerpo y salud
+からだ		cuerpo	el cuerpo entero, de la CARA A los DAdos de los pies
+あたま		cabeza	ATA MAl la cabeza y se te va
+かお		cara	al K.O. se le ve en la CARA: KAO
+め		ojo	MEdia vuelta y te guiño el ojo
+みみ		oreja	MIMÍ, la gata, tiene dos orejas
+はな		nariz	«HA... ¡NAchís!», estornuda la nariz
+くち		boca	la boca que da CUCHIcheos
+は		diente	«¡JA!», y se le ven los dientes
+て		mano	TE doy la mano
+ゆび		dedo	YUBI, el dedo donde brilla el RUBÍ
+うで		brazo	«¡HU-DE... HOP!», y levanta el brazo
+あし		pie, pierna	ASHI, ASHI se anda: un pie y luego otro
+ひざ		rodilla	HI ZAs, me caí de rodillas
+せ		espalda, estatura	SE mide de espaldas a la pared
+おなか		barriga	O NACA... ¡sin NAda en la barriga!
+のど		garganta	un NuDO en la garganta: NODO
+かみ		pelo	KAMI: se CAMbia el pelo cada mes
+ひげ		barba	la HIGuEra del mentón
+こえ		voz	la voz hace eco: KO... E...
+ほね		hueso	«¡HO, NEcesito mi hueso!», dice el perro
+しんぞう		corazón	SHIN también es corazón; ZOU, órgano
+なみだ		lágrima	NAMI es ola: olas en los ojos
+がいこつ		calavera	KOTSU es hueso
+びょうき		enfermedad	BYOU, enfermo, y KI, espíritu: sin ánimo
+かぜ		resfriado	suena como KAZE, viento: el frío que cogiste
+くすり		medicina	KUSURI: CUra SUficiente
+びょういん		hospital	BYOU, enfermo, e IN, edificio
+いしゃ		médico	ISHA: «¡Y SHAsta mañana!», dice el médico
+マスク		mascarilla	del inglés «mask»
+ワクチン		vacuna	del alemán «Vakzin»
+ウイルス		virus	del latín «virus»
+どく		veneno	DOKU: un DOCtor malvado con veneno
+ハート		corazón	del inglés «heart»
+# Personas y familia
+ひと	人	persona	una persona es un HITO único
+わたし		yo	¿quién se ha comido el WASabi? WATASHI
+わたくし		yo (muy formal)	WATASHI con un KU de cortesía
+ぼく		yo (chico)	BOKU: el «yo» de los protagonistas de anime
+あなた		tú, usted	A NADA que te nombro: ANATA
+かれ		él	él come KARÉ, curry
+かのじょ		ella	KANO de «aquella» y JO, mujer
+みんな		todos	MINNA: una MINA de gente
+みなさん		todos ustedes	MINA de «todos» y SAN de respeto
+おとこ	男	hombre	OTOKO: un hombre se come OTRO COco
+おんな	女	mujer	ONNA: la DOÑA de la casa
+おとこのこ	男の子	niño	OTOKO es hombre y KO, niño
+おんなのこ	女の子	niña	ONNA es mujer y KO, niño
+こども	子ども	niño, hijos	KO es niño y DOMO indica varios
+おとな	大人	adulto	se escribe «persona grande»
+ともだち	友だち	amigo	TOMO un té con mis amigos: TOMOdachi
+ひとり	一人	una persona	HITO de uno y RI de personas
+ふたり	二人	dos personas	FUTA de dos y RI de personas
+かた		persona (cortés)	ANO KATA: así se señala con educación
+がいこくじん	外国人	extranjero	GAI es fuera, KOKU, país y JIN, persona
+なまえ	名前	nombre	NAME en inglés, NAMAE en japonés
+じぶん		uno mismo	JIBUN: yo mismo me hago un JUBÓN
+おまわりさん		policía de barrio	MAWARI es dar vueltas: el que patrulla
+けいかん		agente de policía	KEI es vigilar: como en KEISATSU, policía
+へいたい		soldado	TAI es tropa: el que va con la tropa
+どうぶつ		animales	DOU es mover y BUTSU, cosa: lo que se mueve
+かぞく		familia	toda la familia cabe en un KAZO: KAZOKU
+おとうさん	お父さん	padre	O-TOU-san: respeto delante y detrás del padre
+おかあさん	お母さん	madre	O-KAA-san: la que está en KAsA
+ちち	父	mi padre	mi padre hace «CHI, CHI» para que calle
+はは	母	mi madre	mi madre se ríe: «¡JA, JA!»
+おにいさん		hermano mayor	O-NII-san: NI caso me hace mi hermano mayor
+おねえさん		hermana mayor	O-NEE-san: «¡NEE!», dice cuando le pido algo
+あに		mi hermano mayor	mi hermano ve ANIme
+あね		mi hermana mayor	mi hermana lleva un ANEllo
+おとうと		mi hermano pequeño	«OTRO TOUr más», pide el pequeño
+いもうと		mi hermana pequeña	IMOUTO: IMITA todo lo que hago
+おとうとさん		hermano pequeño (de otro)	OTOUTO con el SAN de respeto
+いもうとさん		hermana pequeña (de otro)	IMOUTO con el SAN de respeto
+きょうだい		hermanos	KYOU de hermano mayor y DAI de pequeño
+りょうしん		padres	RYOU es ambos y SHIN, padres
+おじいさん		abuelo, anciano	O-JII-san: el abuelo se ríe «JI, JI»
+おばあさん		abuela, anciana	O-BAA-san: BA despacio la abuela
+おじさん		tío, señor	como el abuelo, con la I corta: es más joven
+おばさん		tía, señora	como la abuela, con la A corta: es más joven
+おくさん		esposa (de otro)	OKU es el fondo de la casa, donde vivía la señora
+ごしゅじん		marido (de otro)	SHUJIN es el amo de la casa
+けっこん		boda	KEKKON: ¡QUÉ CONfeti en la boda!
+# La ciudad
+まち		ciudad, barrio	MACHI: la MACHA de gente del barrio
+むら		pueblo	MURA: un pueblo con MURAlla
+みち		camino, carretera	MICHI cruza el camino: cuidado con el gato
+かど		esquina	KADO: el CODO de la calle
+はし		puente	HASHI: une los dos lados, como unos palillos
+こうえん		parque	KOUEN: CORREN los niños en el parque
+こうばん		caseta de policía	KOUBAN: la caseta que hay en cada barrio
+こうさてん		cruce	TEN es punto: donde se cruzan
+たてもの		edificio	TATE es alzar y MONO, cosa
+ビル		edificio	del inglés «building», cortado
+えき		estación	EKI: EQUIpaje en la estación
+みせ		tienda	MISE: de MISERU, enseñar lo que se vende
+デパート		grandes almacenes	del inglés «department store», cortado
+コンビニ		tienda 24 horas	«convenience store», cortado
+やおや		verdulería	YA HOY YA hay verduras: YAOYA
+ほんや	本や	librería	HON es libro y YA, tienda
+にくや		carnicería	NIKU es carne y YA, tienda
+さかなや		pescadería	SAKANA es pescado y YA, tienda
+はなや		floristería	HANA es flor y YA, tienda
+くすりや		farmacia	KUSURI es medicina y YA, tienda
+しょくどう		comedor	SHOKU es comer y DOU, sala
+レストラン		restaurante	del francés «restaurant»
+きっさてん		cafetería	KISSA: un KISS A la hora del café
+ぎんこう		banco	GIN es plata: donde se guarda
+ゆうびんきょく		oficina de correos	YUUBIN es correo y KYOKU, oficina
+ポスト		buzón	del inglés «post»
+としょかん		biblioteca	TOSHO son libros y KAN, edificio
+えいがかん		cine	EIGA es película y KAN, edificio
+たいしかん		embajada	TAISHI es embajador y KAN, edificio
+びじゅつかん		museo de arte	BIJUTSU es arte y KAN, edificio
+どうぶつえん		zoo	DOUBUTSU es animal y EN, parque
+ホテル		hotel	del inglés «hotel»
+しろ		castillo	SHIRO: el castillo de Himeji es blanco, otro SHIRO
+おんせん		aguas termales	ON es caliente y SEN, fuente
+サウナ		sauna	del finés «sauna»
+いりぐち		entrada	IRI es entrar y KUCHI, boca
+でぐち		salida	DE es salir y KUCHI, boca
+うけつけ		recepción	UKE es recibir: ahí te reciben
+ろうか		pasillo	ROUKA: por el pasillo ROdaba una KAnica
+がいこく	外国	extranjero (país)	GAI es fuera y KOKU, país
+くに	国	país	KUNI: CUNA de uno, su país
+にほん		Japón	NI es sol y HON, origen: sol naciente
+にほんご		japonés (idioma)	NIHON es Japón y GO, idioma
+えいご		inglés (idioma)	EI de Inglaterra y GO, idioma
+かいもの		compras	KAU es comprar y MONO, cosa
+# Transporte y direcciones
+くるま	車	coche	KURUMA: «¡CURva Rápida, MAmá!»
+じどうしゃ		automóvil	JI-DOU: se mueve solo; SHA, vehículo
+でんしゃ	電車	tren	DEN es electricidad y SHA, vehículo
+ちかてつ		metro	CHIKA es subterráneo y TETSU, hierro
+バス		autobús	del inglés «bus»
+タクシー		taxi	del inglés «taxi»
+じてんしゃ		bicicleta	JI-TEN: gira sola; SHA, vehículo
+バイク		moto	del inglés «bike»
+トラクター		tractor	del inglés «tractor»
+ひこうき		avión	HI es volar, KOU, ir y KI, máquina
+ヘリコプター		helicóptero	del inglés «helicopter»
+ふね		barco	FUNE: el FUNEral del Titanic
+ボート		lancha, bote	del inglés «boat»
+カヌー		canoa	del inglés «canoe»
+モノレール		monorraíl	del inglés «monorail»
+そり		trineo	SORI: «lo SIENTO, SORRY, no frena el trineo»
+タイヤ		neumático	del inglés «tyre»
+りょこう		viaje	RYOKOU: en el viaje duermes en un RYOKAN
+くうこう		aeropuerto	KUU es cielo y KOU, puerto
+きっぷ		billete	KIPPU: el QUIPU de papel del revisor
+きって		sello	KITTE: se QUITA y se pega
+はがき		postal	HAGAKI: HAGA CAso y escriba una postal
+ふうとう		sobre	FUUTOU: el sobre donde FUE TOdo
+てがみ		carta	TE es mano y KAMI, papel
+ちず		mapa	CHIZU: con un CHIZte y un mapa llego
+おうふく		ida y vuelta	OU es ir y FUKU, volver
+うえ	上	arriba, encima	UE: ¡ÚE, hasta arriba!
+した	下	debajo	SHITA: el gato SE ECHA debajo
+なか	中	dentro	NAKA: la NÁCAR está dentro de la concha
+そと	外	fuera	SOTO: en el SOTO, fuera de casa
+みぎ	右	derecha	MIGI: MI GIro a la derecha
+ひだり	左	izquierda	HIDARI: HIDAlgo zurdo
+うしろ	後ろ	detrás	USHIRO: la vaca, USHI, va detrás
+よこ		al lado	YOKO al lado de John
+となり		vecino, al lado	TONARI no Totoro: mi vecino Totoro
+そば		cerca, junto a	SOBA: como los fideos que tomas junto a la estación
+あいだ	間	entre	AIDA: la ópera entre dos actos
+むこう		al otro lado	MUKOU: MUCHO más allá
+ちかく		cerca	CHIKAKU: de CHIKAI, cerca
+へん		zona, alrededores	HEN: KONO HEN, por aquí
+ところ		lugar	TOKORO: TODO CORO tiene su lugar
+ひがし	東	este	HIGASHI: HI, sol: sale por el este
+にし	西	oeste	NISHI: NI SHIquiera sol: se pone
+みなみ	南	sur	MINAMI: a MIAMI, al sur
+きた	北	norte	KITA: me QUITA el frío del norte
+たて		vertical	TATE: de TATSU, en pie
+# Ocio y fantasía
+おんがく		música	ON es sonido y GAKU, disfrutar
+うた		canción	UTA: UTAda Hikaru canta
+えいが		película	EIGA: «¡EH, GAnó el Óscar!»
+え		dibujo, cuadro	«¡EH!», qué cuadro
+しゃしん		foto	SHASHIN: SHA, SHIN, suena la cámara
+えのぐ		pinturas	E es dibujo y GU, herramienta
+レコード		disco	del inglés «record»
+ピアノ		piano	del inglés «piano»
+ギター		guitarra	del inglés «guitar»
+バイオリン		violín	del inglés «violin»
+ホルン		trompa	del alemán «Horn»
+たいこ		tambor	TAIKO no Tatsujin: el juego del tambor
+マラカス		maracas	del español «maracas»
+すず		campanilla	SUZU: «SUZU, SUZU», tintinea
+ダンス		baile	del inglés «dance»
+バレエ		ballet	del francés «ballet»
+パーティー		fiesta	del inglés «party»
+スポーツ		deporte	del inglés «sport»
+テニス		tenis	del inglés «tennis»
+ゴルフ		golf	del inglés «golf»
+スキー		esquí	del inglés «ski»
+スケート		patinaje	del inglés «skate»
+おすもう		sumo	O-SUMOU: el sumo con su O de respeto
+ヨガ		yoga	del sánscrito «yoga»
+ボール		balón	del inglés «ball»
+ゲーム		videojuego	del inglés «game»
+パズル		puzle	del inglés «puzzle»
+サイコロ		dado	KORO, KORO es el ruido de rodar
+おりがみ		papiroflexia	ORI es doblar y KAMI, papel
+まんが		manga, cómic	la palabra «manga» viene de aquí
+ニュース		noticias	del inglés «news»
+うらない		adivinación	URANAI: URANo influye en tu horóscopo
+はなまる		flor de premio	HANA es flor y MARU, círculo: ¡muy bien!
+まほう		magia	MAHOU: MAHOU shoujo, chicas mágicas
+まほうつかい		mago	MAHOU es magia y TSUKAI, quien la usa
+おばけ		fantasma	OBAKE: «¡OH, VAYA QUÉ fantasma!»
+おに		ogro	ONI: el demonio del setsubun
+てんぐ		tengu	el duende de la nariz larga: TENGU nariz
+てんし		ángel	TEN es cielo: enviado del cielo
+ドラゴン		dragón	del inglés «dragon»
+ユニコーン		unicornio	del inglés «unicorn»
+モンスター		monstruo	del inglés «monster»
+ゾンビ		zombi	del inglés «zombie»
+エルフ		elfo	del inglés «elf»
+エイリアン		alienígena	del inglés «alien»
+モアイ		moái	del rapanui «moai»
+ピエロ		payaso	del francés «Pierrot»
+なぞ		misterio	NAZO: NAdie lo Sabe, OH misterio
+# Estudio y trabajo
+がっこう	学校	escuela	GAKU es estudiar y KOU, escuela
+だいがく	大学	universidad	DAI es grande y GAKU, estudio
+きょうしつ		aula	KYOU es enseñar y SHITSU, sala
+せんせい	先生	profesor	SENSEI: el que nació (SEI) antes (SEN)
+がくせい	学生	estudiante	GAKU es estudiar y SEI, persona
+せいと		alumno	SEITO: SÉ TÚ un buen alumno
+りゅうがくせい		estudiante extranjero	RYUU es quedarse y GAKUSEI, estudiante
+クラス		clase	del inglés «class»
+じゅぎょう		clase, lección	JUGYOU: hoy JUEGO en clase
+べんきょう		estudio	BENKYOU: «¡VEN, QUIero estudiar!»
+しゅくだい		deberes	SHUKU es casa y DAI, tema
+テスト		examen	del inglés «test»
+しけん		examen	SHIKEN: «¡CHICO, qué examen!»
+もんだい		problema, pregunta	MONDAI: el lunes, MONDAY, es un problema
+しつもん		pregunta	SHITSUMON: SHI, TÚ, MONta una pregunta
+こたえ		respuesta	KOTAE: CONTESTA con la respuesta
+れんしゅう		práctica	RENSHUU: practica el RENglón
+ことば		palabra, idioma	KOTOBA: COTORRA que aprende palabras
+かんじ		kanji	KAN es China y JI, letra
+ひらがな		hiragana	HIRA es sencillo: letras sencillas
+かたかな		katakana	KATA es trozo: trozos de kanji
+じ		letra	kanJI, romaJI: JI es letra
+ぶんしょう		texto	BUNSHOU: BUeN texto largo
+さくぶん		redacción	SAKU es crear y BUN, frase
+いみ		significado	IMI: IMIta y luego busca el significado
+じしょ		diccionario	JISHO.org es un diccionario
+じびき		diccionario	JI es letra y BIKI, consultar
+ほん	本	libro	manga tankouBON: HON es libro
+ざっし		revista	ZASSHI: pasas las hojas, ZAS, ZAS
+しんぶん		periódico	SHIN es nuevo y BUN, oído: lo recién oído
+ページ		página	del inglés «page»
+ノート		cuaderno	del inglés «notebook», cortado
+かみ		papel	origaKAMI: KAMI es papel, como en origami
+えんぴつ		lápiz	ENPITSU: EN la PIzarra no, en papel
+ペン		bolígrafo	del inglés «pen»
+ボールペン		bolígrafo	del inglés «ballpoint pen»
+まんねんひつ		pluma	MAN NEN, diez mil años: dura siempre
+コピー		copia	del inglés «copy»
+ほんとう		verdad	HONTOU: «¿HONTOU?», ¿de verdad?
+うそ		mentira	USO: «¡USO!», ¡no me lo creo!
+しごと		trabajo	SHIGOTO: SHIempre GOTa a gota
+かいしゃ		empresa	KAISHA: SHAKAI, sociedad, del revés
+かいしゃいん		empleado	KAISHA es empresa e IN, miembro
+# Números
+ゼロ		cero	del inglés «zero»
+れい		cero	un REY sin corona vale cero
+いち	一	uno	como en ICHIban, el número uno
+に	二	dos	NI uno NI otro: son dos
+さん	三	tres	SAN Pedro negó tres veces
+よん	四	cuatro	YO Necesito cuatro patas, dice la mesa
+し	四	cuatro	suena como «muerte» en japonés: por eso se evita
+ご	五	cinco	un GOl por cada dedo de la mano
+ろく	六	seis	seis amigos bailan ROCK
+なな	七	siete	la NANA que durmió a los siete enanitos
+しち	七	siete	SHICHInin no samurai: Los siete samuráis
+はち	八	ocho	HACHIko, el perro fiel, llevaba un ocho en el nombre
+きゅう	九	nueve	«¿KYUU?», pregunta el gato, que ya gastó nueve vidas
+く	九	nueve	a las nueve canta el CUco
+じゅう	十	diez	un JUgador con el diez en la camiseta
+ひゃく	百	cien	HYAKU: «¡HÍA!», y el CUento va por el cien
+せん	千	mil	el viaje de Chihiro: «SEN to Chihiro», y Sen es mil
+まん	万	diez mil	un MANdamás con diez mil soldados
+ひとつ	一つ	uno (cosa)	HITO: un solo hito en el camino
+ふたつ	二つ	dos (cosas)	dos FUTones, uno para cada uno
+みっつ	三つ	tres (cosas)	MITSUbishi son tres rombos
+よっつ	四つ	cuatro (cosas)	YO tengo cuatro: YOTTSU
+いつつ	五つ	cinco (cosas)	«IT'S TWO»... ¡no, son cinco!
+むっつ	六つ	seis (cosas)	la vaca dice MU seis veces
+ななつ	七つ	siete (cosas)	NANA más el TSU de contar cosas
+やっつ	八つ	ocho (cosas)	YA van ocho
+ここのつ	九つ	nueve (cosas)	nueve COCOs NO caben en la bolsa
+とお	十	diez (cosas)	TODOS los dedos: diez
+はんぶん	半分	mitad	HAN partido el pastel en dos
+いくつ		cuántos	se pregunta por cosas que acaban en TSU: hitotsu, futatsu...
+いくら		cuánto cuesta	IKURA también son huevas de salmón: ¿a cuánto están?
+えん	円	yen	el yen es redondo, y en japonés EN es «círculo»
+ばんごう		número (de teléfono...)	«¡BINGO!» grita quien tiene el número: BANGOU
+いちばん		el primero, el que más	ICHI es uno y BAN, número: el número uno
+はじめ		principio	el JIMador empieza la cosecha: HAJIME
+はじめて		por primera vez	HAJIME, principio, con un TE de más
+おわり		fin	sale al final de las películas japonesas
+グラム		gramo	del francés «gramme»
+キロ		kilo, kilómetro	del francés «kilo»
+メートル		metro (medida)	del francés «mètre»
+# Días y semanas
+にちようび		domingo	NICHI es el sol: el SUNday inglés
+げつようび		lunes	GETSU es la luna, como en LUNes
+かようび		martes	KA es fuego, y Marte es el planeta rojo
+すいようび		miércoles	SUI es agua
+もくようび		jueves	MOKU es árbol
+きんようび		viernes	KIN es oro: el día de oro, empieza el finde
+どようび		sábado	DO es tierra
+ついたち	一日	día 1	TSUki TACHI: se levanta la luna del mes
+ふつか	二日	día 2	FUTAtsu, dos, con KA de día
+みっか	三日	día 3	MITTSU, tres, con KA de día
+よっか	四日	día 4	YOTTSU, cuatro, con KA de día
+いつか	五日	día 5	ITSUTSU, cinco, con KA de día
+むいか	六日	día 6	MUTTSU, seis, con KA de día
+なのか	七日	día 7	NANA, siete, con KA de día
+ようか	八日	día 8	YATTSU, ocho, cambia a YOU
+ここのか	九日	día 9	KOKONOtsu, nueve, con KA de día
+とおか	十日	día 10	TOO, diez, con KA de día
+はつか	二十日	día 20	no sigue la regla: HATSUKA suena a «hazaña»
+いちにち	一日	un día entero	ICHI es uno y NICHI, día
+きょう	今日	hoy	hoy voy a KIOto: KYOU
+あした		mañana	«mañana será otro día», AL SHITAke le da igual
+あさって		pasado mañana	ASATTE: A SALto de un día
+きのう		ayer	KINOU: ayer fui al KINO, el cine en alemán
+おととい		anteayer	OTOTOI: OTro, y OTro día atrás
+まいにち	毎日	todos los días	MAI es cada y NICHI, día
+こんしゅう		esta semana	KON es ahora y SHUU, semana
+せんしゅう		la semana pasada	SEN es antes y SHUU, semana
+らいしゅう		la semana que viene	RAI es venir y SHUU, semana
+まいしゅう		todas las semanas	MAI es cada y SHUU, semana
+しゅうまつ		fin de semana	SHUU es semana y MATSU, final
+こんげつ	今月	este mes	KON es ahora y GETSU, mes
+せんげつ	先月	el mes pasado	SEN es antes y GETSU, mes
+らいげつ	来月	el mes que viene	RAI es venir y GETSU, mes
+まいつき	毎月	todos los meses	MAI es cada y TSUKI, luna o mes
+ことし	今年	este año	KO de «este» y TOSHI, año
+きょねん		el año pasado	KYO es irse y NEN, año: el que se fue
+おととし		hace dos años	como OTOTOI, anteayer, pero con TOSHI, año
+らいねん	来年	el año que viene	RAI es venir y NEN, año
+さらいねん		dentro de dos años	SA delante de RAINEN: salta otro año
+まいとし	毎年	todos los años	MAI es cada y TOSHI, año
+とし	年	año, edad	cada año, más TOS y más canas: TOSHI
+たんじょうび		cumpleaños	TANto JOlgorio en tu día (BI)
+なつやすみ		vacaciones de verano	NATSU es verano y YASUMI, descanso
+やすみ	休み	descanso, vacaciones	OYASUMI, «buenas noches», viene de aquí
+# Meses y horas
+いちがつ	一月	enero	ICHI, uno: el mes 1
+にがつ	二月	febrero	NI, dos: el mes 2
+さんがつ	三月	marzo	SAN, tres: el mes 3
+しがつ	四月	abril	SHI, cuatro: aquí nunca se dice «yon»
+ごがつ	五月	mayo	GO, cinco: el mes 5
+ろくがつ	六月	junio	ROKU, seis: el mes 6
+しちがつ	七月	julio	SHICHI, siete: aquí nunca se dice «nana»
+はちがつ	八月	agosto	HACHI, ocho: el mes 8
+くがつ	九月	septiembre	KU, nueve: aquí nunca se dice «kyuu»
+じゅうがつ	十月	octubre	JUU, diez: el mes 10
+じゅういちがつ	十一月	noviembre	JUU ICHI, diez y uno: once
+じゅうにがつ	十二月	diciembre	JUU NI, diez y dos: doce
+はる		primavera	en primavera HARÚ buen tiempo
+なつ		verano	NATSU, de Fairy Tail, es puro fuego: verano
+あき		otoño	AQUÍ caen las hojas: AKI
+ふゆ		invierno	FUU, YU... así sopla el frío
+クリスマス		Navidad	del inglés «Christmas»
+カレンダー		calendario	del inglés «calendar»
+いま	今	ahora	un IMÁn que te pega al presente
+じかん	時間	tiempo, horas	JI es hora y KAN, intervalo
+とき	時	momento, cuando	TOKI: el TIC del reloj
+とけい		reloj	TOKEI: TOCA mirar qué hora es
+ふん	分	minuto	en un minuto me FUI: FUN
+はん	半	y media	HAN dado las y media
+ごぜん	午前	por la mañana (a. m.)	GO es mediodía y ZEN, antes
+ごご	午後	por la tarde (p. m.)	GO es mediodía y GO, después
+あさ		mañana	ASA el pan para el desayuno
+ひる		mediodía	a mediodía HIErve el arroz: HIRU
+ゆうがた		tardecita	YUU es atardecer y GATA, rato
+ゆうべ		anoche	YUUBE: anoche vi un YOUTUBEr
+ばん		noche	de noche BAN todos a casa
+よる		noche	de noche YO RUgo
+ゆうぐれ		atardecer	YUU es tarde y GURE, oscurecer
+けさ		esta mañana	KE SÁbana tan calentita esta mañana
+こんばん		esta noche	KON es ahora y BAN, noche: como en KONBANwa
+まいあさ		todas las mañanas	MAI es cada y ASA, mañana
+まいばん		todas las noches	MAI es cada y BAN, noche
+あさごはん		desayuno	ASA es mañana y GOHAN, comida
+ひるごはん		comida	HIRU es mediodía y GOHAN, comida
+ばんごはん		cena	BAN es noche y GOHAN, comida
+まえ	前	antes, delante	el MAEstro va delante
+あと	後	después	ATO los zapatos después
+ご	後	después (de)	después del partido, el GOl se celebra
+すぐ		enseguida	SUGUro que llega enseguida
+もうすぐ		dentro de nada	MOU es ya y SUGU, enseguida
+# Colores y adjetivos
+いろ		color	IRO: el arcoIRIs de colores
+しろ	白	blanco	SHIRO es el perro blanco de Shin-chan
+しろい	白い	blanco (adj.)	SHIRO, blanco, con la I de los adjetivos
+くろ		negro	KUROneko es el gato negro
+くろい		negro (adj.)	KURO, negro, con la I de los adjetivos
+あか		rojo	AKA: AQUÍ hay sangre roja
+あかい		rojo (adj.)	AKA, rojo, con la I de los adjetivos
+あお		azul	AO: el AÑO empieza con cielo azul
+あおい		azul (adj.)	AO, azul, con la I de los adjetivos
+きいろ		amarillo	KI es amarillo e IRO, color
+きいろい		amarillo (adj.)	KIIRO, amarillo, con la I de los adjetivos
+ちゃいろ		marrón	CHA es té e IRO, color: color té
+ちゃいろい		marrón (adj.)	CHAIRO, marrón, con la I de los adjetivos
+おおきい	大きい	grande	OOKII: una O enorme, OO
+ちいさい	小さい	pequeño	CHIISAI: CHIquitín
+たかい	高い	alto, caro	TAKAI: el TACón es alto y caro
+ひくい		bajo	HIKUI: con HIPO te agachas, bajito
+やすい		barato	YASUI: YA SUbirá, ahora está barato
+ながい	長い	largo	NAGAI: la NAGA es una serpiente larga
+みじかい		corto	MIJIKAI: MI JICAra es corta
+あたらしい		nuevo	ATARASHII: ATARI saca consola nueva
+ふるい		viejo	FURUI: FUe RUIna, de tan viejo
+いい		bueno	«¡IIh, qué bien!»
+よい		bueno	la forma formal de II: VOY bien
+わるい		malo	WARUI: WARIo es malo
+あつい		caluroso	ATSUI: A TU Isla, que hace calor
+あつい		grueso	ATSUI: un ATÚN grueso
+うすい		fino, flojo	USUI: tan fino que ni se USa
+さむい		frío (tiempo)	SAMUI: el SAMUrái tirita
+つめたい		frío (al tacto)	TSUMETAI: TÚ METe la mano en el hielo
+あたたかい		templado	ATATAKAI: con ATAque de mantas, calentito
+すずしい		fresco	SUZUSHII: el SUSUrro del viento fresco
+あかるい		luminoso	AKARUI: AKA, rojo, como el sol al salir
+くらい		oscuro	KURAI: KURO, negro: oscuro
+ひろい		amplio	HIROI: HIROshima tiene avenidas amplias
+せまい		estrecho	SEMAI: SE MArca la pared, es estrecho
+おもい		pesado	OMOI: el HOMbro Oye: ¡pesa!
+かるい		ligero	KARUI: CARa y ligera, la fibra de carbono
+つよい		fuerte	TSUYOI: «¡TÚ y YO somos fuertes!»
+よわい		débil	YOWAI: «YO, ¡UAY!», se queja el débil
+はやい		rápido, temprano	HAYAI: ¡HALA, YA llegó!
+おそい		lento, tarde	OSOI: el OSO es lento
+おいしい		rico	OISHII: «¡OISHII!», gritan en los programas de cocina
+まずい		malo (sabor)	MAZUI: un MAZazo al paladar
+あまい		dulce	AMAI: AMAble y dulce
+からい		picante	KARAI: el KARÉ, curry, pica
+すっぱい		ácido	SUPPAI: «¡SUPA, AY!», qué ácido
+にがい		amargo	NIGAI: NI GAnas de probarlo
+おもしろい		interesante, divertido	OMOSHIROI: ¡O MÁS SHIROI, qué risa!
+つまらない		aburrido	TSUMARANAI: acaba en NAI, no: no divierte
+たのしい		divertido	TANOSHII: TAN OSHIIoso y feliz
+むずかしい		difícil	MUZUKASHII: MUcho ZUmo de cerebro
+やさしい		fácil, amable	YASASHII: ¡YA SÁ SHII!, fácil
+いそがしい		ocupado	ISOGASHII: de ISOGU, darse prisa
+かわいい		mono, bonito	KAWAII: lo dice todo fan de Pikachu
+きたない		sucio	KITANAI: KITA eso, está sucio
+あぶない		peligroso	ABUNAI: «¡ABUNAI!», ¡cuidado!
+いたい		doloroso	«¡ITAI!», ¡ay!
+ほしい		querer (algo)	HOSHII: pide un deseo a una HOSHI, estrella
+わかい		joven	WAKAI: joven, WAKe up temprano
+まるい		redondo	MARU es círculo: ○
+おおい		mucho, numeroso	OOI: OO, dos oes: muchas
+すくない		poco, escaso	SUKUNAI: acaba en NAI, no hay
+ちかい		cerca	CHIKAI: CHICA, ven cerca
+とおい		lejos	TOOI: un TOOOro a lo lejos
+ぬるい		tibio	NURUI: NO RUge el hervidor: tibio
+うるさい		ruidoso	«¡URUSAI!», ¡cállate!
+げんき		con energía, sano	GEN KI: «¿O-GENKI desu ka?»
+しずか		tranquilo	SHIZUKA: «SHHH», tranquilo
+にぎやか		animado	NIGIYAKA: el bar de NIGIri, animado
+きれい		bonito, limpio	KIREI: el REY limpio y guapo
+ゆうめい		famoso	YUUMEI: YOU, ME y todos lo conocen
+しんせつ		amable	SHINSETSU: SHIN, corazón, amable
+べんり		práctico	BENRI: VEN y RÍE, qué práctico
+ふべん		poco práctico	FU niega: FU-BEN, no BENRI
+すき		me gusta	SUKI: SUSHI, me gusta: SUKI
+きらい		no me gusta	KIRAI: KIRA, el de Death Note, no me gusta
+だいすき	大すき	me encanta	DAI es grande y SUKI, gustar
+じょうず		hábil	JOUZU: JO, SU dibujo es buenísimo
+へた		torpe	HETA: HE TArdado y me salió mal
+たいせつ		importante	TAISETSU: TAn SEnsaTo, lo importante primero
+だいじょうぶ		está bien, no pasa nada	«DAIJOUBU?», ¿estás bien?
+ひま		tiempo libre	HIMA: a la cIMA del sofá
+いや		desagradable	«¡IYA!», ¡que no!
+いろいろ		varios	IRO, IRO: color y color
+おなじ		mismo	ONAJI: O NADIe o el mismo
+たいへん		duro, grave	TAIHEN: TAn HENorme lío
+じょうぶ		robusto	JOUBU: JO, qué BUey más robusto
+りっぱ		magnífico	RIPPA: RICO PAlacio magnífico
+へいわ		paz	HEIWA: HEy, WApo, haya paz
+うれしい		contento	URESHII: «¡URRA, SHII!»
+# Verbos
+いく	行く	ir	IKU: Y CUándo vamos
+くる	来る	venir	KURU: CORRE, ven
+かえる		volver a casa	KAERU: CAERÚ en casa por la noche
+でる	出る	salir	DERU: DE Rato en rato salgo
+はいる	入る	entrar	HAIRU: «HAI», sí, y entras
+でかける	出かける	salir de casa	DERU es salir: DEKAKERU, a la calle
+つく		llegar	TSUKU: TUs CUñados llegan
+あるく		caminar	ARUKU: ARRUga el zapato de tanto andar
+はしる		correr	HASHIRU: ¡HAZ SHÍ y RUe, corre!
+とぶ		volar, saltar	TOBU: un TOBOgán y vuelas
+およぐ		nadar	OYOGU: en el hOYO de aGUa nado
+のぼる		subir	NOBORU: NO BOReal, pero subo
+のる		montar(se)	NORU: monto hacia el NORte
+おりる		bajar(se)	ORIRU: en la ORIlla me bajo
+まがる		girar, torcer	MAGARU: MAGO RUeda y gira
+わたる		cruzar	WATARU: cruzo el WATER, el agua
+とまる		pararse	TOMARU: TOMA, Relájate y para
+あう		encontrarse con	AU: «¡AÚpa!», al ver a un amigo
+まつ		esperar	MATSU: MATO el tiempo esperando
+たつ		ponerse de pie	TATSU: ¡TA-TSÚN!, en pie
+すわる		sentarse	SUWARU: SUAve sofá para sentarse
+みる	見る	ver, mirar	MIRU: MIRa
+みせる	見せる	enseñar, mostrar	MISERU: de MIRU, ver: hacer ver
+きく	聞く	escuchar, preguntar	KIKU: ¿QUI-CÚ?, escucha
+はなす	話す	hablar	HANASU: HANA y SUsana no paran de hablar
+いう		decir	IU: canta y dice IU, la cantante coreana
+よむ	読む	leer	YOMU: YO MUcho leo
+かく	書く	escribir	KAKU: CADA CUaderno, escrito
+かく		dibujar	KAKU: mangaKA dibuja
+おぼえる		memorizar	OBOERU: el OBOE me lo sé de memoria
+わすれる		olvidar	WASURERU: WASUREMONO es algo olvidado
+わかる	分かる	entender	WAKARU: «WAKARImashita», entendido
+しる		saber	SHIRU: SHI, RUbén lo sabe
+おしえる		enseñar	OSHIERU: OS ENSEÑO, OSHIEru
+ならう		aprender	NARAU: en NARA aprendí
+こたえる		responder	KOTAERU: de KOTAE, respuesta
+べんきょうする		estudiar	BENKYOU, estudio, y SURU, hacer
+れんしゅうする		practicar	RENSHUU, práctica, y SURU, hacer
+たべる	食べる	comer	TABERU: en la TABERna se come
+のむ		beber	NOMU: el gNOMO bebe
+すう		fumar, aspirar	SUU: el sonido de aspirar, SUUU
+つくる		hacer, crear	TSUKURU: TU CURry lo haces tú
+まぜる		mezclar	MAZERU: con un MAZo mezclo
+きる		cortar	KIRU: haraKIRI, cortar el vientre
+あらう		lavar	ARAU: ARAÑA el plato hasta lavarlo
+せんたくする		hacer la colada	SENTAKU, colada: SENTAdo miro la lavadora
+そうじする		limpiar	SOUJI: SOlo JIrones de polvo
+かう		comprar	KAU: CAO, compro una vaca, COW
+うる		vender	URU: en URUguay vendo
+はらう		pagar	HARAU: HARÁ Usted el pago
+かす		prestar	KASU: mi CASa te la presto
+かりる		tomar prestado	KARIRU: CARo, así que lo pido prestado
+かえす		devolver	KAESU: KAERU vuelve; KAESU, devuelvo
+あげる		dar	AGERU: AHÍ GEnaro, te lo doy
+もらう		recibir	MORAU: MORAs que me han regalado
+くれる		dar (a mí)	KURERU: QUIERen dármelo
+わたす		entregar	WATASU: de WATARU, cruzar: hacer llegar
+おくる		enviar	OKURU: OCURre y lo envío
+もつ		tener, sostener	MOTSU: MONO y MOTSU: sostengo cosas
+もっていく	もって行く	llevar	MOTSU es sostener e IKU, ir
+もってくる	もって来る	traer	MOTSU es sostener y KURU, venir
+とる		coger	TORU: el TORero coge la capa
+とる		hacer (fotos)	TORU: también «coges» la foto
+おく		poner, dejar	OKU: OCUpa un sitio en la mesa
+ならべる		poner en fila	NARABERU: las NARAnjas en fila
+ならぶ		hacer cola	NARABU: NARAnjas en cola
+あける		abrir	AKERU: «AQUÍ, abre»: AKERU
+あく		abrirse	AKU: ¡A CUbierto, se abre!
+しめる		cerrar, abrochar	SHIMERU: ShIMple: cierra
+しまる		cerrarse	SHIMARU: como SHIMERU, pero solo
+つける		encender	TSUKERU: TÚ, QUÉ RUin, enciende la luz
+けす		apagar, borrar	KESU: KESHIgomu, goma de borrar
+つく		encenderse	TSUKU: TÚ CUentas y se enciende
+きえる		apagarse	KIERU: QUIERe irse la luz
+いれる	入れる	meter	IRERU: como IRIguchi, entrada
+だす	出す	sacar	DASU: DA SU cartera y saca
+おす		empujar	OSU: el OSO empuja
+ひく		tirar, tocar (cuerdas)	HIKU: HICe sonar la guitarra
+きる		ponerse (ropa)	KIRU: como en KImono, ropa
+ぬぐ		quitarse (ropa)	NUGU: me quedo desNUdo: NUGU
+はく		ponerse (calzado)	HAKU: HAKU se pone los zapatos
+かぶる		ponerse (sombrero)	KABURU: CABe en la cabeza
+かける		colgar, llamar	KAKERU: CADA vez QUE RUge, cuelgo el teléfono
+あびる		ducharse	ABIRU: ABRo el grifo y me ducho
+おきる		levantarse	OKIRU: «¡OKEY!», me levanto
+ねる		dormir	NERU: NERUda dormía la siesta
+やすむ	休む	descansar	YASUMU: YA SUeño MUcho
+はたらく		trabajar	HATARAKU: HARTO de trabajar
+つとめる		estar empleado	TSUTOMERU: TSUTOMU va a la oficina
+つかう		usar	TSUKAU: TSUKAI, quien usa magia: MAHOUTSUKAI
+つかれる		cansarse	TSUKARERU: «¡TSUKARETA!», qué cansancio
+あそぶ		jugar, divertirse	ASOBU: ASOmo y BUsco con quién jugar
+うたう		cantar	UTAU: UTA, canción
+さんぽする		pasear	SANPO: SANcho Panza pasea
+りょこうする		viajar	RYOKOU, viaje, y SURU, hacer
+けっこんする		casarse	KEKKON, boda, y SURU, hacer
+する		hacer	SURU: SUdo y RUgo, pero lo hago
+やる		hacer (informal)	YARU: ¡YA lo haRÚ!
+できる		poder, saber hacer	DEKIRU: «DEKITA!», ¡lo logré!
+ある		haber (cosas)	ARU: ARUcas está ahí, y no se mueve
+いる		haber (seres vivos)	IRU: IRÚ puede ir: está vivo
+いる		necesitar	IRU: necesito IR Urgente
+すむ		vivir, residir	SUMU: en SU MUndo vive
+うまれる	生まれる	nacer	UMARERU: del mar, UMI, nació la vida
+しぬ		morir	SHINU: SHInigami, dios de la muerte
+なる		convertirse en	NARU: NARUto llegará a ser hokage
+なくす		perder	NAKUSU: NAI, no hay: lo perdí
+なく		llorar, cantar (animales)	NAKU: NAdie CUida al que llora
+わらう		reír	WARAU: «¡WARA, WARA!», ríe
+こまる		tener un problema	KOMARU: en COMA, qué apuro
+はじまる		empezar	HAJIMARU: de HAJIME, principio
+おわる		terminar	OWARU: de OWARI, fin
+かかる		tardar, costar	KAKARU: CACHARro lento, cuánto tarda
+ちがう		ser distinto	CHIGAU: «¡CHIGAU!», ¡no es eso!
+まける		perder (un juego)	MAKERU: MÁs QUE RUin, perdí el juego
+さす		abrir (paraguas)	SASU: ¡ZAS!, abro el paraguas
+はる		pegar	HARU: con cola, HARÚ que pegue
+みがく		cepillar, pulir	MIGAKU: MI GAto no se cepilla
+さく		florecer	SAKU: SAKUra florece
+ふく		soplar	FUKU: «FUUU», sopla
+たのむ		pedir	TANOMU: TÁNta MUsa, te pido
+よぶ		llamar	YOBU: «¡YO, BUeno, ven!», llamo
+# Adverbios
+とても		muy	TOTEMO: un TÓTEM muy alto
+たいへん		muy, terriblemente	TAIHEN: TAn HENorme que se dice «muy»
+たくさん		mucho	TAKUSAN: TAntos CUervos en SAN Juan
+おおぜい		mucha gente	OO es mucho: OOZEI de gente
+すこし		un poco	SUKOSHI: SU COCHIto pequeño
+ちょっと		un momento, un poco	«CHOTTO MATTE», espera un poco
+もっと		más	MOTTO: su lema, su MOTO: ¡más!
+いちばん		el que más	ICHIBAN, el número uno
+だいたい		más o menos	DAITAI: DA y TAI, más o menos
+ぜんぶ		todo	ZENBU: ZEN, todo en calma
+ぜんぜん		nada, en absoluto	ZEN ZEN: dos veces todo... no
+あまり		no mucho	AMARI: A MARÍa no le gusta mucho
+よく		bien, a menudo	YOKU: de YOI, bueno
+いつも		siempre	ITSUMO: es tuyo SIEMPRE: ITSU, cuándo, MO, también
+ときどき		a veces	TOKI es momento: TOKI, TOKI
+たいてい		normalmente	TAITEI: TArde TEI, té, normalmente
+たぶん		quizás	TABUN: TAl vez BUeNo
+もう		ya	MOU: «¡MOU!», ¡ya está bien!
+まだ		todavía	MADA: MADArá, todavía no
+また		otra vez	«MATA ne», nos vemos otra vez
+もういちど	もう一ど	una vez más	MOU, más, e ICHIDO, una vez
+ゆっくり		despacio	YUKKURI: YUKa cocida despacio
+はやく		deprisa	«¡HAYAKU!», ¡date prisa!
+まっすぐ		recto	MASSUGU: MÁS SUGUro, todo recto
+いっしょに		juntos	ISSHO NI: IS SHOw para dos
+ほんとうに	本とうに	de verdad	HONTOU es verdad
+ちょうど		justo	CHOUDO: CHOque DOnde justo
+はじめに		en primer lugar	HAJIME es principio
+いろいろな		varios (tipos)	IRO, color: de varios colores
+だけ		solo	DAKE: DA QUE solo hay uno
+ぐらい		más o menos	GURAI: GUAY, más o menos eso
+ずつ		cada uno	ZUTSU: uno a uno, ZUmo para TSUs amigos
+ほか		otro	HOKA: HOlA, CAmbio a otro
+つぎ		siguiente	TSUGI: el siguiente, TÚ, SIGUE
+さき	先	antes, primero	OSAKI NI: «me voy antes que tú»
+# Preguntar y señalar
+なに	何	qué	NANI?!, el grito de todos los memes
+なん	何	qué	NAN desu ka: ¿qué es?
+だれ		quién	DARE: ¿a quién se lo DARÉ?
+どなた		quién (cortés)	DONATA: DOÑA... ¿qué más?
+いつ		cuándo	ITSU: «IT'S?», ¿es ya?
+どこ		dónde	DOKO: DÓnde está el COco
+どちら		cuál, por dónde	DOCHIRA: DOs CHIcas, ¿cuál?
+どっち		cuál (informal)	DOCCHI: DOCHIRA, más corto
+どれ		cuál	DORE: DO, RE... ¿cuál toco?
+どの		qué (cosa)	DONO hon: ¿qué libro?
+どう		cómo, qué tal	DOU desu ka: ¿qué tal?
+どうして		por qué	DOUSHITE: el gatito que llora «DOUSHITE...»
+なぜ		por qué	NAZE: NAdie SÉ por qué
+いかが		qué tal (cortés)	IKAGA desu ka: ¿le apetece?
+どんな		qué tipo de	DONNA: ¿qué tipo de DOÑA?
+いくつ		cuántos años	O-IKUTSU: ¿cuántos años tiene?
+これ		esto	KO es aquí, conmigo: KORE
+それ		eso	SO es ahí, contigo: SORE
+あれ		aquello	A es allá, lejos: ARE
+この		este	KONO sekai: este mundo
+その		ese	SONO: ese SONIDO que oyes
+あの		aquel	«ANO...» se dice al dudar
+ここ		aquí	KOKO: el COCO está aquí
+そこ		ahí	SOKO: el SÓCALO está ahí
+あそこ		allí	ASOKO: ASOma, allí
+こちら		por aquí, esta persona	KOCHIRA: así se presenta a alguien
+こっち		por aquí (informal)	KOCCHI: ven al COCHE, por aquí
+そちら		por ahí	SO es ahí: SOCHIRA
+そっち		por ahí (informal)	SOCHIRA, más corto
+あちら		por allí	A es allá: ACHIRA
+あっち		por allí (informal)	ACHIRA, más corto
+こんな		así, como este	KON NA: CON esto, así
+なにか	何か	algo	NANI es qué, y KA, duda
+だれか		alguien	DARE es quién, y KA, duda
+どこか		algún sitio	DOKO es dónde, y KA, duda
+# Saludos y enlaces
+おはよう		buenos días	OHAYO se dice como el estado de OHIO
+おはようございます		buenos días (formal)	OHAYOU con el GOZAIMASU de cortesía
+こんにちは		hola	KONNICHI es este día: «este día, ¿qué tal?»	ko n ni chi wa
+こんばんは		buenas noches (al llegar)	KONBAN es esta noche	ko n ba n wa
+おやすみなさい		buenas noches (al dormir)	de YASUMU, descansar
+さよなら		adiós	SAYONARA, baby
+さようなら		adiós (formal)	SAYONARA, con la O larga
+じゃあ		bueno, entonces	JAA, mata ne: bueno, hasta luego
+では		entonces (formal)	DEWA: así empieza la clase	de wa
+またあした		hasta mañana	MATA es otra vez y ASHITA, mañana
+ありがとう		gracias	ARIGATOU: «ARI, GATO», gracias a tu gato
+ありがとうございます		muchas gracias	ARIGATOU con GOZAIMASU de cortesía
+どういたしまして		de nada	«Don't touch my mustache», dicen en inglés
+どうも		gracias, hola	DOUMO: el mister Roboto dice DOMO
+どうぞ		adelante, por favor	DOUZO: DOS, O tres, sírvase
+ください		por favor (deme)	KUDASAI: en todas las clases de japonés
+おねがいします		por favor	ONEGAI: el videojuego Onegai Teacher
+すみません		perdón, disculpe	SUMIMASEN: para llamar al camarero
+ごめんなさい		lo siento	GOMEN ne: perdona
+しつれいします		con permiso	al entrar en el despacho
+はじめまして		encantado	HAJIME es principio: primera vez
+どうぞよろしく		un placer	tras decir tu nombre: YOROSHIKU
+いただきます		buen provecho (al empezar)	juntando las manos, antes de comer
+ごちそうさま		gracias por la comida	al terminar de comer
+いらっしゃいませ		bienvenido (tiendas)	lo gritan al entrar en la tienda
+もしもし		¿diga?	así se contesta al teléfono
+はい		sí	«HAI!», como un soldado
+ええ		sí (suave)	«EE», asintiendo
+いいえ		no	I-I-E: tres sonidos para un no
+そう		así es	SOU desu: así es
+わかりました	分かりました	entendido	de WAKARU, entender
+けっこうです		no, gracias	KEKKOU: qué bueno, pero no
+おげんきですか		¿cómo está?	GENKI es estar con energía
+そして		y entonces	SOSHITE: y así, SOSHITE...
+それから		después de eso	SORE es eso y KARA, desde
+それでは		pues entonces	SORE es eso y DEWA, entonces	so re de wa
+でも		pero	DEMO: la DEMO mola, pero es corta
+しかし		sin embargo	SHIKASHI: SHIKA, ciervo... sin embargo
+だから		por eso	DAKARA: KARA es desde: desde ahí, por eso
+から		desde, porque	KARA: CARA al inicio, desde
+まで		hasta	MADE: hasta donde MADuró
+と		y, con	TÚ y yo: TO
+や		y (entre otros)	YA hay más cosas en la lista
+も		también	MOnto yo también: MO
+か		¿...?	KA al final hace la pregunta
+ね		¿verdad?	NE? como «¿no?»
+よ		¡eh!	YO: «¡que sí, YO!»
