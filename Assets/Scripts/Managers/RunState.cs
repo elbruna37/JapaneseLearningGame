@@ -4,6 +4,9 @@
 [System.Serializable]
 public class RunState
 {
+    // Nivel del juego al que se juega. Las partidas guardadas de antes no lo tienen: son del tutorial
+    public CourseLevel level = CourseLevel.Tutorial;
+
     // Semilla de la partida: de ella sale todo el azar (ver RunRandom)
     public int seed;
     // Páginas superadas, contando los repasos. Cada una tiene su propio azar
@@ -57,6 +60,7 @@ public class RunState
     public void Reset()
     {
         finishedRuns++;
+        level = CourseLevel.Tutorial;
         page = 0;
         act = FirstAct;
         round = 1;

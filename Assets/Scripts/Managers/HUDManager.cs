@@ -77,6 +77,9 @@ public class HUDManager : MonoBehaviour
     [SerializeField] private RectMask2D[] masksConfirm;
     [SerializeField, TextArea] private string quitQuestion = "¿Seguro que quieres salir?";
     [SerializeField, TextArea] private string newRunQuestion = "Tienes una partida guardada. ¿Borrarla y empezar otra?";
+    [Header("Nivel 1")]
+    [Tooltip("El botón Nivel 1 del menú: se ve apagado hasta que se vence al jefe del tutorial")]
+    [SerializeField] private CanvasGroup level1Button;
     private System.Action onConfirm;   // lo que se hace si se responde que sí
 
     private GraphicRaycaster[] pageRaycasters; // los clics de los Canvas de las páginas
@@ -104,6 +107,7 @@ public class HUDManager : MonoBehaviour
 
         confirmPanel.SetActive(false);
         RefreshLoadButton();
+        RefreshLevel1Button();
     }
 
     private void OnDestroy()
@@ -298,17 +302,22 @@ public class HUDManager : MonoBehaviour
     }
 
     // Botón Tutorial: partida nueva. Si hay una guardada se perdería, así que antes pregunta
-    public void StartTutorial()
+    public void StartTutorial() => StartLevel(CourseLevel.Tutorial);
+
+    // Botón Nivel 1: igual que el del tutorial, pero solo si ya se ha completado
+    public void StartLevel1() => StartLevel(CourseLevel.N5);
+
+    void StartLevel(CourseLevel level)
     {
-        if (leavingMenu) return;
-        if (SaveGame.Exists) Ask(newRunQuestion, StartNewRun);
-        else StartNewRun();
+        if (leavingMenu || !PlayerProgress.IsUnlocked(level)) return;
+        if (SaveGame.Exists) Ask(newRunQuestion, () => StartNewRun(level));
+        else StartNewRun(level);
     }
 
-    void StartNewRun()
+    void StartNewRun(CourseLevel level)
     {
         if (leavingMenu) return;
-        GameManager.Instance.NewRun();
+        GameManager.Instance.NewRun(level);
         OpenSelector();
     }
 
@@ -366,14 +375,18 @@ public class HUDManager : MonoBehaviour
         CloseConfirm();
         ShowMasks(masksMainMenu);
         RefreshLoadButton();
+        RefreshLevel1Button();
         canvasMenu.SetActive(true);
     }
 
-    void RefreshLoadButton()
+    void RefreshLoadButton() => SetMenuButton(loadButton, SaveGame.Exists);
+    void RefreshLevel1Button() => SetMenuButton(level1Button, PlayerProgress.IsUnlocked(CourseLevel.N5));
+
+    // Apagado no se puede pulsar ni reacciona al ratón
+    void SetMenuButton(CanvasGroup button, bool available)
     {
-        bool saved = SaveGame.Exists;
-        loadButton.alpha = saved ? 1f : loadDisabledAlpha;
-        loadButton.interactable = loadButton.blocksRaycasts = saved;
+        button.alpha = available ? 1f : loadDisabledAlpha;
+        button.interactable = button.blocksRaycasts = available;
     }
 
     // ---------- Pregunta de sí o no, en la página derecha del menú ----------

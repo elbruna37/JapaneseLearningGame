@@ -48,6 +48,8 @@ public class GameManager : MonoBehaviour
     public int BossAct => ActCount + 1;
     public bool IsBossAct => bossActEnabled && run.act == BossAct;
     public bool IsReviewAct => run.act == RunState.FirstAct;
+    // El Nivel 1 todavía no tiene tipos de nivel propios: de momento no sale del acto 0, que es solo el repaso
+    bool OnlyHasReview => run.level != CourseLevel.Tutorial;
     public int RoundsInCurrentAct => roundsPerAct.Length == 0 ? 1 : roundsPerAct[Mathf.Clamp(run.act - 1, 0, roundsPerAct.Length - 1)];
 
     // Se lanza una vez cuando la vida llega a 0. HUDManager lo escucha para mostrar el game over.
@@ -119,13 +121,14 @@ public class GameManager : MonoBehaviour
     // EMPEZAR, GUARDAR Y CARGAR
     // =========================
 
-    public void NewRun()
+    public void NewRun(CourseLevel level)
     {
         run.Reset();
+        run.level = level;
         run.seed = fixedSeed != 0 ? fixedSeed : RunRandom.NewSeed();
         run.bookmarkRandom = RunRandom.For(RandomStream.Bookmarks);
         life = MaxLife;
-        Debug.Log("Partida nueva. Semilla: " + run.seed);
+        Debug.Log("Partida nueva: " + level.DisplayName() + ". Semilla: " + run.seed);
         BeginRun();
     }
 
@@ -219,11 +222,12 @@ public class GameManager : MonoBehaviour
         BookmarkPlay.ClearAct();
     }
 
-    // Repaso acabado. En el acto 0 es lo único que hay y se pasa al 1, sin recompensa. En los demás es una página extra
+    // Repaso acabado. En el acto 0 es lo único que hay y se pasa al 1, sin recompensa. En los demás es una página extra.
+    // Mientras el nivel no tenga nada más que el repaso, se queda en el acto 0 y el selector lo vuelve a ofrecer
     public void CompleteReview()
     {
         run.page++;
-        if (IsReviewAct) run.act++;
+        if (IsReviewAct && !OnlyHasReview) run.act++;
     }
 
     // Lo llama BookmarkPlay con cada acierto
@@ -253,7 +257,7 @@ public class GameManager : MonoBehaviour
         BookmarkUnlocks.ActCompleted();
         BookmarkUnlocks.BossDefeated();
 
-        // Provisional, hasta que exista el Nivel 1: entonces la partida seguirá, y aquí se cobrará Economy.RewardBossDefeated
+        // El Nivel 1 se empieza desde el menú, en una partida nueva. Economy.RewardBossDefeated sigue sin usarse
         EndRun();
         HUDManager.Instance.ShowVictory();
     }
