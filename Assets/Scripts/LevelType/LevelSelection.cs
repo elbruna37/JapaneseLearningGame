@@ -25,34 +25,43 @@ public class LevelSelection : MonoBehaviour
         ClearButtons();
 
         SeededRandom random = RunRandom.For(RandomStream.Selector, GameManager.Instance.run.page);
-        List<LevelType> options = GetRandomOptions(optionsCount, random);
-
-        for (int i = 0; i < options.Count; i++)
+        if (GameManager.Instance.IsReviewNext) AddReviews();
+        else if (GameManager.Instance.IsBossAct) AddBoss();
+        else
         {
-            var option = options[i];
-
-            var btn = Instantiate(buttonPrefab, container);
-            if (option == LevelType.Boss)
-            {
-                RunState run = GameManager.Instance.run;
-                if (run.boss == BossType.None) run.boss = BossCatalog.PickRandom();
-                btn.SetupBoss(run.boss);
-            }
-            else
-            {
-                KanaScript script = random.Value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana;
-                // Justo después de un repaso toca lo que se ha repasado
-                RunState run = GameManager.Instance.run;
-                if (run.lastPageWasExtra) script = run.reviewScript;
-                btn.Setup(option, script, Detail(option, script));
-            }
-
-            RectTransform rt = btn.GetComponent<RectTransform>();
-
-            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, centerY + buttonSpacing * ((options.Count - 1) / 2f - i));
-
-            buttons.Add(btn);
+            foreach (LevelType type in GetRandomOptions(optionsCount, random))
+                AddOption(type, random.Value < 0.5f ? KanaScript.Hiragana : KanaScript.Katakana);
         }
+
+        for (int i = 0; i < buttons.Count; i++)
+        {
+            RectTransform rt = buttons[i].GetComponent<RectTransform>();
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, centerY + buttonSpacing * ((buttons.Count - 1) / 2f - i));
+        }
+    }
+
+    // Antes de cada acto solo hay repaso, y el jugador elige con qué escritura. El del nivel 1 es de sus palabras: no hay que elegir
+    void AddReviews()
+    {
+        AddOption(LevelType.Review, KanaScript.Hiragana);
+        if (GameManager.Instance.run.level == CourseLevel.Tutorial) AddOption(LevelType.Review, KanaScript.Katakana);
+    }
+
+    // En el acto del jefe solo hay una opcion: el jefe
+    void AddBoss()
+    {
+        RunState run = GameManager.Instance.run;
+        if (run.boss == BossType.None) run.boss = BossCatalog.PickRandom();
+        AddButton().SetupBoss(run.boss);
+    }
+
+    void AddOption(LevelType type, KanaScript script) => AddButton().Setup(type, script, Detail(type, script));
+
+    LevelOptionButton AddButton()
+    {
+        LevelOptionButton button = Instantiate(buttonPrefab, container);
+        buttons.Add(button);
+        return button;
     }
 
     // Lo que se lee debajo del nombre del nivel, en su boton
@@ -63,7 +72,7 @@ public class LevelSelection : MonoBehaviour
             case LevelType.Test: return script.ToString();
             case LevelType.Pairs: return pairsLevel.Description(script);
             case LevelType.Review: return GameManager.Instance.run.level == CourseLevel.Tutorial
-                ? "Descubrir el patrón: " + script.ToString().ToLowerInvariant() : "Descubrir el patrón";
+                ? script.ToString() : "Descubrir el patrón";
             default: return "";
         }
     }
@@ -72,24 +81,10 @@ public class LevelSelection : MonoBehaviour
     // se muestran solo los que hay (antes salían repetidos: 3 botones con 2 tipos).
     List<LevelType> GetRandomOptions(int count, SeededRandom random)
     {
-        RunState run = GameManager.Instance.run;
-
-        // El acto 0 es solo un repaso
-        if (GameManager.Instance.IsReviewAct)
-            return new List<LevelType> { LevelType.Review };
-
-        // En el acto del jefe solo hay una opcion: el jefe
-        if (GameManager.Instance.IsBossAct)
-            return new List<LevelType> { LevelType.Boss };
-
         List<LevelType> allTypes = new List<LevelType>((LevelType[])System.Enum.GetValues(typeof(LevelType)));
 
-        // Los tipos que aun no estan hechos (Writing, tienda, repaso, jefe) no se ofrecen
+        // Los tipos que aun no estan hechos (Writing) no se ofrecen. El repaso y el jefe tienen su momento
         allTypes.RemoveAll(t => !t.IsOfferedInSelector());
-
-        // Nunca dos paginas extra seguidas (p. ej. tienda y despues repaso)
-        if (run.lastPageWasExtra)
-            allTypes.RemoveAll(t => t.IsExtraPage());
 
         // Barajar (Fisher-Yates)
         for (int i = allTypes.Count - 1; i > 0; i--)

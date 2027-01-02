@@ -29,6 +29,8 @@ public class VocabularyPage : MonoBehaviour
     [SerializeField] private int columns = 4;
     [SerializeField] private int rows = 12;
     [SerializeField] private Vector2 cellStep = new Vector2(0.292f, 0.108f);
+    [Tooltip("Lo que baja la primera fila de un tema desde la última del anterior, con el nombre en medio")]
+    [SerializeField] private float themeStep = 0.24f;
     [Tooltip("Con más letras que estas, la palabra se parte en dos líneas y se escribe con el tamaño pequeño")]
     [SerializeField] private int maxLettersInLine = 7;
     [SerializeField] private float cellFontSize = 0.07f;
@@ -68,14 +70,16 @@ public class VocabularyPage : MonoBehaviour
     [SerializeField] private Color unknownColor = new Color(0.11f, 0.153f, 0.2f, 0.35f);
     [SerializeField] private Color frameColor = new Color(0.11f, 0.153f, 0.2f, 0.6f);
 
-    class Page
+    // Un tema en una hoja. 'top' es lo que baja desde el sitio de la primera casilla
+    class Section
     {
         public string theme;
         public List<Vocabulary.Word> words;
+        public float top;
     }
 
-    private readonly List<Page> pages = new List<Page>();
-    private readonly List<GameObject> cells = new List<GameObject>();
+    private readonly List<List<Section>> pages = new List<List<Section>>();
+    private readonly List<GameObject> cells = new List<GameObject>();   // las casillas y los nombres de los temas, menos el primero
     private readonly List<GameObject> drawn = new List<GameObject>();   // las letras y el romaji de la página derecha
     private int page;
     private Button selected;
@@ -109,13 +113,24 @@ public class VocabularyPage : MonoBehaviour
     {
         for (int i = 0; i < tabs.Length; i++) Paint(tabs[i], i == level - 1 ? selectedColor : inkColor);
 
-        // Cada tema empieza en una hoja nueva
+        // En cada hoja van los temas que quepan enteros. El que no cabe empieza en la siguiente
         pages.Clear();
         int size = columns * rows, seen = 0, total = 0;
+        float room = (rows - 1) * cellStep.y, end = 0f;   // hasta dónde se puede bajar y por dónde va la hoja
         foreach (Vocabulary.Theme theme in Vocabulary.Level(level))
         {
             for (int i = 0; i < theme.words.Count; i += size)
-                pages.Add(new Page { theme = theme.name, words = theme.words.Skip(i).Take(size).ToList() });
+            {
+                var section = new Section { theme = theme.name, words = theme.words.Skip(i).Take(size).ToList(), top = end + themeStep };
+                float height = (section.words.Count - 1) / columns * cellStep.y;
+                if (pages.Count == 0 || section.top + height > room + 0.001f)
+                {
+                    pages.Add(new List<Section>());
+                    section.top = 0f;
+                }
+                pages[pages.Count - 1].Add(section);
+                end = section.top + height;
+            }
             seen += theme.words.Count(w => KanaStats.IsWordSeen(w.key));
             total += theme.words.Count;
         }
@@ -143,14 +158,27 @@ public class VocabularyPage : MonoBehaviour
         bool any = pages.Count > 0;
         note.SetActive(any);
         SetHint(any ? emptyHint : "");
-        themeName.text = any ? pages[page].theme : "";
+        themeName.text = any ? pages[page][0].theme : "";
         pageNumber.text = any ? (page + 1) + "/" + pages.Count : "";
         previous.gameObject.SetActive(page > 0);
         next.gameObject.SetActive(page < pages.Count - 1);
         if (!any) return;
 
-        for (int i = 0; i < pages[page].words.Count; i++)
-            AddCell(pages[page].words[i], new Vector2(i % columns * cellStep.x, -(i / columns) * cellStep.y));
+        foreach (Section section in pages[page])
+        {
+            if (section.top > 0f) AddThemeName(section);
+            for (int i = 0; i < section.words.Count; i++)
+                AddCell(section.words[i], new Vector2(i % columns * cellStep.x, -section.top - i / columns * cellStep.y));
+        }
+    }
+
+    // El nombre de los temas que no son el primero de la hoja, encima de sus casillas
+    void AddThemeName(Section section)
+    {
+        TMP_Text label = Instantiate(themeName, themeName.transform.parent);
+        cells.Add(label.gameObject);
+        label.rectTransform.anchoredPosition += Vector2.down * section.top;
+        label.text = section.theme;
     }
 
     // Escribe una casilla. Si la palabra todavía no se ha visto lleva un ? y no se puede pulsar

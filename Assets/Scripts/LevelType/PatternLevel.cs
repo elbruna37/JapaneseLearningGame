@@ -8,9 +8,9 @@ using UnityEngine.UI;
 
 // Repaso "Descubrir el patrón": en la página izquierda hay 4 palabras con un kana en común y hay que rodearlo.
 // Los descubiertos se quedan en la página derecha con su romaji y su truco. Son varios tableros, cada vez más difíciles.
-// Prepara para lo que viene: en el tutorial, los kana del acto en la escritura que tocará después (ver LevelSelection);
+// Prepara para lo que viene: en el tutorial, los kana del acto siguiente, en hiragana o katakana según elija el jugador;
 // en el nivel 1, sus palabras.
-// Es una página extra: no cuenta como acto (menos en el acto 0, que es solo este nivel), no se pierde vida y los pesos de los kana no cambian. Por eso tampoco es
+// Va entre un acto y el siguiente: no cuenta como acto (menos en el acto 0, que es solo este nivel), no se pierde vida y los pesos de los kana no cambian. Por eso tampoco es
 // un nivel para los marcapáginas (no llama a BookmarkPlay).
 // Entre tableros no se pasa la hoja: las palabras se desvanecen y se escriben las nuevas.
 // Va en un hijo de Tutorial; HUDManager lo activa al entrar en el nivel.

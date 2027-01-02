@@ -1,4 +1,4 @@
-# Paso 1: personas
+# Personas
 わたし		yo	¿quién se ha comido el WASabi? WATASHI
 がくせい	学生	estudiante	GAKU es estudiar y SEI, persona
 せんせい	先生	profesor	SENSEI: el que nació (SEI) antes (SEN)
@@ -9,7 +9,7 @@
 に	二	dos	NI uno NI otro: son dos
 さん	三	tres	SAN Pedro negó tres veces
 し	四	cuatro	suena como «muerte» en japonés: por eso se evita
-# Paso 2: preguntar
+# Preguntar
 はい		sí	«HAI!», como un soldado
 いいえ		no	I-I-E: tres sonidos para un no
 なに	何	qué	NANI?!, el grito de todos los memes
@@ -20,7 +20,7 @@
 みず	水	agua	MIZU: el MIZUkage manda en la aldea del agua
 パン		pan	del portugués «pão»
 ご	五	cinco	un GOl por cada dedo de la mano
-# Paso 3: cosas de clase
+# Cosas de clase
 ほん	本	libro	manga tankouBON: HON es libro
 ノート		cuaderno	del inglés «notebook», cortado
 かばん		bolso	KABAN todas las cosas en el bolso
@@ -31,7 +31,7 @@
 ろく	六	seis	seis amigos bailan ROCK
 しち	七	siete	SHICHInin no samurai: Los siete samuráis
 はち	八	ocho	HACHIko, el perro fiel, llevaba un ocho en el nombre
-# Paso 4: la escuela
+# La escuela
 がっこう	学校	escuela	GAKU es estudiar y KOU, escuela
 つくえ		escritorio	TSUKUE: ahí ESTUdié para el examen
 いす		silla	I-SU: «Y SUbe los pies a la silla»

@@ -50,11 +50,8 @@ public class RunState
     public int bestStreak = 0;
     public float seconds = 0f;   // tiempo jugado
 
-    // Última página que no es un acto (repaso): no se ofrecen dos seguidas
-    public LevelType lastExtraPage = LevelType.Review;
-    public bool lastPageWasExtra = false;
-    // La escritura del último repaso: el nivel que viene justo después es de la misma
-    public KanaScript reviewScript = KanaScript.Hiragana;
+    // Antes de jugar el acto hay que hacer su repaso (ver GameManager.IsReviewNext)
+    public bool reviewPending = false;
 
     // Jefe del acto final, elegido al azar al llegar a él
     public BossType boss = BossType.None;
@@ -80,8 +77,7 @@ public class RunState
         hitStreak = 0;
         bestStreak = 0;
         seconds = 0f;
-        lastPageWasExtra = false;
-        reviewScript = KanaScript.Hiragana;
+        reviewPending = false;
         boss = BossType.None;
     }
 }

@@ -46,15 +46,13 @@ public static class LevelTypeExtensions
         switch (type)
         {
             case LevelType.Writing:
+            case LevelType.Review: // el repaso no se elige: va entre un acto y el siguiente
             case LevelType.Boss:   // el jefe no se elige: es el único tipo del acto del jefe
                 return false;
             default:
                 return true;
         }
     }
-
-    // El repaso es una página entre actos: no cuenta como acto ni lo hace avanzar (salvo en el acto 0, que es solo un repaso)
-    public static bool IsExtraPage(this LevelType type) => type == LevelType.Review;
 }
 
 [System.Serializable]
@@ -74,7 +72,8 @@ public class LevelManager : MonoBehaviour
 
     public LevelType currentLevelType;
 
-    // Escritura del nivel actual, sorteada al crear su botón. LevelGenerator la lee para elegir el bloque del XML
+    // Escritura del nivel actual: la de su botón (en el repaso la elige el jugador; en los demás se sortea).
+    // LevelGenerator la lee para elegir el bloque del XML
     // y los sprites, y PairsLevel para los tableros con un solo tipo de kana
     public KanaScript currentScript = KanaScript.Hiragana;
 
@@ -146,9 +145,6 @@ public class LevelManager : MonoBehaviour
                 break;
 
             case LevelType.Review:
-                GameManager.Instance.run.lastPageWasExtra = true;
-                GameManager.Instance.run.reviewScript = currentScript;
-                GameManager.Instance.run.lastExtraPage = currentLevelType;
                 HUDManager.Instance.ShowLevel(currentLevelType);
                 break;
 
@@ -156,10 +152,6 @@ public class LevelManager : MonoBehaviour
                 HUDManager.Instance.ShowLevel(LevelType.Boss);
                 break;
         }
-
-        // Cualquier acto normal deja libre la siguiente página extra
-        if (!currentLevelType.IsExtraPage())
-            GameManager.Instance.run.lastPageWasExtra = false;
     }
 
 }
