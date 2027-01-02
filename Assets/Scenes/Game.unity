@@ -14707,7 +14707,7 @@ MonoBehaviour:
   sheetNumber: {fileID: 1390809979}
   bookmarkPrefab: {fileID: 2059149568166810777, guid: c6dca4467ceb4a61b0a7edfa52ba982d, type: 3}
   scale: 0.3
-  columnStep: 0.42
+  columnStep: 0.36
   columns: 3
   rowHeights:
   - 0
