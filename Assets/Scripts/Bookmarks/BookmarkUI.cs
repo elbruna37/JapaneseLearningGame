@@ -191,7 +191,15 @@ public class BookmarkUI : MonoBehaviour
         rt.offsetMin = rt.offsetMax = Vector2.zero;
         popup.GetComponent<Image>().color = new Color(0.11f, 0.153f, 0.2f, 0.85f);
 
+        // Las tarjetas se ensanchan con el texto, y si aun así no cabe se encoge la letra
         var size = new Vector2(280f, 360f);
+        const float fontSize = 68f, margin = 24f, maxWidth = 620f;
+        Vector2 widest = Vector2.zero;
+        TextMeshProUGUI ruler = CreateText(rt, "", fontSize);
+        foreach (string option in options) widest = Vector2.Max(widest, ruler.GetPreferredValues(option, Mathf.Infinity, Mathf.Infinity));
+        Destroy(ruler.gameObject);
+        size.x = Mathf.Clamp(widest.x + margin, size.x, maxWidth);
+        float fit = Mathf.Min(1f, (size.x - margin) / Mathf.Max(1f, widest.x), (size.y - margin) / Mathf.Max(1f, widest.y));
         float step = size.x + 30f;
         // Con muchas tarjetas no cabe tan a la izquierda
         float center = Mathf.Max(popupX, options.Length * step * 0.5f - root.rect.width * 0.5f);
@@ -203,7 +211,7 @@ public class BookmarkUI : MonoBehaviour
         for (int i = 0; i < options.Length; i++)
         {
             int index = i;
-            Button card = CreateButton(rt, "Tarjeta" + i, size, 68f, out TextMeshProUGUI text);
+            Button card = CreateButton(rt, "Tarjeta" + i, size, fontSize * fit, out TextMeshProUGUI text);
             text.text = options[i];
             ((RectTransform)card.transform).anchoredPosition = new Vector2(center + (i - (options.Length - 1) * 0.5f) * step, 0f);
             card.onClick.AddListener(() => Pick(index, onPick));

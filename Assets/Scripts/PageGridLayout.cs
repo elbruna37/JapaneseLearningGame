@@ -45,7 +45,7 @@ public class PageGridLayout : MonoBehaviour
 
     [Header("Palabras en vez de kana (Wide)")]
     [Tooltip("Izquierda y derecha de las filas, en fracciones de la hoja")]
-    [SerializeField] private float wideLeft = 0.11f;   // después del margen de la hoja de líneas
+    [SerializeField] private float wideLeft = 0.13f;   // después del margen de la hoja de líneas
     [SerializeField] private float wideRight = 0.95f;
     [Tooltip("Ancho mínimo que se cuenta al ajustar la letra, en tamaños de letra: así las palabras cortas salen todas igual")]
     [SerializeField] private float wideMinWidth = 4.2f;
